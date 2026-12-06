@@ -12473,7 +12473,7 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
         <div class="sw-ring">${(() => { const v = sw.list.length ? sw.covered / sw.list.length : 0, c = 2 * Math.PI * 24; return `<svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" stroke="rgba(255,255,255,.15)" stroke-width="6" fill="none"/><circle cx="30" cy="30" r="24" stroke="#86EFAC" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} 999" transform="rotate(-90 30 30)"/><text x="30" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${Math.round(v * 100)}%</text></svg>`; })()}<em>covered</em></div></div>
         <div class="sw-st"><div><b>${sw.list.length}</b><span>Indicators</span></div><div><b>${sw.lessons}</b><span>Lessons</span></div><div><b>${sw.terms.reduce((a, T) => a + T.weeks.length, 0)}</b><span>Weeks</span></div><div><b>${sw.studs.length}</b><span>Students</span></div></div></div>
       <div class="sw-lv">${sw.levels.map(lv => `<div><b>L${lv}</b><span>${sw.lvMap[lv].length} student${sw.lvMap[lv].length === 1 ? '' : 's'}</span><small>${esc(sw.lvMap[lv].join(', '))}</small></div>`).join('') || '<div><small>No students</small></div>'}</div>
-      <div class="sub" style="margin:2px 2px 0;font-size:12px">Tap a week to see indicators, activities, resources and assessment.</div>`;
+      <div class="sub" style="margin:2px 2px 0;font-size:12px">Tap a week to see activities, resources and assessment.</div>`;
     const body = sw.terms.map(T => {
       const nInd = new Set(T.weeks.flatMap(W => W.lessons.flatMap(l => l.inds.map(x => x.no)))).size;
       return `<div class="sw-tm"><b>Term ${T.n}</b><span>${T.weeks.length} weeks · ${T.weeks.reduce((a, W) => a + W.lessons.length, 0)} lessons · ${nInd} indicators</span></div>` + T.weeks.map(W => {
@@ -12483,7 +12483,6 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
         if (!open) return `<div class="sw-wk">${hd}</div>`;
         const F = wkFocus(sw, W);
         return `<div class="sw-wk">${hd}<div class="sw-wb">
-          <div class="sw-l">Indicators taught</div>${W.lessons.map(l => l.inds.map(x => `<div class="sw-in"><span class="k">${x.no}</span><div class="x ${dvRe.test(x.text) ? 'dv' : ''}">${esc(x.text)}<small>${wd(l.ds)} ${short(l.ds)}</small></div></div>`).join('')).join('')}
           <div class="sw-l">Learning activities by level</div>${F.map(f => `<div class="sw-a"><b>Level ${f.lv} (${esc(f.names.join(', '))}):</b> ${esc(f.focus)}. ${esc(f.task)}</div>`).join('')}
           <div class="sw-l">Success criteria</div>${F.map(f => `<div class="sw-a"><b>L${f.lv}:</b> ${esc(f.ok)}.</div>`).join('')}
           <div class="sw-l">Resources</div><div class="sw-a">${esc([...new Set(F.map(f => f.res).join(', ').split(', '))].join(', '))}</div>
@@ -12494,7 +12493,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
     }).join('');
     const miss = sw.list.length - sw.covered;
     const cov = `<div class="sw-tm"><b>Indicator coverage</b><span>${miss ? miss + ' not planned' : 'All ' + sw.list.length + ' planned ✓'}</span></div><div class="sw-wk"><div class="sw-wb" style="border:0">${sw.list.map((x, i) => `<div class="sw-in"><span class="k">${i + 1}</span><div class="x ${dvRe.test(x) ? 'dv' : ''}">${esc(x)}<small>${esc((sw.seen[i + 1] || ['Not planned']).join(' · '))}</small></div></div>`).join('')}</div></div>`;
-    return `<div class="between"><h1>Scheme of work</h1></div>` + head + body + cov;
+    void cov;
+    return `<div class="between"><h1>Scheme of work</h1></div>` + head + body;
   }
   ACT.swT = d => { S.swT = d.v; S.swOpen = {}; render(); };
   ACT.swS = d => { S.swS = d.v; S.swOpen = {}; render(); };
