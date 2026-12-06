@@ -15019,7 +15019,8 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (/not confirmed/i.test(m)) return '__UNCONF__';
     if (/already (been )?registered/i.test(m)) return 'This email already has an account. Sign in instead.';
     if (/expired|invalid/i.test(m) && /otp|token|code/i.test(m)) return 'That code is wrong or expired. Tap Send a new code.';
-    if (/seconds|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
+    if (/hook|could not send|error sending/i.test(m)) return 'The code email could not be sent just now. Please try again.';
+    if (/for security purposes|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
     if (/password should|weak password/i.test(m)) return 'Choose a stronger password (at least 6 characters).';
     if (/signups? not allowed|disabled/i.test(m)) return 'New sign-ups are turned off in Supabase.';
     if (/error sending|smtp|email/i.test(m) && /send/i.test(m)) return 'The email could not be sent. Check the email settings in Supabase.';
