@@ -15011,26 +15011,88 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   }
   const rid = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint8Array(n); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach((_, i) => r[i] = Math.random() * 255); r.forEach(x => s += a[x % a.length]); return s; };
   const ini2 = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  /* email accounts (Supabase Auth): register → code by email → signed in */
+  const SBU = 'https://owplipiwewflxcocrcyu.supabase.co', SBK = 'sb_publishable_qrO-n4qtezxZ2aDY6SpJnQ_YQudW2tu';
+  function auNice(m) {
+    m = String(m || '');
+    if (/invalid login/i.test(m)) return 'Wrong email or password.';
+    if (/not confirmed/i.test(m)) return '__UNCONF__';
+    if (/already (been )?registered/i.test(m)) return 'This email already has an account. Sign in instead.';
+    if (/expired|invalid/i.test(m) && /otp|token|code/i.test(m)) return 'That code is wrong or expired. Tap Send a new code.';
+    if (/seconds|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
+    if (/password should|weak password/i.test(m)) return 'Choose a stronger password (at least 6 characters).';
+    if (/signups? not allowed|disabled/i.test(m)) return 'New sign-ups are turned off in Supabase.';
+    if (/error sending|smtp|email/i.test(m) && /send/i.test(m)) return 'The email could not be sent. Check the email settings in Supabase.';
+    return m;
+  }
+  async function ap(path, body, method, tok) {
+    let r;
+    try { r = await fetch(SBU + '/auth/v1/' + path, { method: method || 'POST', headers: Object.assign({ apikey: SBK, 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify(body) }); }
+    catch (e) { const er = new Error('No internet connection. Connect and try again.'); er.offline = true; throw er; }
+    let d = null; try { d = await r.json(); } catch (e) { }
+    if (!r.ok) throw new Error(auNice(d && (d.msg || d.error_description || d.message || d.error) || ('Error ' + r.status)));
+    return d;
+  }
+  async function auVerify(type, email, token) {
+    try { return await ap('verify', { type, email, token }); }
+    catch (e) { if (type === 'email') return await ap('verify', { type: 'signup', email, token }); throw e; }
+  }
+  async function finishAuth(d) {
+    const u = (d && d.user) || {}, md = u.user_metadata || {}, email = String(u.email || AU.email || '').toLowerCase(), list = accs();
+    let acc = list.find(x => (u.id && x.uid === u.id) || (x.email && x.email === email));
+    const first = !list.length, isNew = !acc;
+    if (!acc) {
+      const r = AU.reg || {};
+      acc = { id: 'a' + Date.now().toString(36) + rid(4).toLowerCase(), name: md.name || r.name || email.split('@')[0], role: md.role || r.role || 'SEN teacher', school: md.school || r.school || '', created: new Date().toISOString() };
+      list.push(acc);
+      if (AU.logo) { try { localStorage.setItem('ihsaas-logo:' + acc.id, AU.logo); } catch (e) { } }
+      try { if (first) { const old = localStorage.getItem('hiyaa-sen-v1'); if (old) localStorage.setItem(ukey(acc.id), old); } } catch (e) { }
+    }
+    acc.email = email; if (u.id) acc.uid = u.id; acc.salt = acc.salt || rid(16);
+    if (AU.pw) acc.phash = await hashPin(acc.salt, 'P' + AU.pw);
+    setAccs(list);
+    try { const ck = 'imv-cloud:' + acc.id, c = JSON.parse(localStorage.getItem(ck) || '{}') || {}; Object.assign(c, { url: SBU, key: SBK, access: d.access_token, refresh: d.refresh_token, uid: u.id, exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000, email }); delete c.otp; if (isNew && !AU.reg) c.fresh = 1; localStorage.setItem(ck, JSON.stringify(c)); } catch (e) { }
+    localStorage.setItem(SES_K, acc.id); AU.pw = ''; location.reload();
+  }
 
   /* ---------------- sign-in / register screen ---------------- */
-  const AU = { v: 'pick', sel: null, err: '', code: '' };
+  const AU = { v: 'pick', sel: null, err: '', code: '', info: '', email: '' };
   function auHtml() {
     const list = accs(), a = list.find(x => x.id === AU.sel);
-    const reg = !['pick', 'pin', 'reset', 'code'].includes(AU.v) || (AU.v === 'pick' && !list.length);
-    const step = reg ? 1 : AU.v === 'code' ? 2 : 0;
+    const reg = !['pick', 'pin', 'reset', 'code', 'login', 'otp', 'forgot', 'fcode'].includes(AU.v) || (AU.v === 'pick' && !list.length);
+    const step = reg ? 1 : AU.v === 'otp' ? 2 : 0;
     const head = `<div class="au-head"><div class="au-mark">${typeof logoSVG === 'function' ? logoSVG(42, false, 'au') : ''}<div><b>IncluMV</b><span class="au-dv au-tag">Inclusive Maldives</span></div></div>${step ? `<span class="au-step">Step ${step} of 2</span>` : ''}</div>
       ${step ? `<div class="au-prog"><i class="on"></i><i class="${step === 2 ? 'on' : ''}"></i></div>` : ''}`;
-    const err = AU.err ? `<div class="au-err">${E(AU.err)}</div>` : '';
+    const err = (AU.err ? `<div class="au-err">${E(AU.err)}</div>` : '') + (AU.info ? `<div class="au-info">${E(AU.info)}</div>` : '');
     let body = '';
     if (AU.v === 'pick' && list.length) {
       body = `<h1>Welcome back</h1><p class="au-sub">Choose your account. Each teacher sees only their own students and records.</p>
       <div class="au-box au-list">${list.map(x => `<button class="au-acc" data-au="sel" data-v="${x.id}"><span class="au-av">${E(ini2(x.name))}</span><span><b>${E(x.name)}</b><small>${E(x.role || '')}${x.school ? ' · ' + E(x.school) : ''}</small></span><i>›</i></button>`).join('')}</div>
-      <button class="au-btn g" data-au="go" data-v="reg">+ Register a new teacher</button>`;
+      <button class="au-btn g" data-au="go" data-v="login">Sign in with email</button><button class="au-btn g" data-au="go" data-v="reg">+ Register a new teacher</button>`;
     } else if (AU.v === 'pin' && a) {
       body = `<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button><h1>Sign in</h1><p class="au-sub">Enter your PIN to open IncluMV.</p>
       <div class="au-box"><div class="au-who"><span class="au-av">${E(ini2(a.name))}</span><span><b>${E(a.name)}</b><small>${E(a.role || '')}${a.school ? ' · ' + E(a.school) : ''}</small></span></div>
       <label class="au-f">PIN<input id="auPin" class="au-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••"></label></div>
       ${err}<button class="au-btn" data-au="login">Sign in</button><button class="au-link" data-au="go" data-v="reset">Forgot PIN?</button>`;
+    } else if (AU.v === 'login') {
+      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}<h1>Sign in</h1><p class="au-sub">Use the email and password you registered with. Your records come with you on any phone.</p>
+      <div class="au-box"><label class="au-f">Email<input id="auEm" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${E(AU.email)}" placeholder="you@school.mv"></label>
+      <label class="au-f">Password<input id="auPw" type="password" autocomplete="current-password" placeholder="Your password"></label></div>
+      ${err}<button class="au-btn" data-au="elogin">Sign in</button><button class="au-link" data-au="go" data-v="forgot">Forgot password?</button>
+      ${list.length ? '' : '<button class="au-link" data-au="go" data-v="reg">New here? Create an account</button>'}`;
+    } else if (AU.v === 'otp') {
+      body = `<button class="au-back" data-au="go" data-v="${AU.reg ? 'reg' : 'login'}">‹ Back</button><h1>Check your email</h1><p class="au-sub">We sent a code to <b>${E(AU.email)}</b>. It can take a minute. Check spam too.</p>
+      <div class="au-box"><label class="au-f">Code from the email<input id="auOtp" class="au-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label></div>
+      ${err}<button class="au-btn" data-au="otp">Verify · Open IncluMV</button><button class="au-link" data-au="resend">Send a new code</button>`;
+    } else if (AU.v === 'forgot') {
+      body = `<button class="au-back" data-au="go" data-v="login">‹ Back</button><h1>Reset your password</h1><p class="au-sub">We will email you a code.</p>
+      <div class="au-box"><label class="au-f">Email<input id="auEm" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${E(AU.email)}"></label></div>
+      ${err}<button class="au-btn" data-au="forgot">Send code</button>`;
+    } else if (AU.v === 'fcode') {
+      body = `<button class="au-back" data-au="go" data-v="forgot">‹ Back</button><h1>New password</h1><p class="au-sub">Type the code we sent to <b>${E(AU.email)}</b> and choose a new password.</p>
+      <div class="au-box"><label class="au-f">Code from the email<input id="auOtp" class="au-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+      <label class="au-f">New password<input id="auNpw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label></div>
+      ${err}<button class="au-btn" data-au="fset">Save password · Sign in</button><button class="au-link" data-au="forgot">Send a new code</button>`;
     } else if (AU.v === 'reset' && a) {
       body = `<button class="au-back" data-au="go" data-v="pin">‹ Back</button><h1>Reset your PIN</h1><p class="au-sub">Type the recovery code you saved when you registered.</p>
       <div class="au-box"><label class="au-f">Recovery code<input id="auCode" autocomplete="off" placeholder="XXXX-XXXX" style="text-transform:uppercase"></label>
@@ -15041,7 +15103,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <div class="au-box"><span class="au-cap">Recovery code</span><div class="au-code">${E(AU.code)}</div></div><button class="au-btn" data-au="enter">I saved it · Open IncluMV</button>`;
     } else {
       const roles = ['SEN teacher', 'Leading teacher', 'Coordinator', 'Other'];
-      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}<h1>${list.length ? 'Register a new teacher' : 'Create your account'}</h1><p class="au-sub">Students, attendance, ICPs and reports stay in your own account on this device.</p>
+      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}<h1>${list.length ? 'Register a new teacher' : 'Create your account'}</h1><p class="au-sub">Students, attendance, ICPs and reports stay in your own private account.</p>
       <div class="au-box"><span class="au-cap">About you</span>
         <label class="au-f">Full name<input id="auName" autocomplete="name" placeholder="e.g. Aishath Rasheed"></label>
         <div class="au-f">Designation<div class="au-chips">${roles.map((r, i) => `<button type="button" class="au-chip ${i === 0 ? 'on' : ''}" data-au="role" data-v="${r}">${r}</button>`).join('')}</div>
@@ -15049,11 +15111,12 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <div class="au-box"><span class="au-cap">Your school</span>
         <label class="au-f">School name<input id="auSchool" placeholder="e.g. Funadhoo School"></label>
         <label class="au-drop"><span class="au-pic" id="auPic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-8 9"></path></svg></span><span class="au-dt"><b>School logo</b><small id="auLogoTxt">Optional · shown on reports</small></span><span class="au-up">Upload</span><input id="auLogo" type="file" accept="image/*"></label></div>
-      <div class="au-box"><span class="au-cap">Security</span>
-        <div class="au-2"><label class="au-f">PIN<input id="auP1" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 numbers"></label><label class="au-f">Confirm PIN<input id="auP2" type="password" inputmode="numeric" maxlength="6" placeholder="Type again"></label></div>
-        <span class="au-hint">You’ll use this PIN to open IncluMV on this device.</span></div>
+      <div class="au-box"><span class="au-cap">Sign-in details</span>
+        <label class="au-f">Email<input id="auEm" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="you@school.mv" value="${E(AU.email)}"></label>
+        <div class="au-2"><label class="au-f">Password<input id="auPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label><label class="au-f">Confirm password<input id="auPw2" type="password" autocomplete="new-password" placeholder="Type again"></label></div>
+        <span class="au-hint">We’ll email you a code to confirm. Use this email and password to sign in on any phone.</span></div>
       ${err}<button class="au-btn" data-au="reg">Continue</button>
-      ${list.length ? '' : ''}`;
+      ${list.length ? '' : '<button class="au-link" data-au="go" data-v="login">Already have an account? Sign in</button>'}`;
     }
     return `<div class="au-wrap">${head}${body}</div>`;
   }
@@ -15062,15 +15125,57 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (!el) { el = document.createElement('div'); el.id = 'ihsAuth'; document.body.appendChild(el); el.addEventListener('click', auClick); el.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = el.querySelector('.au-btn'); if (b) b.click(); } }); }
     const keep = {}; el.querySelectorAll('input[id]:not([type=file])').forEach(i => { if (i.value) keep[i.id] = i.value; }); const keepRole = el.querySelector('.au-chip.on') && el.querySelector('.au-chip.on').dataset.v;
     el.innerHTML = auHtml(); document.documentElement.classList.add('au-on');
-    Object.keys(keep).forEach(k => { const i = el.querySelector('#' + k); if (i && !/^auP/.test(k) && k !== 'auPin' && k !== 'auNp') i.value = keep[k]; });
+    Object.keys(keep).forEach(k => { const i = el.querySelector('#' + k); if (i && !/^auP/.test(k) && k !== 'auPin' && k !== 'auNp' && k !== 'auNpw' && k !== 'auOtp') i.value = keep[k]; });
     if (keepRole) { const c = el.querySelector('.au-chip[data-v="' + keepRole + '"]'); if (c) { el.querySelectorAll('.au-chip').forEach(x => x.classList.toggle('on', x === c)); const r = el.querySelector('#auRole'); if (r && keepRole === 'Other') r.style.display = 'block'; } }
     const lf = el.querySelector('#auLogo'); if (lf) lf.addEventListener('change', () => { const f = lf.files[0]; const t = el.querySelector('#auLogoTxt'), pc = el.querySelector('#auPic'); if (!f) return; if (t) t.textContent = f.name; try { const u = URL.createObjectURL(f); pc.innerHTML = '<img alt="" src="' + u + '">'; } catch (e) { } });
     const f = el.querySelector('input'); if (f && AU.v !== 'pick') setTimeout(() => f.focus(), 60);
   }
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   async function auClick(e) {
-    const b = e.target.closest('[data-au]'); if (!b) return; const k = b.dataset.au; AU.err = '';
-    if (k === 'sel') { AU.sel = b.dataset.v; AU.v = 'pin'; return auShow(); }
+    const b = e.target.closest('[data-au]'); if (!b) return; const k = b.dataset.au; AU.err = ''; if (k !== 'resend') AU.info = '';
+    const busy = () => { if (b.classList.contains('au-btn')) { b.disabled = true; b.dataset.t = b.textContent; b.textContent = 'Please wait…'; } };
+    const fail = m => { AU.err = m; auShow(); };
+    if (k === 'sel') { AU.sel = b.dataset.v; const x = accs().find(y => y.id === AU.sel); if (x && x.email) { AU.email = x.email; AU.v = 'login'; } else AU.v = 'pin'; return auShow(); }
+    if (k === 'go' && b.dataset.v === 'reg') { AU.reg = null; }
+    if (k === 'elogin') {
+      const email = val('auEm').toLowerCase(), pw = (document.getElementById('auPw') || {}).value || '';
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Type your email.');
+      if (!pw) return fail('Type your password.');
+      AU.email = email; AU.pw = pw; AU.reg = null; busy();
+      try { await finishAuth(await ap('token?grant_type=password', { email, password: pw })); }
+      catch (er) {
+        if (er.message === '__UNCONF__') { await ap('resend', { type: 'signup', email }).catch(() => { }); AU.v = 'otp'; AU.info = 'Your email is not confirmed yet. We sent you a new code.'; return auShow(); }
+        if (er.offline) { const x = accs().find(y => y.email === email); if (x && x.phash && (await hashPin(x.salt, 'P' + pw)) === x.phash) { localStorage.setItem(SES_K, x.id); location.reload(); return; } }
+        return fail(er.message);
+      }
+      return;
+    }
+    if (k === 'otp') {
+      const t = val('auOtp').replace(/\D/g, ''); if (t.length < 6) return fail('Type the code from the email.');
+      busy();
+      try { await finishAuth(await auVerify('email', AU.email, t)); } catch (er) { return fail(er.message); }
+      return;
+    }
+    if (k === 'resend') {
+      try { await ap('resend', { type: 'signup', email: AU.email }); AU.info = 'A new code is on its way to ' + AU.email + '.'; } catch (er) { AU.err = er.message; }
+      return auShow();
+    }
+    if (k === 'forgot') {
+      const email = AU.v === 'forgot' ? val('auEm').toLowerCase() : AU.email;
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Type your email.');
+      AU.email = email; busy();
+      try { await ap('recover', { email }); AU.v = 'fcode'; AU.info = 'We sent a code to ' + email + '.'; } catch (er) { AU.err = er.message; }
+      return auShow();
+    }
+    if (k === 'fset') {
+      const t = val('auOtp').replace(/\D/g, ''), np = (document.getElementById('auNpw') || {}).value || '';
+      if (t.length < 6) return fail('Type the code from the email.');
+      if (np.length < 6) return fail('The new password needs at least 6 characters.');
+      busy();
+      try { const d = await auVerify('recovery', AU.email, t); await ap('user', { password: np }, 'PUT', d.access_token); AU.pw = np; await finishAuth(d); }
+      catch (er) { return fail(er.message); }
+      return;
+    }
     if (k === 'go') { AU.v = b.dataset.v; return auShow(); }
     if (k === 'role') { const box = b.closest('.au-f'); box.querySelectorAll('.au-chip').forEach(c => c.classList.toggle('on', c === b)); const inp = box.querySelector('#auRole'); const other = b.dataset.v === 'Other'; inp.style.display = other ? 'block' : 'none'; inp.value = other ? '' : b.dataset.v; if (other) inp.focus(); return; }
     if (k === 'enter') { location.reload(); return; }
@@ -15086,19 +15191,22 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       a.hash = await hashPin(a.salt, np); setAccs(list); try { const k = ukey(a.id), d = JSON.parse(localStorage.getItem(k) || 'null'); if (d) { d.setCode = np; localStorage.setItem(k, JSON.stringify(d)); } } catch (err) { } localStorage.setItem(SES_K, a.id); location.reload(); return;
     }
     if (k === 'reg') {
-      const name = val('auName'), role = val('auRole'), school = val('auSchool'), p1 = val('auP1'), p2 = val('auP2');
-      if (!name) { AU.err = 'Type your full name.'; return auShow(); }
-      if (!school) { AU.err = 'Type your school name.'; return auShow(); }
-      if (!/^\d{4,6}$/.test(p1)) { AU.err = 'The PIN must be 4 to 6 numbers.'; return auShow(); }
-      if (p1 !== p2) { AU.err = 'The two PINs are not the same.'; return auShow(); }
-      const list = accs(), id = 'a' + Date.now().toString(36) + rid(4).toLowerCase(), salt = rid(16), code = rid(8);
-      const acc = { id, name, role, school, salt, hash: await hashPin(salt, p1), rhash: await hashPin(salt, 'R' + code), created: new Date().toISOString() };
+      const name = val('auName'), role = val('auRole') || 'SEN teacher', school = val('auSchool'), email = val('auEm').toLowerCase(), pw = (document.getElementById('auPw') || {}).value || '', pw2 = (document.getElementById('auPw2') || {}).value || '';
+      if (!name) return fail('Type your full name.');
+      if (!school) return fail('Type your school name.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Type your email.');
+      if (pw.length < 6) return fail('The password needs at least 6 characters.');
+      if (pw !== pw2) return fail('The two passwords are not the same.');
+      AU.reg = { name, role, school }; AU.email = email; AU.pw = pw;
       const f = document.getElementById('auLogo') && document.getElementById('auLogo').files[0];
-      if (f) { try { const b64 = await logoB64(f); localStorage.setItem('ihsaas-logo:' + id, b64); } catch (err) { } }
-      try { localStorage.setItem('ihsaas-code:' + id, p1); } catch (err) { }
-      try { if (!list.length) { const old = localStorage.getItem('hiyaa-sen-v1'); if (old) localStorage.setItem(ukey(id), old); } } catch (err) { }
-      list.push(acc); setAccs(list); localStorage.setItem(SES_K, id);
-      AU.code = code.slice(0, 4) + '-' + code.slice(4); AU.v = 'code'; return auShow();
+      if (f) { try { AU.logo = await logoB64(f); } catch (er) { } }
+      busy();
+      try {
+        const d = await ap('signup', { email, password: pw, data: { name, role, school } });
+        if (d && d.access_token) return await finishAuth(d);
+        if (d && d.identities && d.identities.length === 0) return fail('This email already has an account. Sign in instead.');
+        AU.v = 'otp'; return auShow();
+      } catch (er) { return fail(er.message); }
     }
   }
   function logoB64(file) {
@@ -15728,6 +15836,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
 #ihsAuth .au-btn.g{background:#fff;color:#0B1211;border:1px solid #DFE2DF}
 #ihsAuth .au-link,#ihsAuth .au-back{border:0;background:none;color:#0E5A52;font:inherit;font-weight:600;font-size:14px;padding:10px 0;cursor:pointer}
 #ihsAuth .au-link{display:block;margin:6px auto 0}#ihsAuth .au-back{margin:14px 0 -12px}
+#ihsAuth .au-info{background:#EAF3F8;color:#123249;border:1px solid #CFE0EA;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 8px}
 #ihsAuth .au-err{background:#FDF0EE;color:#A8321C;border:1px solid #F3D3CC;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 8px}
 #ihsAuth .au-list{display:grid;gap:0;padding:4px 0}
 #ihsAuth .au-acc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid #F1F2F0;background:none;padding:12px 16px;font:inherit;cursor:pointer;color:#0B1211}#ihsAuth .au-acc:last-child{border-bottom:0}
@@ -16217,22 +16326,23 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (!info) { C.ready = true; cSave(); await upload(); return; }
     const newer = !C.pushedAt || new Date(info.updated_at) - new Date(C.pushedAt) > 3000;
     if (!newer) { C.ready = true; cSave(); if (C.dirty) await upload(); return; }
-    if (C.ready && !C.dirty) { await pull(); return; }   // changed on another phone, nothing new here: take it
+    if ((C.ready && !C.dirty) || C.fresh) { C.fresh = 0; await pull(); render(); return; }   // changed on another phone, or a new phone: take the cloud copy
     C.choice = info.updated_at; C.ready = false; cSave();
   }
 
   /* ---------- actions ---------- */
   Object.assign(ACT, {
     imvJoin: async () => {
-      const j = readJoin(val('ij_code')), email = val('ij_email').toLowerCase(), pass = val('ij_pass');
+      const signed = !!(C.access && C.email);
+      const j = readJoin(val('ij_code')), email = signed ? C.email : val('ij_email').toLowerCase(), pass = val('ij_pass');
       if (!j) return say('Type the school code from your admin, like IMV-4K7P2Q.', true);
-      if (!/^\S+@\S+\.\S+$/.test(email)) return say('Type your email.', true);
-      if (pass.length < 6) return say('The password needs at least 6 characters.', true);
+      if (!signed && !/^\S+@\S+\.\S+$/.test(email)) return say('Type your email.', true);
+      if (!signed && pass.length < 6) return say('The password needs at least 6 characters.', true);
       Object.assign(C, { url: j.u, key: j.k, code: j.c, school: j.n || '' }); cSave();
       say('Connecting…');
       try {
         const pend = { kind: 'join', j };
-        await enter(email, pass, pend);
+        if (!signed) await enter(email, pass, pend);
         await finishJoin(j, email);
       } catch (e) { if (!codeErr(e)) say(e.message, true); }
     },
@@ -16242,13 +16352,14 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       if (key.length < 20) return say('Paste the publishable (anon) key.', true);
       if (/service_role|sb_secret_/.test(key)) return say('That is the secret key. Use the publishable (anon) key instead.', true);
       if (!school) return say('Type the school name.', true);
-      if (!/^\S+@\S+\.\S+$/.test(email)) return say('Type your email.', true);
-      if (pass.length < 6) return say('The password needs at least 6 characters.', true);
+      const signed = !!(C.access && C.email && C.url === url);
+      if (!signed && !/^\S+@\S+\.\S+$/.test(email)) return say('Type your email.', true);
+      if (!signed && pass.length < 6) return say('The password needs at least 6 characters.', true);
       Object.assign(C, { url, key, school }); cSave();
       say('Setting up…');
       try {
-        await enter(email, pass, { kind: 'setup', school });
-        await finishSetup(school, email);
+        if (!signed) await enter(email, pass, { kind: 'setup', school });
+        await finishSetup(school, signed ? C.email : email);
       } catch (e) { if (!codeErr(e)) say(e.message, true); }
     },
     imvVerify: async () => {
@@ -16348,10 +16459,10 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     <div class="sec"><h3>Join my school</h3></div>
     <div class="card"><div class="sub" style="margin:0 0 6px">For teachers. Ask your admin for the school code.</div>
       <label class="f">School code<input id="ij_code" placeholder="IMV-XXXXXX" autocapitalize="characters" autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:.06em"></label>
-      <label class="f">Your email<input id="ij_email" type="email" autocomplete="email" inputmode="email"></label>
-      <label class="f">Password<input id="ij_pass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      ${C.access && C.email ? `<div class="sub" style="margin:8px 0 0">Signed in as <b>${esc(C.email)}</b></div>` : `<label class="f">Your email<input id="ij_email" type="email" autocomplete="email" inputmode="email"></label>
+      <label class="f">Password<input id="ij_pass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>`}
       <button class="btn full" style="margin-top:12px" data-a="imvJoin">Join</button>
-      <div class="sub" style="margin-top:8px">Already joined on another phone? Use the same school code, email and password to get your records back.</div></div>
+      <div class="sub" style="margin-top:8px">Already joined on another phone? Use the same school code to get your records back.</div></div>
     <details class="ic-adm" ${open} ontoggle="S.imvAdm=this.open"><summary><b>Set up for my school</b><span>For the admin. Do this once.</span></summary>
       ${IMV_URL ? '' : `      <ol class="ic-steps">
         <li>Put IncluMV on your own free web address (for example Netlify or GitHub Pages) and open it from there. The claude.ai link cannot connect to Supabase.</li>
@@ -16364,8 +16475,8 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <label class="f">Publishable (anon) key<input id="ia_key" placeholder="sb_publishable_… or eyJ…" autocapitalize="off"></label>
       <div class="sub" style="margin-top:4px">Never use the secret (service_role) key here.</div>`}
       <label class="f">School name<input id="ia_school" value="${esc(schoolName())}"></label>
-      <label class="f">Your email<input id="ia_email" type="email" autocomplete="email" inputmode="email"></label>
-      <label class="f">Password<input id="ia_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label>
+      ${C.access && C.email ? '' : `<label class="f">Your email<input id="ia_email" type="email" autocomplete="email" inputmode="email"></label>
+      <label class="f">Password<input id="ia_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label>`}
       <button class="btn full" style="margin-top:12px" data-a="imvSetup">Set up school cloud</button>
     </details>`;
   }
@@ -16461,7 +16572,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   document.head.appendChild(css);
 
   /* on opening the app: refresh status and take newer records saved from another phone */
-  setTimeout(() => { if (C.access && C.code) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
+  setTimeout(() => { if (C.access) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && on() && C.dirty) upload(); });
   window.IMVC = { get C() { return C; }, upload, pull, settle, status };
 })();
