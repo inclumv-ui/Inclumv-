@@ -31,6 +31,12 @@ function mailer() {
   return transport;
 }
 
+function plainText(action: string, token: string) {
+  if (action === "recovery") return `Your IncluMV password reset code is ${token}`;
+  if (action === "email_change") return `Your IncluMV email change code is ${token}`;
+  return `Your IncluMV code is ${token}`;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return fail(405, "Only POST");
   const secret = Deno.env.get("SEND_EMAIL_HOOK_SECRET");
@@ -80,12 +86,11 @@ Deno.serve(async (req) => {
     }
   };
   const job = brevo ? viaBrevo() : (async () => {
-    const img = await getLogo();
     for (const s of sends) {
       const m = buildEmail({ action: e.email_action_type, token: s.token, name: md.name, school: md.school });
       try {
-        const info = await mailer().sendMail({ from, to: s.to, subject: m.subject, html: m.html, text: m.text,
-          attachments: img ? [{ filename: "inclumv.png", content: img, contentType: "image/png", cid: "imvlogo" }] : [] });
+        // Plain text only: simple emails like this land in the inbox, not Spam.
+        const info = await mailer().sendMail({ from, to: s.to, subject: m.subject, text: plainText(e.email_action_type, s.token) });
         console.log("sent", e.email_action_type, info?.messageId || "");
       } catch (err) {
         transport = null;
