@@ -16085,6 +16085,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (/row-level security|violates/i.test(m)) return 'Not allowed. Your admin needs to approve you first.';
     if (/imv_data_size/i.test(m)) return 'Too much data to save. Remove large photos and try again.';
     if (/invalid login/i.test(m)) return 'Wrong email or password.';
+    if (/token has expired|otp.*(invalid|expired)/i.test(m)) return 'That code is wrong or expired. Tap Send a new code.';
     if (/already registered|already been registered/i.test(m)) return 'This email already has an account. Check the password.';
     if (/email not confirmed/i.test(m)) return 'Open the email from Supabase and confirm it, then try again.';
     if (/failed to fetch|network/i.test(m)) return /claude\.ai|claudeusercontent|anthropic/i.test(location.hostname + document.referrer) ? 'The school cloud cannot connect from the claude.ai link. Open IncluMV from your school\'s own web address.' : 'Cannot reach Supabase. Check the internet connection and the Project URL.';
@@ -16110,17 +16111,38 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     return d;
   }
   /* sign in; a new email gets an account */
-  async function enter(email, pass) {
+  /* sign in; a new email gets an account and a code by email */
+  async function enter(email, pass, pend) {
     try { setSess(await authPost('token?grant_type=password', { email, password: pass })); }
     catch (e) {
+      if (/confirm/i.test(e.message)) { await authPost('resend', { type: 'signup', email }).catch(() => { }); needCode(email, pend); throw new Error('__CODE__'); }
       if (!/wrong email/i.test(e.message)) throw e;
       const d = await authPost('signup', { email, password: pass });
       if (d && d.access_token) setSess(d);
       else if (d && d.identities && d.identities.length === 0) throw new Error('Wrong email or password.');
-      else throw new Error('We sent an email to ' + email + '. Open it, tap the link, then press this button again.');
+      else { needCode(email, pend); throw new Error('__CODE__'); }
     }
     C.email = email; cSave();
   }
+  function needCode(email, pend) { C.otp = { email, pend, at: Date.now() }; cSave(); }
+  async function finishJoin(j, email) {
+    let m = await status();
+    if (!m) { await rq('imv_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: C.uid, school_code: j.c, name: myName(), email, role: 'teacher', status: 'pending' } }); m = await status(); }
+    else if (m.school_code !== j.c) throw new Error('This email already belongs to another school.');
+    await settle();
+    S.imvMsg = null; toast(C.status === 'approved' ? 'Connected to ' + (C.school || 'your school') : 'Request sent to your admin'); render();
+  }
+  async function finishSetup(school, email) {
+    let m = await status();
+    if (!m) {
+      const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = 'IMV-'; const rnd = crypto.getRandomValues(new Uint8Array(6)); rnd.forEach(x => code += A[x % A.length]);
+      await rq('imv_schools', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { code, name: school, admin_id: C.uid } });
+      await rq('imv_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: C.uid, school_code: code, name: myName(), email, role: 'admin', status: 'approved' } });
+      C.code = code; C.school = school; cSave(); m = await status();
+    } else if (m.role !== 'admin') throw new Error('This email is a teacher account. Use the Join form instead.');
+    await settle(); ADM = null; S.imvMsg = null; toast('School cloud is ready'); render();
+  }
+  const codeErr = e => { if (e.message === '__CODE__') { S.imvMsg = { m: 'We sent a code to your email. Type it below.', bad: false }; render(); return true; } return false; };
   const myName = () => { const t = (DB.teachers || []).find(x => x.id === DB.me); return (t && t.name) || 'Teacher'; };
   const schoolName = () => (typeof DB.school === 'string' ? DB.school : (DB.school && DB.school.name)) || '';
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -16209,13 +16231,10 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       Object.assign(C, { url: j.u, key: j.k, code: j.c, school: j.n || '' }); cSave();
       say('Connecting…');
       try {
-        await enter(email, pass);
-        let m = await status();
-        if (!m) { await rq('imv_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: C.uid, school_code: j.c, name: myName(), email, role: 'teacher', status: 'pending' } }); m = await status(); }
-        else if (m.school_code !== j.c) return say('This email already belongs to another school.', true);
-        await settle();
-        S.imvMsg = null; toast(C.status === 'approved' ? 'Connected to ' + (C.school || 'your school') : 'Request sent to your admin'); render();
-      } catch (e) { say(e.message, true); }
+        const pend = { kind: 'join', j };
+        await enter(email, pass, pend);
+        await finishJoin(j, email);
+      } catch (e) { if (!codeErr(e)) say(e.message, true); }
     },
     imvSetup: async () => {
       const url = (val('ia_url') || IMV_URL).replace(/\/+$/, ''), key = val('ia_key') || IMV_KEY, school = val('ia_school'), email = val('ia_email').toLowerCase(), pass = val('ia_pass');
@@ -16228,17 +16247,32 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       Object.assign(C, { url, key, school }); cSave();
       say('Setting up…');
       try {
-        await enter(email, pass);
-        let m = await status();
-        if (!m) {
-          const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = 'IMV-'; const rnd = crypto.getRandomValues(new Uint8Array(6)); rnd.forEach(x => code += A[x % A.length]);
-          await rq('imv_schools', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { code, name: school, admin_id: C.uid } });
-          await rq('imv_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: C.uid, school_code: code, name: myName(), email, role: 'admin', status: 'approved' } });
-          C.code = code; C.school = school; cSave(); m = await status();
-        } else if (m.role !== 'admin') return say('This email is a teacher account. Use the Join form instead.', true);
-        await settle(); ADM = null; S.imvMsg = null; toast('School cloud is ready'); render();
-      } catch (e) { say(e.message, true); }
+        await enter(email, pass, { kind: 'setup', school });
+        await finishSetup(school, email);
+      } catch (e) { if (!codeErr(e)) say(e.message, true); }
     },
+    imvVerify: async () => {
+      const t = val('iv_code').replace(/\D/g, ''), o = C.otp;
+      if (!o) return render();
+      if (t.length < 6) return say('Type the code from the email.', true);
+      say('Checking the code…');
+      try {
+        let d;
+        try { d = await authPost('verify', { type: 'email', email: o.email, token: t }); }
+        catch (e1) { d = await authPost('verify', { type: 'signup', email: o.email, token: t }); }
+        if (!d || !d.access_token) throw new Error('That code is wrong or expired. Tap Send a new code.');
+        setSess(d); C.email = o.email; C.otp = null; cSave();
+        const p = o.pend || {};
+        if (p.kind === 'setup') await finishSetup(p.school, o.email); else if (p.j) await finishJoin(p.j, o.email);
+        else { S.imvMsg = null; render(); }
+      } catch (e) { say(/expired|invalid|wrong/i.test(e.message) ? 'That code is wrong or expired. Tap Send a new code.' : e.message, true); }
+    },
+    imvResend: async () => {
+      const o = C.otp; if (!o) return;
+      try { await authPost('resend', { type: 'signup', email: o.email }); o.at = Date.now(); cSave(); say('A new code is on its way to ' + o.email + '.'); }
+      catch (e) { say(/seconds|rate/i.test(e.message) ? 'Please wait a minute, then try again.' : e.message, true); }
+    },
+    imvOtpBack: () => { C.otp = null; cSave(); S.imvMsg = null; render(); },
     imvCheck: async () => { try { say('Checking…'); await status(); await settle(); ADM = null; S.imvMsg = null; render(); } catch (e) { say(e.message, true); } },
     imvUseCloud: async () => { try { say('Getting your records…'); await pull(); S.imvMsg = null; toast('Records from the cloud are on this phone now'); render(); } catch (e) { say(e.message, true); } },
     imvKeepPhone: async () => {
@@ -16376,6 +16410,10 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   }
   function vCloudNew() {
     if (VIEW) return `<div class="card"><div class="sub" style="margin:0">You are viewing ${esc(VIEW.name)}'s records.</div><button class="btn full" style="margin-top:10px" data-a="imvBack">Back to my account</button></div>`;
+    if (C.otp && !C.access) return `<div class="ic-hero"><div class="ic-hi">${svgCloud()}</div><div><b>Check your email</b><span>We sent a code to <b style="display:inline;font-size:13px">${esc(C.otp.email)}</b>. It can take a minute. Check spam too.</span></div></div>${msg()}
+      <div class="card"><label class="f" style="margin-top:0">Code from the email<input id="iv_code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="font-size:24px;letter-spacing:.3em;text-align:center;font-weight:800"></label>
+        <button class="btn full" style="margin-top:12px" data-a="imvVerify">Verify and sign in</button>
+        <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn ghost sm" data-a="imvResend">Send a new code</button><button class="btn ghost sm" data-a="imvOtpBack">Change email</button></div></div>`;
     if (!C.access || !C.code || !C.status) return vStart();
     if (C.status === 'pending') return `<div class="ic-hero"><div class="ic-hi">${svgCloud()}</div><div><b>Waiting for approval</b><span>${esc(C.school || 'Your school')} admin needs to approve ${esc(C.email || 'you')}.</span></div></div>${msg()}
       <div class="sub" style="margin:10px 2px">Your records stay on this phone until then.</div>
