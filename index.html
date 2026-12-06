@@ -10091,7 +10091,7 @@ function indIcpApply() {
     <div class="mo-pr"><div class="mo-av">${esc(ini)}</div><div class="t"><b>${esc(name)}</b><span>${esc(me && me.role ? me.role : 'Teacher')}${n ? ' · ' + n + ' students' : ''}</span></div><div class="mo-sy"><i class="${on ? '' : 'off'}"></i>${on ? 'Synced' : 'This device'}</div></div>
     ${G.map(([t, xs]) => `<div class="mo-sec">${t}</div><div class="mo-card">${xs.map(x => row(...x)).join('')}</div>`).join('')}
     <div class="mo-sec">Settings</div><div class="mo-card">${row('gear', 'Settings', 'stack', 'settings')}${row('cloud', 'School cloud', 'stack', 'cloud', `<span class="mo-ok ${on ? '' : 'off'}">${on ? 'On' : 'Off'}</span>`)}</div>
-    ${on ? '<button class="mo-out" data-a="sbSignOut">Sign out</button>' : ''}`;
+    <div class="mo-sec">Account</div><div class="mo-card">${row('users', 'Switch teacher', 'ihsSwitch', '')}<div class="mo-r" data-a="ihsOut" data-v=""><div class="mo-ic" style="background:#B91C1C"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></div><b style="color:#B91C1C">Sign out</b><span class="mo-ch">›</span></div></div>`;
   };
   const prevRoute = routeMain;
   routeMain = function () {
@@ -15057,6 +15057,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
 
   /* ---------------- sign-in / register screen ---------------- */
   const AU = { v: 'pick', sel: null, err: '', code: '', info: '', email: '' };
+  const auTabs = on => `<div class="au-tabs"><button class="${on === 'login' ? 'on' : ''}" data-au="go" data-v="login">Sign in</button><button class="${on === 'reg' ? 'on' : ''}" data-au="go" data-v="reg">Create account</button></div>`;
   function auHtml() {
     const list = accs(), a = list.find(x => x.id === AU.sel);
     const reg = !['pick', 'pin', 'reset', 'code', 'login', 'otp', 'forgot', 'fcode'].includes(AU.v) || (AU.v === 'pick' && !list.length);
@@ -15075,11 +15076,11 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <label class="au-f">PIN<input id="auPin" class="au-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••"></label></div>
       ${err}<button class="au-btn" data-au="login">Sign in</button><button class="au-link" data-au="go" data-v="reset">Forgot PIN?</button>`;
     } else if (AU.v === 'login') {
-      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}<h1>Sign in</h1><p class="au-sub">Use the email and password you registered with. Your records come with you on any phone.</p>
+      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}${auTabs('login')}<h1>Sign in</h1><p class="au-sub">Use the email and password you registered with. Your records come with you on any phone.</p>
       <div class="au-box"><label class="au-f">Email<input id="auEm" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${E(AU.email)}" placeholder="you@school.mv"></label>
       <label class="au-f">Password<input id="auPw" type="password" autocomplete="current-password" placeholder="Your password"></label></div>
       ${err}<button class="au-btn" data-au="elogin">Sign in</button><button class="au-link" data-au="go" data-v="forgot">Forgot password?</button>
-      ${list.length ? '' : '<button class="au-link" data-au="go" data-v="reg">New here? Create an account</button>'}`;
+`;
     } else if (AU.v === 'otp') {
       body = `<button class="au-back" data-au="go" data-v="${AU.reg ? 'reg' : 'login'}">‹ Back</button><h1>Check your email</h1><p class="au-sub">We sent a code to <b>${E(AU.email)}</b>. It can take a minute. Check spam too.</p>
       <div class="au-box"><label class="au-f">Code from the email<input id="auOtp" class="au-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label></div>
@@ -15103,7 +15104,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <div class="au-box"><span class="au-cap">Recovery code</span><div class="au-code">${E(AU.code)}</div></div><button class="au-btn" data-au="enter">I saved it · Open IncluMV</button>`;
     } else {
       const roles = ['SEN teacher', 'Leading teacher', 'Coordinator', 'Other'];
-      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}<h1>${list.length ? 'Register a new teacher' : 'Create your account'}</h1><p class="au-sub">Students, attendance, ICPs and reports stay in your own private account.</p>
+      body = `${list.length ? '<button class="au-back" data-au="go" data-v="pick">‹ All accounts</button>' : ''}${auTabs('reg')}<h1>${list.length ? 'Register a new teacher' : 'Create your account'}</h1><p class="au-sub">Students, attendance, ICPs and reports stay in your own private account.</p>
       <div class="au-box"><span class="au-cap">About you</span>
         <label class="au-f">Full name<input id="auName" autocomplete="name" placeholder="e.g. Aishath Rasheed"></label>
         <div class="au-f">Designation<div class="au-chips">${roles.map((r, i) => `<button type="button" class="au-chip ${i === 0 ? 'on' : ''}" data-au="role" data-v="${r}">${r}</button>`).join('')}</div>
@@ -15116,7 +15117,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
         <div class="au-2"><label class="au-f">Password<input id="auPw" type="password" autocomplete="new-password" placeholder="At least 6 characters"></label><label class="au-f">Confirm password<input id="auPw2" type="password" autocomplete="new-password" placeholder="Type again"></label></div>
         <span class="au-hint">We’ll email you a code to confirm. Use this email and password to sign in on any phone.</span></div>
       ${err}<button class="au-btn" data-au="reg">Continue</button>
-      ${list.length ? '' : '<button class="au-link" data-au="go" data-v="login">Already have an account? Sign in</button>'}`;
+`;
     }
     return `<div class="au-wrap">${head}${body}</div>`;
   }
@@ -15836,6 +15837,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
 #ihsAuth .au-btn.g{background:#fff;color:#0B1211;border:1px solid #DFE2DF}
 #ihsAuth .au-link,#ihsAuth .au-back{border:0;background:none;color:#0E5A52;font:inherit;font-weight:600;font-size:14px;padding:10px 0;cursor:pointer}
 #ihsAuth .au-link{display:block;margin:6px auto 0}#ihsAuth .au-back{margin:14px 0 -12px}
+#ihsAuth .au-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#E8EEF3;border-radius:14px;padding:4px;margin:6px 0 18px}#ihsAuth .au-tabs button{border:0;background:none;border-radius:11px;padding:11px 8px;font-size:15px;font-weight:700;color:#475569}#ihsAuth .au-tabs button.on{background:#fff;color:#123249;box-shadow:0 1px 4px rgba(15,23,42,.12)}
 #ihsAuth .au-info{background:#EAF3F8;color:#123249;border:1px solid #CFE0EA;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 8px}
 #ihsAuth .au-err{background:#FDF0EE;color:#A8321C;border:1px solid #F3D3CC;border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 8px}
 #ihsAuth .au-list{display:grid;gap:0;padding:4px 0}
@@ -16575,6 +16577,148 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   setTimeout(() => { if (C.access) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && on() && C.dirty) upload(); });
   window.IMVC = { get C() { return C; }, upload, pull, settle, status };
+})();
+
+</script>
+<script>
+/* ==================== IncluMV: sign-out sheet, and a PDF button on every screen ==================== */
+(function () {
+  /* ---------- sign out (in-app sheet, works where confirm() is blocked) ---------- */
+  const closeSheet = () => document.querySelectorAll('.so-dim,.so-sh').forEach(x => x.remove());
+  ACT.soClose = closeSheet;
+  ACT.ihsOut = () => {
+    closeSheet();
+    const me = (window.IHS && IHS.me && IHS.me()) || {};
+    document.body.insertAdjacentHTML('beforeend', `<div class="so-dim" data-a="soClose"></div><div class="so-sh" role="dialog" aria-label="Sign out">
+      <div class="so-gr"></div><h3>Sign out?</h3>
+      <p>${me.email ? 'You will need your email and password to sign in again.' : 'You will need your PIN to open your account again.'} Your records stay saved${me.email ? ' in your account' : ' on this phone'}.</p>
+      <button class="so-go" data-a="soYes">Sign out</button><button class="so-no" data-a="soClose">Cancel</button></div>`);
+  };
+  ACT.soYes = () => {
+    closeSheet();
+    try { if (window.IMVC && IMVC.C && IMVC.C.access && IMVC.C.dirty) IMVC.upload(); } catch (e) { }
+    setTimeout(() => { if (window.IHS && IHS.signOut) IHS.signOut(); else { localStorage.removeItem('ihsaas-session'); location.reload(); } }, 400);
+  };
+
+
+  /* a clear Sign out button at the bottom of More */
+  const more1 = vMore;
+  vMore = function () { const h = more1.apply(this, arguments); return h + '<button class="mo-out so-btm" data-a="ihsOut">Sign out</button>'; };
+  /* ---------- PDF of the screen you are looking at ---------- */
+  const LIBS = [
+    ['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+    ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js']];
+  const loadJs = src => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('offline')); document.head.appendChild(t); });
+  async function libs() {
+    if (!window.html2canvas) await loadJs(LIBS[0][1]);
+    if (!(window.jspdf && window.jspdf.jsPDF)) await loadJs(LIBS[1][1]);
+    return { h2c: window.html2canvas, PDF: window.jspdf.jsPDF };
+  }
+  const TAB = { home: 'Home', students: 'Students', attend: 'Attendance', tt: 'Timetable', meetings: 'Meetings', more: 'More' };
+  function pageTitle() {
+    const c = typeof cur === 'function' ? cur() : '';
+    const k = c ? String(c).split(':')[0] : '';
+    const t = (k && typeof TOP_TITLE === 'object' && TOP_TITLE[k]) || (!c && TAB[S.tab]) || '';
+    if (t) return t;
+    const h = document.querySelector('#main h1, #top .gt-t, #top h1'); return (h && h.textContent.trim()) || 'IncluMV';
+  }
+  const ymd = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const longDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  let busy = false;
+  ACT.pagePdf = async () => {
+    if (busy) return; busy = true;
+    const btn = document.querySelector('#top .gt-pdf'); if (btn) btn.classList.add('wait');
+    toast('Making the PDF…');
+    const title = pageTitle();
+    const me = typeof tchOf === 'function' ? tchOf(DB.me) : null;
+    const school = (typeof DB.school === 'string' ? DB.school : (DB.school && DB.school.name)) || '';
+    const W = 760;
+    const host = document.createElement('div');
+    host.className = 'pp-host';
+    host.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;background:#fff;color:#0F172A;padding:0;z-index:-1`;
+    const logo = typeof logoSVG === 'function' ? logoSVG(40, false, 'pp') : '';
+    host.innerHTML = `<div class="pp-hd">${logo}<div class="pp-t"><b>${esc(title)}</b><span>${esc([school, me && me.name].filter(Boolean).join(' · '))}</span></div><div class="pp-d">IncluMV<br>${esc(longDate())}</div></div><div class="pp-body"></div>`;
+    const main = document.getElementById('main');
+    const clone = main.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('details').forEach(d => d.open = true);
+    /* copy typed values into the copy, so filled forms print as filled */
+    const src = main.querySelectorAll('input,textarea,select'), dst = clone.querySelectorAll('input,textarea,select');
+    src.forEach((el, i) => { const c = dst[i]; if (!c) return;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) c.setAttribute('checked', ''); else c.removeAttribute('checked'); }
+      else if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; const sp = document.createElement('div'); sp.className = 'pp-val'; sp.textContent = o ? o.text : ''; c.replaceWith(sp); }
+      else if (el.type !== 'file') { const sp = document.createElement('div'); sp.className = 'pp-val' + (el.tagName === 'TEXTAREA' ? ' ta' : ''); sp.textContent = el.value || ''; c.replaceWith(sp); } });
+    clone.querySelectorAll('button.btn, .btn, .hx-btn, input[type=file], .mo-out, .no-pdf, .gt-pdf, nav, .fab, [data-a="pagePdf"]').forEach(x => x.remove());
+    host.querySelector('.pp-body').appendChild(clone);
+    document.body.appendChild(host);
+    try {
+      const { h2c, PDF } = await libs();
+      await new Promise(r => setTimeout(r, 60));
+      const fullH = host.scrollHeight;
+      let scale = 2; while (W * scale * fullH * scale > 14e6 && scale > 1) scale -= 0.25;
+      /* safe places to start a new page: under a card, row or heading */
+      const hr = host.getBoundingClientRect();
+      const cuts = [...host.querySelectorAll('.card,.hx-card,.mo-card,.sg-row,.sg-card,tr,li,h2,h3,.sec,.hx-row,.icp-s,.pp-hd,p')]
+        .map(e => Math.round(e.getBoundingClientRect().bottom - hr.top)).filter(y => y > 0).sort((a, b) => a - b);
+      const canvas = await h2c(host, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: W });
+      const pdf = new PDF({ unit: 'pt', format: 'a4' });
+      const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 24;
+      const pageCss = (ph - m * 2) * W / (pw - m * 2);
+      let y = 0, n = 0;
+      while (y < fullH - 2) {
+        let end = Math.min(fullH, y + pageCss);
+        if (end < fullH) { const ok = cuts.filter(c => c > y + pageCss * 0.55 && c <= end); if (ok.length) end = ok[ok.length - 1] + 6; }
+        const sh = Math.max(1, Math.round((end - y) * scale));
+        const part = document.createElement('canvas'); part.width = canvas.width; part.height = sh;
+        const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, sh);
+        g.drawImage(canvas, 0, Math.round(y * scale), canvas.width, sh, 0, 0, canvas.width, sh);
+        if (n) pdf.addPage();
+        const hPt = (end - y) * (pw - m * 2) / W;
+        pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', m, m, pw - m * 2, hPt);
+        n++; y = end;
+      }
+      const total = n;
+      for (let i = 1; i <= total; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(148, 163, 184); pdf.text('IncluMV · ' + title + ' · page ' + i + ' of ' + total, pw / 2, ph - 10, { align: 'center' }); }
+      const blob = pdf.output('blob');
+      await exportFile('IncluMV ' + title + ' ' + ymd(), blob);
+    } catch (e) {
+      if (e && e.message === 'offline') { toast('No internet for the PDF maker. Opening print instead: choose Save as PDF.'); setTimeout(() => window.print(), 600); }
+      else toast('Could not make the PDF: ' + ((e && e.message) || 'error'));
+    } finally { host.remove(); busy = false; if (btn) btn.classList.remove('wait'); }
+  };
+
+  /* PDF button in the top bar of every screen */
+  const top1 = renderTop;
+  renderTop = function () {
+    top1.apply(this, arguments);
+    const t = document.getElementById('top'); if (!t || t.querySelector('.gt-pdf')) return;
+    const b = `<button class="gt-pdf" data-a="pagePdf" aria-label="Download this page as PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg><span>PDF</span></button>`;
+    const rt = t.querySelector('.gt-rt');
+    if (rt) rt.insertAdjacentHTML('afterbegin', b);
+    else { const me = t.querySelector('.gt-me'); if (me) me.insertAdjacentHTML('beforebegin', b); else t.insertAdjacentHTML('beforeend', b); }
+  };
+
+  const css = document.createElement('style'); css.id = 'pp-css';
+  css.textContent = `.gt-pdf{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;margin-right:6px;border-radius:11px;border:1px solid rgba(18,50,73,.16);background:#fff;color:#123249;font-weight:800;font-size:12px;cursor:pointer}
+  .gt-pdf.wait{opacity:.5;pointer-events:none}
+  @media (max-width:360px){.gt-pdf span{display:none}.gt-pdf{padding:0 8px}}
+  #top .gt-row:has(.gt-bk) .gt-pdf span{display:none}#top .gt-row:has(.gt-bk) .gt-pdf{padding:0 9px}
+  .pp-host .pp-hd{display:flex;align-items:center;gap:12px;padding:18px 22px;background:#123249;color:#fff}
+  .pp-host .pp-t{flex:1}.pp-host .pp-t b{display:block;font-size:20px}.pp-host .pp-t span{font-size:12px;opacity:.8}
+  .pp-host .pp-d{font-size:11px;text-align:right;opacity:.85;line-height:1.4}
+  .pp-host .pp-body{padding:14px 18px 24px}
+  .pp-host .pp-val{border:1px solid #DDE5EC;border-radius:8px;padding:6px 9px;min-height:30px;font-size:14px;background:#fff;white-space:pre-wrap}
+  .pp-host .pp-val.ta{min-height:50px}
+  .pp-host *{animation:none!important;transition:none!important}
+  .so-dim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9998}
+  .so-sh{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 30px rgba(0,0,0,.18);max-width:560px;margin:0 auto}
+  .so-gr{width:40px;height:5px;border-radius:9px;background:#E2E8F0;margin:0 auto 14px}
+  .so-sh h3{margin:0 0 6px;font-size:19px;color:#0F172A}.so-sh p{margin:0 0 16px;font-size:14px;line-height:1.45;color:#475569}
+  .so-sh button{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;margin-top:8px}
+  .so-go{background:#B91C1C;color:#fff}
+  .so-btm{display:block;width:100%;margin:22px 0 8px;padding:14px;border-radius:14px;border:1px solid #FECACA!important;background:#FEF2F2!important;color:#B91C1C;font-weight:800;font-size:15px}.so-no{background:#F1F5F9;color:#0F172A}`;
+  document.head.appendChild(css);
+  try { render(); } catch (e) { }
 })();
 
 </script>
