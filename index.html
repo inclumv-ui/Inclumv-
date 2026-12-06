@@ -15284,7 +15284,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       <div class="icp-g2">${F(o, 'info.nid', 'NID', 'އައިޑީ ނަންބަރު')}${F(o, 'info.index', 'Index', 'އިންޑެކްސް')}</div>${F(o, 'info.grade', 'Present grade', 'މިހާރު ހުރި ގްރޭޑް')}
       ${F(o, 'info.regProg', 'Registered Inclusive Education Program', 'ރަޖިސްޓްރީ ކުރެވިފައިވާ އިންކްލޫސިވް އެޑިޔުކޭޝަން ޕްރޮގްރާމް')}${F(o, 'info.altProg', 'Alternative Inclusive Education Program / Inclusion Support Program')}${F(o, 'info.devDate', 'ICP developed date', 'އައިސީޕީ ހެދުނު ތާރީޚް', 'date')}`;
     const sec3 = `<div class="icp-hint">Tap once for <b>Diagnosed</b>, again for <b>Suspected</b> (referral by inclusion committee), again to clear.</div><div class="icp-cats">${CATS.map((c, i) => { const v = o.cats[i] || ''; return `<button class="icp-cat ${v ? 'on ' + v : ''}" data-a="icpCat" data-v="${i}"><span><b>${E(c[0])}</b>${c[1] ? `<i class="hx-dv">${E(c[1])}</i>` : ''}</span><em>${v === 'D' ? 'Diagnosed' : v === 'S' ? 'Suspected' : '—'}</em></button>`; }).join('')}</div>${F(o, 'catOther', 'Others (describe)', 'އެހެނިހެން')}`;
-    const outs = o.outs.map((x, i) => `<div class="icp-out"><div class="hx-row" style="align-items:center"><b class="hx-grow">Goal ${i + 1} · ${E(x.subj || '')}<small style="display:block;font-weight:400;color:#5C7377;font-size:12px;line-height:1.35;margin-top:2px">${E(String(x.o1 || 'No outcome yet').slice(0, 80))}</small></b><button class="hx-btn g sm" data-a="icpOutDel" data-v="${i}">Remove goal</button></div>
+    const outs = o.outs.map((x, i) => `<div class="icp-out"><div class="hx-row" style="align-items:center"><b class="hx-grow">Goal ${i + 1} · ${E(x.subj || '')}<small style="display:block;font-weight:400;color:#5C7377;font-size:12px;line-height:1.35;margin-top:2px">${E(String(x.o1 || 'No outcome yet').slice(0, 80))}</small></b><button class="hx-btn g sm ${S.icpDelArm === 'd' + i ? 'icp-arm' : ''}" data-a="icpOutDel" data-v="${i}">${S.icpDelArm === 'd' + i ? 'Tap again to remove' : 'Remove goal'}</button></div>
       <button class="icp-pick" data-a="icpPick" data-v="${i}"><b>＋</b><span><b>Choose outcomes from curriculum</b><small>Tick indicators · the outcome fills in by itself</small></span></button>
       <div class="icp-g3"><label class="icp-f"><span class="icp-lb">Subject <i class="hx-dv">މާއްދާ</i></span><select data-icp="outs.${i}.subj">${OSUBJ.map(s => `<option ${x.subj === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${F(o, `outs.${i}.grade`, 'Outcome derived grade')}${F(o, `outs.${i}.person`, 'Responsible person')}</div>
       ${OF.filter(([k]) => !(x.no2 && (k === 'o2' || k === 'i2'))).map(([k, l, d]) => F(o, `outs.${i}.${k}`, l, d, 'ta') + (k === 'i1' ? (x.no2 ? `<button class="hx-btn g" style="width:100%;margin:8px 0" data-a="icpO2Add" data-v="${i}">+ Add outcome 2 and indicators</button>` : `<button class="hx-btn g sm" style="margin:8px 0" data-a="icpO2Del" data-v="${i}">Remove outcome 2</button>`) : '')).join('')}
@@ -15325,7 +15325,25 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   ACT.icpOutAdd = () => keepY(() => { const o = curIcp(); if (!o) return; const t = (tchOf(DB.me) || {}).name || ''; const used = o.outs.map(x => x.subj); o.outs.push({ subj: OSUBJ.find(s => !used.includes(s)) || 'Others', grade: '', person: t }); save(); });
   ACT.icpO2Del = d => { const b = (curIcp() || { outs: [] }).outs[+d.v]; if (!b) return; if (((b.o2 || '') + (b.i2 || '')).trim() && !confirm('Remove outcome 2 and its indicators?')) return; keepY(() => { b.no2 = true; b.o2 = ''; b.i2 = ''; save(); }); };
   ACT.icpO2Add = d => keepY(() => { const b = (curIcp() || { outs: [] }).outs[+d.v]; if (b) { b.no2 = false; save(); } });
-  ACT.icpOutDel = d => { if (!confirm('Remove this goal?')) return; keepY(() => { const o = curIcp(); if (o.outs.length > 1) o.outs.splice(+d.v, 1); else o.outs[0] = { subj: o.outs[0].subj || 'English', grade: '', person: o.outs[0].person || '' }; save(); toast('Goal removed'); }); };
+  ACT.icpOutDel = d => {
+    const k = 'd' + d.v;
+    if (S.icpDelArm !== k) { S.icpDelArm = k; clearTimeout(window.__icpDelT); window.__icpDelT = setTimeout(() => { if (S.icpDelArm === k) { S.icpDelArm = null; keepY(() => { }); } }, 4000); keepY(() => { }); return; }
+    S.icpDelArm = null; clearTimeout(window.__icpDelT);
+    keepY(() => {
+      const o = curIcp(); if (!o) return; const b = o.outs[+d.v];
+      /* an automatic goal comes from the student's chosen indicators: take those indicators off too, so it does not come back */
+      const st = DB.students.find(s => s.id === S.icpSid);
+      if (b && b.auto && st && Array.isArray(st.goals)) {
+        const txt = new Set([...String(b.i1 || '').split('\n'), ...String(b.i2 || '').split('\n')].map(t => t.replace(/^[•\-\s]+/, '').trim()).filter(Boolean));
+        const all = window.HX_ALLIND ? HX_ALLIND() : [...IND, ...(DB.custom || [])];
+        if (txt.size) st.goals = st.goals.filter(gid => { const x = all.find(y => y.id === gid) || IND.find(y => y.id === gid); return !(x && txt.has(String(x.text).trim())); });
+      }
+      if (o.outs.length > 1) o.outs.splice(+d.v, 1); else o.outs[0] = { subj: (o.outs[0] && o.outs[0].subj) || 'English', grade: '', person: (o.outs[0] && o.outs[0].person) || '' };
+      o.updated = new Date().toISOString();
+      if (st && window.ihsSyncIcp) { try { ihsSyncIcp(st); } catch (e) { } }
+      save(); toast('Goal removed');
+    });
+  };
   ACT.icpSave = () => { save(); toast('ICP saved'); };
   ACT.icpGoalNew = () => { const o = curIcp(); if (!o) return; const t = (tchOf(DB.me) || {}).name || ''; o.outs.push({ subj: 'English', grade: '', person: t, no2: true }); save(); ACT.icpPick({ v: String(o.outs.length - 1) }); };
   ACT.icpRowAdd = d => keepY(() => { const o = curIcp(); o[d.v].push({}); save(); });
@@ -16719,6 +16737,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   .so-sh h3{margin:0 0 6px;font-size:19px;color:#0F172A}.so-sh p{margin:0 0 16px;font-size:14px;line-height:1.45;color:#475569}
   .so-sh button{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;margin-top:8px}
   .so-go{background:#B91C1C;color:#fff}
+  .hx-btn.icp-arm{background:#B91C1C!important;color:#fff!important;border-color:#B91C1C!important}
   .so-btm{display:block;width:100%;margin:22px 0 8px;padding:14px;border-radius:14px;border:1px solid #FECACA!important;background:#FEF2F2!important;color:#B91C1C;font-weight:800;font-size:15px}.so-no{background:#F1F5F9;color:#0F172A}`;
   document.head.appendChild(css);
   try { render(); } catch (e) { }
