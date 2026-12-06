@@ -16744,5 +16744,108 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
 })();
 
 </script>
+<script>
+/* ==================== IncluMV glass: frosted cards and bars over a soft background that follows the chosen colours ==================== */
+(function () {
+  const CARD = ['.card', '.sw-wk', '.hx-card', '.hx-t', '.kpi', '.ws-c', '.icp-cat', '.as-card', '.mo-card', '.sg-card', '.pg-card', '.sd-card', '.ch-c', '.rd-lib',
+    '.h3-card', '.dp-card', '.dp-note', '.pl-card', '.mt-card', '.at-card', '.icp-pick', '.ttd-sum', '.ttd-day', '.ttd-free', '.ic-adm', '.empty', '.rbx-tile',
+    '.pw-big', '.sp-p', '.ny-warn', '.pr-q', '.p3-sc', '.hx-mode', '.sp-card', '.hm-card', '.bd-card', '.rb-list', '.ic-t', '.ic-p', '.ic-sum', '.ic-st', '.li', '.as-row', '.rd-r', '.dp-r', '.bd-en'];
+  const SEG = ['.seg', '.mt-seg', '.sg-seg', '.sg-tab', '.as-seg', '.ch-seg', '.hx-seg', '.ws-tab', '.sg-stats'];
+  const SOFT = ['.chip:not(.on):not(.active):not(.sel):not(.cur)', '.hx-chip:not(.on):not(.active):not(.sel)', '.hx-btn.g', '.btn.ghost', '.gt-pdf', '.sg-btn:not(.on)', '.pn-chip:not(.on)', '.hx-sel'];
+  const not = ':not(.pp-host *)';
+  const IS = a => ':is(' + a.join(',') + ')';
+  const sel = a => `html ${IS(a)}${not}`;
+  const dsel = a => `html.hx-dark ${IS(a)}${not}`;
+
+  const css = `
+/* glass · background that the glass shows through */
+html{background:#EEF2F6}
+html.hx-dark{background:#0A141C}
+html>body:not(#glass-x):not(.locked){background:transparent!important;background-color:transparent!important}
+#glassBg{position:fixed;inset:-12vmax;z-index:-1;pointer-events:none;
+  background:
+   radial-gradient(42vmax 34vmax at 6% 4%, color-mix(in srgb, var(--lg1,#447794) 55%, transparent) 0%, transparent 70%),
+   radial-gradient(40vmax 32vmax at 96% 18%, color-mix(in srgb, var(--accent,#E07A5F) 38%, transparent) 0%, transparent 70%),
+   radial-gradient(46vmax 36vmax at 70% 96%, color-mix(in srgb, var(--lg1,#447794) 40%, transparent) 0%, transparent 72%),
+   radial-gradient(36vmax 30vmax at 4% 78%, color-mix(in srgb, var(--lg2,#123249) 22%, transparent) 0%, transparent 70%),
+   linear-gradient(180deg,#F3F6FA 0%,#EAF0F5 100%);
+  transform:translateZ(0)}
+html.hx-dark #glassBg{background:
+   radial-gradient(42vmax 34vmax at 6% 4%, color-mix(in srgb, var(--lg1,#447794) 40%, transparent) 0%, transparent 70%),
+   radial-gradient(40vmax 32vmax at 96% 22%, color-mix(in srgb, var(--accent,#E07A5F) 18%, transparent) 0%, transparent 70%),
+   radial-gradient(46vmax 36vmax at 70% 96%, color-mix(in srgb, var(--lg1,#447794) 26%, transparent) 0%, transparent 72%),
+   linear-gradient(180deg,#0B1620 0%,#071017 100%)}
+
+/* glass · cards */
+${sel(CARD)}{
+  background:rgba(255,255,255,.5)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:0 10px 30px -12px rgba(16,42,67,.22),0 1px 2px rgba(16,42,67,.06),inset 0 1px 0 rgba(255,255,255,.85)!important}
+${dsel(CARD)}{
+  background:rgba(22,36,50,.52)!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:0 12px 34px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)!important}
+/* cards inside cards stay light, without a second blur */
+html ${IS(CARD)} ${IS(CARD)}${not}{
+  -webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.55)!important;box-shadow:none!important}
+html.hx-dark ${IS(CARD)} ${IS(CARD)}${not}{background:rgba(255,255,255,.04)!important}
+
+/* glass · segmented controls and soft buttons */
+${sel(SEG)}{background:rgba(255,255,255,.42)!important;border:1px solid rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+${dsel(SEG)}{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.08)!important}
+${sel(SOFT)}{background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.75)!important}
+${dsel(SOFT)}{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important}
+
+/* glass · form fields: a little more solid so typing stays easy to read */
+html #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html #main select,html #main textarea{background:rgba(255,255,255,.78)!important;border-color:rgba(148,163,184,.35)!important}
+html.hx-dark #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.hx-dark #main select,html.hx-dark #main textarea{background:rgba(8,16,24,.55)!important;border-color:rgba(255,255,255,.12)!important}
+
+/* glass · top bar, bottom menu, sheets, toast */
+html #top{background:rgba(243,246,250,.55)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;border-bottom:1px solid rgba(255,255,255,.6)}
+html.hx-dark #top{background:rgba(10,20,28,.55)!important;border-bottom-color:rgba(255,255,255,.06)}
+html #nav{background:rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important;border-top:1px solid rgba(255,255,255,.75)!important;box-shadow:0 -10px 30px -18px rgba(16,42,67,.35)!important}
+html.hx-dark #nav{background:rgba(12,22,31,.62)!important;border-top-color:rgba(255,255,255,.07)!important}
+html .so-sh{background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
+html.hx-dark .so-sh{background:rgba(16,28,40,.82)!important;color:#E2E8F0}
+html.hx-dark .so-sh h3{color:#F1F5F9}html.hx-dark .so-sh p{color:#94A3B8}html.hx-dark .so-no{background:rgba(255,255,255,.08);color:#E2E8F0}
+.toast{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+
+/* glass · sign-in screen */
+#ihsAuth{background:
+   radial-gradient(60vmax 40vmax at 0% 0%, color-mix(in srgb, var(--lg1,#447794) 45%, transparent) 0%, transparent 70%),
+   radial-gradient(50vmax 36vmax at 100% 30%, color-mix(in srgb, var(--accent,#E07A5F) 28%, transparent) 0%, transparent 70%),
+   radial-gradient(60vmax 40vmax at 60% 100%, color-mix(in srgb, var(--lg1,#447794) 30%, transparent) 0%, transparent 72%),
+   linear-gradient(180deg,#F3F6FA 0%,#EAF0F5 100%)!important}
+#ihsAuth .au-box{background:rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 10px 30px -12px rgba(16,42,67,.2)!important}
+#ihsAuth .au-tabs{background:rgba(255,255,255,.45)!important;border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+
+/* smooth: gentle press feedback, no blur on very long lists */
+html ${IS(CARD)}{transition:transform .18s ease,box-shadow .18s ease}
+html [data-a].card:active,html [data-a].hx-t:active,html [data-a].sg-card:active,html .li[data-a]:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){html *{transition:none!important}}
+
+/* when the phone asks for less see-through, or the browser has no blur: use solid cards */
+@media (prefers-reduced-transparency:reduce){${sel(CARD)},html #nav,html #top{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}${dsel(CARD)},html.hx-dark #nav,html.hx-dark #top{background:#132230!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${sel(CARD)}{background:rgba(255,255,255,.9)!important}${dsel(CARD)}{background:rgba(22,36,50,.92)!important}}
+
+/* PDFs stay plain white */
+.pp-host,.pp-host *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.pp-host ${IS(CARD)}{background:#fff!important;border:1px solid #E2E8F0!important;box-shadow:none!important}
+`;
+  function install() {
+    if (!document.getElementById('glassBg')) { const g = document.createElement('div'); g.id = 'glassBg'; g.setAttribute('aria-hidden', 'true'); document.body.insertBefore(g, document.body.firstChild); }
+    /* kept in the protected style sheet so the colour engine does not rewrite these colours */
+    let st = document.getElementById('hx-fixed');
+    if (!st) { st = document.createElement('style'); st.id = 'hx-fixed'; document.head.appendChild(st); }
+    if (!st.__glass) { st.textContent += '\n' + css; st.__glass = true; }
+    else { const g = document.getElementById('glass-css'); if (g) g.remove(); }
+  }
+  install();
+  /* the colour engine may rebuild its style sheet: put the glass back if it goes */
+  setInterval(() => { const st = document.getElementById('hx-fixed'); if (!st || !st.__glass || st.textContent.indexOf('glassBg') < 0) { if (st) st.__glass = false; install(); } }, 2000);
+})();
+
+</script>
 </body>
 </html>
