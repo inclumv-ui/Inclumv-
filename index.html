@@ -17438,5 +17438,43 @@ html.hx-dark .fm-t,html.hx-dark .fm-card{background:#121B2E;border-color:#1F2A40
 })();
 </script>
 
+<script>
+/* ==================== IncluMV contact: Facebook page in More, sign-in and plan screens ==================== */
+(function () {
+  const FB = 'https://www.facebook.com/share/19j93jja8m/?mibextid=wwXIfr';
+  const ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z"/></svg>';
+  window.imvFacebook = FB;
+  if (typeof vMore === 'function') {
+    const m0 = vMore;
+    vMore = function () {
+      const h = m0.apply(this, arguments);
+      return h + `<div class="imv-ct"><div class="imv-ct-h">Contact IncluMV</div><p>Questions, help with payment, or ideas for the app? Message us.</p>
+        <a class="imv-fbb" href="${FB}" target="_blank" rel="noopener">${ICON}<span>Message us on Facebook</span></a>
+        <a class="imv-mail" href="mailto:inclumv@gmail.com">inclumv@gmail.com</a></div>`;
+    };
+  }
+  const help = () => `<a class="imv-help" href="${FB}" target="_blank" rel="noopener"><span class="imv-help-i">${ICON}</span>Need help? Message IncluMV on Facebook</a>`;
+  const put = () => {
+    ['imvLock', 'ihsAuth'].forEach(id => {
+      const root = document.getElementById(id);
+      if (!root || root.querySelector('.imv-help')) return;
+      const box = root.querySelector('.au-wrap, .sg-wrap, .sg-box') || root.firstElementChild || root;
+      box.insertAdjacentHTML('beforeend', help());
+    });
+  };
+  new MutationObserver(() => put()).observe(document.body, { childList: true, subtree: true });
+  put();
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.imv-ct{margin:18px 0 8px;background:#fff;border:1px solid #E6EAF2;border-radius:22px;padding:18px}
+.imv-ct-h{font-weight:800;font-size:16px;color:#0F172A}.imv-ct p{margin:6px 0 14px;color:#64748B;font-size:13.5px;line-height:1.45}
+.imv-fbb{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:14px;background:#1877F2!important;color:#fff!important;font-weight:700;font-size:15px;text-decoration:none}
+.imv-mail{display:block;text-align:center;margin-top:12px;color:#1E3A8A!important;font-weight:600;font-size:14px;text-decoration:none}
+.imv-help{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px auto 6px;color:#1E3A8A!important;font-weight:600;font-size:13.5px;text-decoration:none;text-align:center}
+.imv-help-i{width:24px;height:24px;border-radius:50%;background:#1877F2;display:grid;place-items:center;flex:none}.imv-help-i svg{width:15px;height:15px}
+html.hx-dark .imv-ct{background:#121B2E;border-color:#1F2A40}html.hx-dark .imv-ct-h{color:#F1F5F9}`;
+  try { render(); } catch (e) { }
+})();
+</script>
 </body>
 </html>
