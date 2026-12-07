@@ -16982,13 +16982,36 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   }
   async function annCheck() { try { const l = await rpc('imv_announce_list'); localStorage.setItem(AKEY, JSON.stringify(l || [])); } catch (e) { } annShow(); }
 
+  /* "Your plan" card in More: end date, days left, renew */
+  function planCard(s) {
+    if (!s) return '';
+    const paid = isPaid(s), trial = isTrial(s), end = paid ? s.paid_until : s.trial_until;
+    const ms = end ? new Date(end).getTime() - Date.now() : 0, days = Math.max(0, Math.ceil(ms / 864e5));
+    const soon = paid && days <= 5, pct = paid ? Math.max(4, Math.min(100, Math.round(days / 30 * 100))) : 0;
+    const title = paid ? 'Monthly plan · active' : trial ? 'Free day' : 'No active plan';
+    const line = paid ? `Ends <b>${fmt(end)}</b> · ${days} day${days === 1 ? '' : 's'} left` : trial ? `Ends <b>${tm(end)}</b>. Worksheets and assessments open after you subscribe.` : 'Subscribe to use IncluMV.';
+    const act = s.activated_at ? `<small>Started ${fmt(s.activated_at)}${s.amount ? ' · MVR ' + E(s.amount) + ' / month' : ''}</small>` : (s.amount ? `<small>MVR ${E(s.amount)} / month</small>` : '');
+    return `<div class="sg-me ${soon ? 'soon' : ''} ${paid ? '' : 'off'}"><div class="sg-me-t"><span>${title}</span>${paid ? `<em>${days}d</em>` : ''}</div><p>${line}</p>${paid ? `<div class="sg-me-m"><i style="width:${pct}%"></i></div>` : ''}${act}
+      ${soon ? '<p class="sg-me-w">Your plan ends soon. The app locks on the end date until your next payment is approved.</p>' : ''}
+      ${!paid || soon ? `<button class="sg-me-b" data-sg-open="1">${paid ? 'Renew · upload slip' : 'Subscribe · upload slip'}</button>` : ''}</div>`;
+  }
+  /* lock by itself when the plan or free day runs out while the app is open */
+  function tick() {
+    const s = read();
+    if (!s || s.owner || okNow(s) || document.getElementById('imvLock')) return;
+    ST.s = s; ST.view = s.status === 'blocked' ? 'blocked' : (s.paid_until ? 'ended' : s.trial_until ? 'trialEnd' : 'pending');
+    show(); check();
+  }
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (okNow(read())) check().catch(() => { }); } });
+
   /* owner: show a link to the owner portal in More */
   if (typeof vMore === 'function') {
     const base = vMore;
     vMore = function () {
       const h = base.apply(this, arguments), s = read();
-      if (!(s && s.owner)) return h;
-      return `<a class="sg-own" href="admin.html" target="_blank" rel="noopener"><b>Owner portal</b><span>Approve teachers and manage plans</span><i>›</i></a>` + h;
+      if (s && s.owner) return `<a class="sg-own" href="admin.html" target="_blank" rel="noopener"><b>Owner portal</b><span>Approve teachers and manage plans</span><i>›</i></a>` + h;
+      const i = h.indexOf('<div class="hx-feat'); return i > 0 ? h.slice(0, i) + planCard(s) + h.slice(i) : h + planCard(s);
     };
   }
 
@@ -17026,6 +17049,13 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   .sg-pl-ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:14px}
   .sg-pl-b{border:0;background:#1E3A8A!important;color:#fff!important;font-weight:700;font-size:15.5px;border-radius:14px;height:50px;padding:0 22px;width:100%;cursor:pointer}
   html.hx-dark .sg-pl{background:#121B2E;border-color:#1F2A40}html.hx-dark .sg-pl h2{color:#F1F5F9}
+  .sg-me{background:linear-gradient(135deg,#1E3A8A,#0F1E4F);color:#fff;border-radius:22px;padding:16px 18px;margin:12px 0 12px}
+  .sg-me.off{background:#fff;color:#0F172A;border:1px solid #E6EAF2}.sg-me.soon{background:linear-gradient(135deg,#B45309,#7C2D12)}
+  .sg-me-t{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15.5px}.sg-me-t em{font-style:normal;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px}
+  .sg-me p{margin:6px 0 0;font-size:13.5px;line-height:1.45;opacity:.92}.sg-me small{display:block;margin-top:8px;font-size:12px;opacity:.75}
+  .sg-me-m{height:7px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden}.sg-me-m i{display:block;height:100%;background:#93C5FD;border-radius:9px}
+  .sg-me-w{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px}
+  .sg-me-b{display:block;width:100%;margin-top:12px;height:46px;border:0;border-radius:14px;background:#fff!important;color:#1E3A8A!important;font-weight:700;font-size:15px}.sg-me.off .sg-me-b{background:#1E3A8A!important;color:#fff!important}
   .sg-own{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-decoration:none;color:#fff;background:linear-gradient(135deg,#2D5B75,#123249);border-radius:16px;padding:14px 16px;margin:0 0 14px}
   .sg-own b{font-size:15.5px;flex:1 0 70%}.sg-own span{order:3;flex:1 0 100%;font-size:12.5px;color:#BFD3E0}.sg-own i{font-style:normal;font-size:22px;line-height:1}`;
 
@@ -17042,5 +17072,293 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 (function () { ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false }); })();
 </script>
+<script>
+/* ==================== IncluMV SEN forms: Form A (Anecdotal record), Form B (Student observation), Form D (ICP), Form E (Student profile for transition) ==================== */
+(function () {
+  if (typeof routeMain !== 'function' || typeof ACT !== 'object') return;
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const NL = s => E(s).replace(/\n/g, '<br/>');
+  const forms = () => (DB.forms = DB.forms || []);
+  const stu = id => (DB.students || []).find(s => s.id === id);
+  const clsN = c => { try { return (typeof clsName === 'function' && clsName(c)) || ''; } catch (e) { return ''; } };
+  const icpInfo = id => { try { const o = DB.icpf && DB.icpf[id]; return (o && o.info) || {}; } catch (e) { return {}; } };
+  const icpMed = id => { try { return (DB.icpf && DB.icpf[id] && DB.icpf[id].medical) || ''; } catch (e) { return ''; } };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const me = () => { try { const t = DB.teachers.find(x => x.id === DB.me) || {}; return t; } catch (e) { return {}; } };
+  const dmy = d => { if (!d) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+  const ageOf = dob => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dob || ''); if (!m) return ''; const b = new Date(+m[1], +m[2] - 1, +m[3]), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 && a < 40 ? String(a) : ''; };
+
+  /* ---------- the four forms ---------- */
+  const T7 = ['Transition from Home based learning to School Readiness.', 'Transition from Early Intervention to grade 1', 'Transition from School Readiness to Mainstream Education', 'Transition from one grade to another grade', 'Transition from one school to another school', 'Independent Living Skills (when appropriate)'];
+  const DOCS = ['Individualized Curriculum Plan (ICP)', 'Student report card', 'Medical assessments (if available)'];
+  const F = {
+    A: { code: 'A', title: 'Anecdotal Record', full: 'ANECTODAL RECORD', foot: 'Anecdotal Record', band: '#BFEDF0', head: '#DDF2F5', ic: '📝',
+      sub: 'Referral of a newly observed student who is suspected for any category of SCLP.',
+      note: 'THIS FORM IS USED FOR REFFERAL OF A NEWLY OBSERVED STUDENT WHO IS SUSPECTED FOR ANY CATEGORY OF SCLP. THIS FORM HAS TO BE FILLED BY THE CLASS TEACHER OR SUBJECT TEACHER AND SUBMITTED TO THE LEADING TEACHER OF INCLUSIVE UNIT.',
+      sections: [
+        ['Student', [['name', 'Student name'], ['cls', 'Class']]],
+        ['Observation 1', [['d1', 'Date', 'date'], ['t1', 'Time', 'time'], ['s1', 'Setting'], ['o1', 'Observations', 'area']]],
+        ['Observation 2', [['d2', 'Date', 'date'], ['t2', 'Time', 'time'], ['s2', 'Setting'], ['o2', 'Observations', 'area']]],
+        ['Observation 3', [['d3', 'Date', 'date'], ['t3', 'Time', 'time'], ['s3', 'Setting'], ['o3', 'Observations', 'area']]],
+        ['Comment', [['comment', 'Comment', 'area']]],
+        ['Signature', [['sn1', 'Name'], ['sd1', 'Designation'], ['sdt1', 'Date', 'date'], ['sn2', 'Name (2nd person)'], ['sd2', 'Designation'], ['sdt2', 'Date', 'date']]]] },
+    B: { code: 'B', title: 'Student Observation Form', full: 'STUDENT OBSERVATION FORM', foot: 'STUDENT OBSERVATION FORM', band: '#D5E1BE', head: '#EEF3E3', ic: '👁️',
+      sub: 'Academic and functional levels, to choose the right inclusive program.',
+      note: 'THIS FORM IS COMPLETED TO EVALUATE THE ACADEMIC AND FUNCTIONAL LEVELS OF STUDENTS IN ORDER TO DETERMINE THE MOST APPROPRIATE INCLUSIVE EDUCATION PROGRAM.',
+      sections: [
+        ['Student information', [['name', 'Student name'], ['index', 'Index'], ['cls', 'Class'], ['age', 'Age'], ['diag', 'Diagnosis (if any)']]],
+        ['Observation data', [['reason', 'Reason for observation'], ['when', 'Date & time of observation'], ['len', 'Length of observation'], ['cs', 'Class & subject'], ['by', 'Observation done by'], ['des', 'Designation']]],
+        ['a. Academic skills', [['read', 'Reading', 'area'], ['write', 'Writing', 'area'], ['listen', 'Listening and comprehension', 'area'], ['speak', 'Speaking', 'area'], ['acOther', 'Other (specify)', 'area']]],
+        ['b. Learning and participation', [['eng', 'Student engagement', 'area'], ['work', 'Work completion', 'area'], ['att', 'Attention & focus', 'area'], ['trans', 'Transition between activities', 'area'], ['lpOther', 'Other (specify)', 'area']]],
+        ['c. Motor skills', [['fine', 'Fine motor skills', 'area'], ['gross', 'Gross motor skills', 'area']]],
+        ['d. Social skills and emotional regulation', [['social', 'Social interaction', 'area'], ['emo', 'Emotional regulation', 'area']]],
+        ['e. Other observations', [['other', 'Other observations', 'area']]]] },
+    E: { code: 'E', title: 'Student Profile for Transition', full: 'STUDENT PROFILE FOR TRANSITION', foot: 'STUDENT PROFILE FOR TRANSITION', band: '#ADA9EA', head: '#EEEDFB', ic: '🔁',
+      sub: 'When a student moves to a new stage, program or school.',
+      note: 'THIS TRANSITION FORM IS COMPLETED WHEN STUDENTS IN INCLUSIVE EDUCATION PROGRAMS CHANGES TO A NEW ACADEMIC STAGE, PROGRAM OR TO A SCHOOL.',
+      sections: [
+        ['Student information', [['name', 'Student name'], ['index', 'Index'], ['age', 'Age'], ['nid', 'National ID no'], ['cls', 'Class'], ['prog', 'Program'], ['med', 'Medical alert', 'area'], ['diag', 'Diagnosis / suspected area']]],
+        ['Transition details (tick)', [...T7.map((t, i) => ['tk' + i, t, 'tick']), ['tkOther', 'Others']]],
+        ['Reason for transition', [['reason', 'Reason for the decision to transition', 'area']]],
+        ['Present levels of performance', [['dv', 'Dhivehi', 'area'], ['en', 'English', 'area'], ['ma', 'Mathematics', 'area'], ['is', 'Islam', 'area'], ['qu', 'Quran', 'area'], ['os', 'Other subject(s)', 'area'], ['soc', 'Social and emotional development', 'area'], ['phy', 'Physical development', 'area'], ['oth', 'Others', 'area']]],
+        ['Strengths and interests', [['str', 'Strengths and interests', 'area']]],
+        ['Recommendations', [['rTeach', 'Teaching and learning', 'area'], ['rAssess', 'Assessment modifications', 'area'], ['rSoc', 'Social and emotional accommodations', 'area'], ['rPhy', 'Physical accommodations', 'area'], ['rOther', 'Other recommendations', 'area']]],
+        ['Documents to attach (tick)', [...DOCS.map((t, i) => ['dc' + i, t, 'tick']), ['dcOther', 'Other (mention name)']]],
+        ['Signature', [['cName', 'Compiled by · name'], ['cDes', 'Designation'], ['cDate', 'Date', 'date'], ['cTel', 'Contact number'], ['rName', 'Received by · name'], ['rDes', 'Designation'], ['rDate', 'Date', 'date'], ['rTel', 'Contact number']]]] }
+  };
+
+  function prefill(form, sid) {
+    const s = stu(sid) || {}, i = icpInfo(sid), t = me(), d = {};
+    d.name = s.name || i.name || ''; d.cls = clsN(s.cls) || i.grade || ''; d.index = i.index || s.indexNo || ''; d.age = i.age || ageOf(i.dob) || ''; d.nid = s.nid || i.nid || '';
+    d.diag = s.need || ''; d.prog = i.regProg || s.prog || s.program || ''; d.med = icpMed(sid);
+    if (form === 'A') { d.d1 = today(); d.sn1 = t.name || ''; d.sd1 = t.role || 'Teacher'; d.sdt1 = today(); }
+    if (form === 'B') { d.when = dmy(today()); d.by = t.name || ''; d.des = t.role || 'Teacher'; }
+    if (form === 'E') { d.cName = t.name || ''; d.cDes = t.role || 'Teacher'; d.cDate = today(); }
+    return d;
+  }
+
+  /* ---------- printable A4 pages, same layout as the school forms ---------- */
+  const FCSS = `.fp{width:794px;height:1123px;box-sizing:border-box;position:relative;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;padding:58px 70px 70px;overflow:hidden}
+.fp .band{position:absolute;left:0;right:0;top:0;height:22px;padding:4px 14px;font-size:10px;font-weight:700;color:#1F2A44}
+.fp h1{font-size:22px;margin:18px 0 12px;color:#111;letter-spacing:.2px}
+.fp .note{font-size:10.5px;color:#2F5597;letter-spacing:.3px;line-height:1.5;margin:0 0 20px;text-align:justify}
+.fp h2{font-size:14px;margin:18px 0 8px;color:#111}
+.fp table{width:100%;border-collapse:collapse;margin:0 0 6px;table-layout:fixed}
+.fp td,.fp th{border:1px solid #222;padding:5px 7px;vertical-align:top;text-align:left;font-size:11.5px;word-wrap:break-word;overflow-wrap:anywhere}
+.fp .lb{font-weight:700}
+.fp .val{white-space:normal}
+.fp .ft{position:absolute;left:70px;right:70px;bottom:30px;border-top:1px solid #C8CDD5;padding-top:4px;display:flex;justify-content:space-between;font-size:9.5px;color:#555}
+.fp .ft b{color:#111}
+.fp .tk{text-align:center;font-size:14px;font-weight:700}`;
+  const td = (lab, val, shade, opt) => `<td class="lb" style="background:${shade};${opt || ''}">${lab}</td>`;
+  function page(f, body, n, extra) {
+    return `<div class="fp"><div class="band" style="background:${f.band}">FORM ${f.code}</div>${body}<div class="ft"><span>${f.foot}</span><span><b>${n}</b> | Page</span></div>${extra || ''}</div>`;
+  }
+  function pagesA(d) {
+    const f = F.A, h = f.head;
+    const obs = k => `<table style="margin-bottom:0"><tr><td style="width:36%;background:${h}"><b>Date:</b> ${E(dmy(d['d' + k]))}</td><td style="width:36%;background:${h}"><b>Time:</b> ${E(d['t' + k])}</td><td style="background:${h}"><b>Setting:</b> ${E(d['s' + k])}</td></tr><tr><td colspan="3" style="height:118px"><b>Observations:</b><div class="val">${NL(d['o' + k])}</div></td></tr></table>`;
+    const body = `<h1>ANECTODAL RECORD</h1><div class="note">${f.note}</div>
+      <table style="margin-top:22px"><tr><td style="width:73%"><b>Student name:</b> ${E(d.name)}</td><td><b>Class:</b> ${E(d.cls)}</td></tr></table>
+      <div style="height:26px"></div>${obs(1)}${obs(2)}${obs(3)}
+      <table style="margin-top:22px"><tr><td style="height:52px"><b>Comment:</b> <span class="val">${NL(d.comment)}</span></td></tr></table>
+      <h2>Signature</h2><table><tr><td style="background:${h};width:37%"><b>Name</b></td><td style="background:${h};width:19%"><b>Designation</b></td><td style="background:${h};width:14%"><b>Signature</b></td><td style="background:${h}"><b>Date</b></td></tr>
+      <tr><td>${E(d.sn1)}</td><td>${E(d.sd1)}</td><td></td><td>${E(dmy(d.sdt1))}</td></tr><tr><td>${E(d.sn2)}</td><td>${E(d.sd2)}</td><td></td><td>${E(dmy(d.sdt2))}</td></tr></table>`;
+    return [page(f, body, 1)];
+  }
+  function pagesB(d) {
+    const f = F.B, h = f.head;
+    const rows = (list, w) => `<table>${list.map(([k, l]) => `<tr><td class="lb" style="background:${h};width:${w || 22}%;height:34px">${l}</td><td class="val">${NL(d[k])}</td></tr>`).join('')}</table>`;
+    const p1 = `<h1>STUDENT OBSERVATION FORM</h1><div class="note">${f.note}</div>
+      <h2>Student Information</h2><table><tr><td class="lb" style="background:${h};width:22%">Student Name:</td><td style="width:38%">${E(d.name)}</td><td class="lb" style="background:${h};width:12%">Index:</td><td>${E(d.index)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Class:</td><td>${E(d.cls)}</td><td class="lb" style="background:${h}">Age:</td><td>${E(d.age)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Diagnosis (if any):</td><td colspan="3">${E(d.diag)}</td></tr></table>
+      <h2 style="margin-top:28px">Observation Data</h2><table>
+        <tr><td class="lb" style="background:${h};width:29%">Reason for observation</td><td colspan="3">${E(d.reason)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Date &amp; time of observation</td><td colspan="3">${E(d.when)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Length of observation</td><td colspan="3">${E(d.len)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Class &amp; subject</td><td colspan="3">${E(d.cs)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Observation done by</td><td style="width:32%">${E(d.by)}</td><td class="lb" style="background:${h};width:14%">Designation</td><td>${E(d.des)}</td></tr></table>
+      <h2 style="margin-top:28px">Observation</h2><div style="margin-bottom:10px">Describe the following skills/indicators during the observation.</div>
+      <h2 style="margin-top:6px">a.&#160; Academic Skills</h2>${rows([['read', 'Reading'], ['write', 'Writing'], ['listen', 'Listening and comprehension'], ['speak', 'Speaking'], ['acOther', 'Other (specify)']])}`;
+    const p2 = `<h2 style="margin-top:4px">b. Learning and Participation</h2>${rows([['eng', 'Student engagement'], ['work', 'Work completion'], ['att', 'Attention &amp; focus'], ['trans', 'Transition between activities'], ['lpOther', 'Other (specify)']])}
+      <h2 style="margin-top:26px">c. Motor Skills</h2>${rows([['fine', 'Fine motor skills'], ['gross', 'Gross motor skills']])}
+      <h2 style="margin-top:26px">d. Social Skills and Emotional Regulation</h2>${rows([['social', 'Social interaction'], ['emo', 'Emotional regulation']])}
+      <h2 style="margin-top:26px">e. Other Observations</h2><table><tr><td style="height:80px" class="val">${NL(d.other)}</td></tr></table>`;
+    return [page(f, p1, 1), page(f, p2, 2)];
+  }
+  function pagesE(d) {
+    const f = F.E, h = f.head, tick = k => d[k] ? '✓' : '';
+    const p1 = `<h1>STUDENT PROFILE FOR TRANSITION</h1><div class="note">${f.note}</div>
+      <h2 style="margin-top:26px">Student information</h2><table>
+        <tr><td class="lb" style="background:${h};width:22%">Student name:</td><td style="width:23%">${E(d.name)}</td><td class="lb" style="background:${h};width:11%">Index:</td><td style="width:11%">${E(d.index)}</td><td class="lb" style="background:${h};width:12%">Age:</td><td>${E(d.age)}</td></tr>
+        <tr><td class="lb" style="background:${h}">National ID no:</td><td>${E(d.nid)}</td><td class="lb" style="background:${h}">Class:</td><td>${E(d.cls)}</td><td class="lb" style="background:${h}">Program:</td><td>${E(d.prog)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Medical alert:</td><td colspan="5">${NL(d.med)}</td></tr>
+        <tr><td class="lb" style="background:${h}">Diagnosis/suspected area:</td><td colspan="5">${E(d.diag)}</td></tr></table>
+      <h2 style="margin-top:26px">Transition Details</h2><table>
+        <tr><td class="lb" style="background:${h}">Transition Program or Area</td><td class="lb" style="background:${h};width:13%;text-align:center">Please tick (✓)</td></tr>
+        ${T7.map((t, i) => `<tr><td style="height:26px">${t}</td><td class="tk">${tick('tk' + i)}</td></tr>`).join('')}
+        <tr><td style="height:26px">Others: ${E(d.tkOther)}</td><td class="tk">${d.tkOther ? '✓' : ''}</td></tr>
+        <tr><td colspan="2" style="background:${h}"><b>Reason for transition</b> <span style="font-size:10.5px">(please specify the reason for the decision to transition)</span></td></tr>
+        <tr><td colspan="2" style="height:84px" class="val">${NL(d.reason)}</td></tr></table>`;
+    const sub = (k, l) => `<tr><td class="lb" style="background:${h};width:18%;height:50px">${l}</td><td class="val">${NL(d[k])}</td></tr>`;
+    const p2 = `<h2 style="margin-top:4px">Present levels of performance</h2><table>
+        <tr><td colspan="2" style="background:${h}"><b>Academic/ Educational achievement and learning characteristics:</b> (current knowledge and development in subjects and skilled areas)</td></tr>
+        ${sub('dv', 'Dhivehi')}${sub('en', 'English')}${sub('ma', 'Mathematics')}${sub('is', 'Islam')}${sub('qu', 'Quran')}${sub('os', 'Other: subject(s)')}
+        <tr><td colspan="2" style="background:${h}"><b>Social and emotional development:</b> (The student's relationships with peers and adults feelings about self, social adjustment to school and community environment.)</td></tr><tr><td colspan="2" style="height:46px" class="val">${NL(d.soc)}</td></tr>
+        <tr><td colspan="2" style="background:${h}"><b>Physical development:</b> (The student's motor and sensory development, health and physical skills.)</td></tr><tr><td colspan="2" style="height:46px" class="val">${NL(d.phy)}</td></tr>
+        <tr><td colspan="2" style="background:${h}"><b>Others:</b> (any other areas that is important to highlight about the student)</td></tr><tr><td colspan="2" style="height:46px" class="val">${NL(d.oth)}</td></tr></table>
+      <h2 style="margin-top:24px">Strengths and Interests</h2><table><tr><td style="height:120px" class="val">${NL(d.str)}</td></tr></table>`;
+    const rec = (k, l, s) => `<tr><td style="background:${h}"><b>${l}</b> ${s ? `<span style="font-size:10.5px">${s}</span>` : ''}</td></tr><tr><td style="height:40px" class="val">${NL(d[k])}</td></tr>`;
+    const p3 = `<h2 style="margin-top:4px">Recommendations of support services and accommodations</h2><table>
+        ${rec('rTeach', 'Teaching and learning:', '(teaching strategies and teaching aids recommended.)')}${rec('rAssess', 'Assessment modifications:', '(Types of alternative assessments or modifications recommended.)')}
+        ${rec('rSoc', 'Social and emotional accommodations:', '(accommodations for social collaborative activities)')}${rec('rPhy', 'Physical Accommodations:', '(health related &amp; accessibility accommodations in classroom or school environment)')}${rec('rOther', 'Other recommendations', '')}</table>
+      <h2 style="margin-top:24px">Documents to attach</h2><div style="margin-bottom:10px">Mark (✓) the documents shared with the transition plan.</div><table>
+        ${DOCS.map((t, i) => `<tr><td style="height:26px">${t}</td><td class="tk" style="width:16%">${tick('dc' + i)}</td></tr>`).join('')}
+        <tr><td style="height:26px">Other (mention name) ${E(d.dcOther)}</td><td class="tk">${d.dcOther ? '✓' : ''}</td></tr></table>
+      <h2 style="margin-top:24px">Signature</h2><table>
+        <tr><td class="lb" style="background:${h};width:30%">Compiled by</td><td class="lb" style="background:${h};width:18%">Signature</td><td class="lb" style="background:${h};width:30%">Received by</td><td class="lb" style="background:${h}">Signature</td></tr>
+        <tr><td>Name: ${E(d.cName)}</td><td></td><td>Name: ${E(d.rName)}</td><td></td></tr>
+        <tr><td>Designation: ${E(d.cDes)}</td><td></td><td>Designation: ${E(d.rDes)}</td><td></td></tr>
+        <tr><td>Date: ${E(dmy(d.cDate))}</td><td></td><td>Date: ${E(dmy(d.rDate))}</td><td></td></tr>
+        <tr><td>Contact number: ${E(d.cTel)}</td><td></td><td>Contact number: ${E(d.rTel)}</td><td></td></tr></table>`;
+    return [page(f, p1, 1), page(f, p2, 2), page(f, p3, 3)];
+  }
+  const PAGES = { A: pagesA, B: pagesB, E: pagesE };
+  const recOf = id => forms().find(r => r.id === id);
+  const fname = r => `Form ${r.form} ${F[r.form].title} ${(r.data.name || 'student').replace(/[^\w\s.-]/g, '').trim()}`;
+
+  /* ---------- screens ---------- */
+  function vForms() {
+    const all = forms(), cnt = k => all.filter(r => r.form === k).length;
+    const tile = (k, ic, t, s, act) => `<button class="fm-t" ${act}><span class="fm-i">${ic}</span><span class="fm-x"><b>${t}</b><small>${s}</small></span><span class="fm-n">${k && cnt(k) ? cnt(k) : ''}</span></button>`;
+    const recent = all.slice().sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 8);
+    return `<div class="fm-h"><div class="fm-k">INCLUSIVE EDUCATION</div><h1>SEN forms</h1><p>Fill a form on your phone. It comes out in the same format as the school form, ready to print or send as PDF.</p></div>
+      <div class="fm-list">
+        ${tile('A', '📝', 'Form A · Anecdotal record', F.A.sub, 'data-a="stack" data-v="fmL:A"')}
+        ${tile('B', '👁️', 'Form B · Student observation', F.B.sub, 'data-a="stack" data-v="fmL:B"')}
+        ${tile('', '📋', 'Form D · ICP', 'Individualized Curriculum Plan in the school format.', 'data-a="stack" data-v="hxIcp"')}
+        ${tile('E', '🔁', 'Form E · Profile for transition', F.E.sub, 'data-a="stack" data-v="fmL:E"')}</div>
+      ${recent.length ? `<div class="fm-sh">Recent</div><div class="fm-card">${recent.map(r => `<button class="fm-r" data-a="stack" data-v="fmE:${r.id}"><span class="fm-b" style="background:${F[r.form].band}">${r.form}</span><span class="fm-x"><b>${E(r.data.name || 'No student')}</b><small>${F[r.form].title} · ${new Date(r.updated || r.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span><span class="fm-c">›</span></button>`).join('')}</div>` : ''}`;
+  }
+  function vList(k) {
+    const f = F[k], L = forms().filter(r => r.form === k).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+    const opts = (DB.students || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(s => `<option value="${s.id}">${E(s.name)}${clsN(s.cls) ? ' · ' + E(clsN(s.cls)) : ''}</option>`).join('');
+    return `<div class="fm-h"><div class="fm-k" style="color:#475569">FORM ${k}</div><h1>${f.title}</h1><p>${f.sub}</p></div>
+      <div class="fm-card fm-new"><label>Student<select id="fmSid"><option value="">Choose a student…</option>${opts}<option value="__other">Someone not in my list</option></select></label><button class="fm-btn" data-a="fmNew" data-v="${k}">＋ New Form ${k}</button></div>
+      ${L.length ? `<div class="fm-sh">${L.length} saved</div><div class="fm-card">${L.map(r => `<button class="fm-r" data-a="stack" data-v="fmE:${r.id}"><span class="fm-b" style="background:${f.band}">${k}</span><span class="fm-x"><b>${E(r.data.name || 'No student')}</b><small>${E(r.data.cls || '')}${r.data.cls ? ' · ' : ''}${new Date(r.updated || r.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><span class="fm-c">›</span></button>`).join('')}</div>` : `<div class="fm-card" style="text-align:center;color:#64748B;padding:26px">No Form ${k} yet. Choose a student above to start.</div>`}`;
+  }
+  function field(r, [k, l, type]) {
+    const v = r.data[k] == null ? '' : r.data[k];
+    if (type === 'tick') return `<label class="fm-tick"><input type="checkbox" data-fmk="${k}" ${v ? 'checked' : ''}><span>${E(l)}</span></label>`;
+    if (type === 'area') return `<label class="fm-f">${E(l)}<textarea data-fmk="${k}" rows="3">${E(v)}</textarea></label>`;
+    return `<label class="fm-f">${E(l)}<input data-fmk="${k}" type="${type || 'text'}" value="${E(v)}"></label>`;
+  }
+  function vEdit(id) {
+    const r = recOf(id); if (!r) return '<div class="empty">This form was deleted.</div>';
+    const f = F[r.form], filled = Object.values(r.data).filter(v => v && String(v).trim()).length;
+    return `<div class="fm-h"><div class="fm-k" style="color:#475569">FORM ${r.form} · ${E(f.title.toUpperCase())}</div><h1 style="font-size:24px">${E(r.data.name || 'New form')}</h1><p>${filled} boxes filled · saves as you type</p></div>
+      <div class="fm-bar"><button class="fm-btn" data-a="stack" data-v="fmP:${r.id}">Preview</button><button class="fm-btn g" data-a="fmPdf" data-v="${r.id}">PDF</button><button class="fm-btn g" data-a="fmPrint" data-v="${r.id}">Print</button></div>
+      ${f.sections.map(([t, fl]) => `<div class="fm-sh">${E(t)}</div><div class="fm-card fm-sec">${fl.map(x => field(r, x)).join('')}</div>`).join('')}
+      <button class="fm-del" data-a="fmDel" data-v="${r.id}">Delete this form</button>`;
+  }
+  function vPrev(id) {
+    const r = recOf(id); if (!r) return '<div class="empty">This form was deleted.</div>';
+    const pages = PAGES[r.form](r.data);
+    setTimeout(fitP, 30); setTimeout(fitP, 300);
+    return `<div class="pv-bar"><button class="hx-btn g sm" data-a="back">‹ Edit</button><span>${pages.length} page${pages.length === 1 ? '' : 's'}</span><button class="hx-btn sm" data-a="fmPdf" data-v="${id}">PDF</button><button class="hx-btn sm" data-a="fmPrint" data-v="${id}">Print</button></div>
+      <style>${FCSS}.fm-pg{background:#fff;margin:0 auto 14px;box-shadow:0 6px 20px rgba(15,23,42,.12);border-radius:6px;overflow:hidden}.fm-pg>div{transform-origin:0 0}</style><div id="fmPv">${pages.map(p => `<div class="fm-pg"><div>${p}</div></div>`).join('')}</div>`;
+  }
+  function fitP() {
+    const w = document.getElementById('fmPv'); if (!w) return;
+    const ww = w.getBoundingClientRect().width || 360, s = Math.min(1, ww / 794);
+    w.querySelectorAll('.fm-pg').forEach(p => { p.style.width = 794 * s + 'px'; p.style.height = 1123 * s + 'px'; p.firstElementChild.style.transform = `scale(${s})`; p.firstElementChild.style.width = '794px'; });
+  }
+  window.addEventListener('resize', fitP);
+
+  /* ---------- actions ---------- */
+  ACT.fmNew = d => {
+    const sel = document.getElementById('fmSid'); const sid = sel ? sel.value : '';
+    if (!sid) { toast('Choose a student first'); return; }
+    const k = d.v, id = 'fm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), now = new Date().toISOString();
+    forms().push({ id, form: k, sid: sid === '__other' ? '' : sid, created: now, updated: now, data: sid === '__other' ? prefill(k, '') : prefill(k, sid) });
+    save(); push('fmE:' + id);
+  };
+  ACT.fmDel = async d => {
+    const r = recOf(d.v); if (!r) return;
+    if (!confirm('Delete this Form ' + r.form + ' for ' + (r.data.name || 'this student') + '?')) return;
+    DB.forms = forms().filter(x => x.id !== d.v); save(); toast('Form deleted'); if (typeof ACT.back === 'function') ACT.back({}); else { S.stack.pop(); render(); }
+  };
+  ACT.fmPdf = async d => {
+    const r = recOf(d.v); if (!r) return;
+    toast('Making the PDF…');
+    try { const imgs = []; for (const p of PAGES[r.form](r.data)) imgs.push(await HXWS.wsJpeg(`<style>${FCSS}</style>${p}`.replace(/<br>/g, '<br/>'))); exportBlob(fname(r), HXWS.a4Pdf(imgs), 'pdf'); }
+    catch (e) { console.error(e); toast('Could not make the PDF on this device. Use Print.'); }
+  };
+  ACT.fmPrint = d => {
+    const r = recOf(d.v); if (!r) return;
+    const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print, or use PDF.');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${E(fname(r))}</title><style>@page{size:A4;margin:0}body{margin:0}${FCSS}.fp{page-break-after:always}</style></head><body>${PAGES[r.form](r.data).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
+  };
+  /* save typing straight into the form */
+  document.addEventListener('input', e => {
+    const el = e.target.closest && e.target.closest('[data-fmk]'); if (!el) return;
+    const c = (typeof cur === 'function' && cur()) || ''; if (!c.startsWith('fmE:')) return;
+    const r = recOf(c.slice(4)); if (!r) return;
+    r.data[el.dataset.fmk] = el.type === 'checkbox' ? (el.checked ? 1 : '') : el.value; r.updated = new Date().toISOString();
+    clearTimeout(window.__fmT); window.__fmT = setTimeout(() => { try { save(); } catch (x) { } }, 400);
+  });
+  document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('input[type=checkbox][data-fmk]'); if (el) el.dispatchEvent(new Event('input', { bubbles: true })); });
+
+  /* ---------- routes, titles, More ---------- */
+  Object.assign(TOP_TITLE, { fms: 'SEN forms', fmL: 'Forms', fmE: 'Form', fmP: 'Form preview' });
+  const base = routeMain;
+  routeMain = function () {
+    const c = (typeof cur === 'function' && cur()) || '';
+    if (c === 'fms') return vForms();
+    if (c.startsWith('fmL:')) return vList(c.slice(4));
+    if (c.startsWith('fmE:')) return vEdit(c.slice(4));
+    if (c.startsWith('fmP:')) return vPrev(c.slice(4));
+    return base.apply(this, arguments);
+  };
+  if (typeof vMore === 'function') {
+    const m0 = vMore;
+    vMore = function () {
+      const h = m0.apply(this, arguments);
+      const card = `<button class="fm-more" data-a="stack" data-v="fms"><span class="fm-i">🗂️</span><span class="fm-x"><b>SEN forms</b><small>Form A · B · D (ICP) · E, in the school format</small></span><span class="fm-c">›</span></button>`;
+      const i = h.indexOf('<div class="hx-sec'); return i > 0 ? h.slice(0, i) + card + h.slice(i) : h + card;
+    };
+  }
+
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.fm-h{margin:6px 2px 14px}.fm-h h1{margin:4px 0 6px;font-size:28px;letter-spacing:-.6px;color:#0F172A}.fm-h p{margin:0;color:#64748B;font-size:14px;line-height:1.5}
+.fm-k{font-size:11.5px;font-weight:800;letter-spacing:1.4px;color:#1E3A8A}
+.fm-list{display:grid;gap:10px}
+.fm-t,.fm-r,.fm-more{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid #E6EAF2;background:#fff;border-radius:22px;padding:14px;cursor:pointer;color:#0F172A}
+.fm-r{border:0;border-top:1px solid #EEF1F6;border-radius:0;padding:12px 4px;background:none}.fm-r:first-child{border-top:0}
+.fm-more{margin:14px 0 4px;background:linear-gradient(135deg,#1E3A8A,#0F1E4F)!important;color:#fff;border:0}.fm-more small{color:#C7D2FE!important}.fm-more .fm-i{background:rgba(255,255,255,.14)}
+.fm-i{width:48px;height:48px;border-radius:16px;background:#E9EEFB;display:grid;place-items:center;font-size:22px;flex:none}
+.fm-x{flex:1;min-width:0}.fm-x b{display:block;font-size:15.5px}.fm-x small{display:block;color:#64748B;font-size:12.5px;margin-top:2px;line-height:1.35}
+.fm-n{min-width:26px;height:26px;border-radius:999px;background:#EEF1F6;color:#334155;font-weight:700;font-size:12.5px;display:grid;place-items:center;padding:0 8px}.fm-n:empty{display:none}
+.fm-c{color:#94A3B8;font-size:24px;line-height:1}
+.fm-b{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#1F2A44;flex:none}
+.fm-sh{font-size:12px;font-weight:800;letter-spacing:1px;color:#64748B;text-transform:uppercase;margin:20px 4px 8px}
+.fm-card{background:#fff;border:1px solid #E6EAF2;border-radius:22px;padding:6px 14px}
+.fm-sec{padding:14px}
+.fm-new{padding:14px;display:grid;gap:12px}.fm-new label{display:block;font-size:13px;font-weight:600;color:#334155}
+.fm-new select,.fm-f input,.fm-f textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #DDE3EE;border-radius:14px;padding:12px 13px;font:inherit;font-size:16px;background:#fff;color:#0F172A}
+.fm-f{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:12px}.fm-f:last-child{margin-bottom:0}
+.fm-f textarea{min-height:84px;resize:vertical;line-height:1.45}
+.fm-tick{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;border-top:1px solid #EEF1F6;font-size:14.5px;color:#0F172A}.fm-tick:first-child{border-top:0}
+.fm-tick input{width:22px;height:22px;flex:none;margin:0;accent-color:#1E3A8A}
+.fm-bar{display:flex;gap:8px;position:sticky;top:64px;z-index:5;background:rgba(238,241,246,.92);padding:6px 0 8px}
+.fm-btn{flex:1;height:46px;border:0;border-radius:14px;background:#1E3A8A!important;color:#fff!important;font-weight:700;font-size:15px;cursor:pointer}
+.fm-btn.g{background:#fff!important;color:#1E3A8A!important;border:1px solid #DDE3EE}
+.fm-del{display:block;width:100%;margin:22px 0 10px;height:48px;border-radius:14px;border:1px solid #FECACA;background:#FEF2F2!important;color:#B91C1C!important;font-weight:700;font-size:15px}
+html.hx-dark .fm-t,html.hx-dark .fm-card{background:#121B2E;border-color:#1F2A40;color:#E2E8F0}html.hx-dark .fm-h h1,html.hx-dark .fm-x b{color:#F1F5F9}
+`;
+})();
+</script>
+
 </body>
 </html>
