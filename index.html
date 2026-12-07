@@ -15718,45 +15718,28 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   Object.assign(TOP_TITLE, { icpPrev: 'ICP preview' });
 
   
-  /* ---------- sample teacher + 5 students (added once; delete them from Students / Teachers when not needed) ---------- */
-  (function seedSamples() {
+  /* ---------- remove the old sample teacher, group and 5 sample students (once) ---------- */
+  (function purgeSamples() {
     try {
-      if (DB.smpSeeded) return;
-      DB.smpSeeded = true;
-      if (!DB.teachers.find(x => x.id === 'smpT1')) DB.teachers.push({ id: 'smpT1', name: 'Sample Teacher', role: 'Special education teacher' });
-      if (!DB.classes.find(c => c.id === 'smpC1')) DB.classes.push({ id: 'smpC1', name: 'Sample Group', tch: 'smpT1' });
-      const M = 'Student will complete the given worksheets correctly, independently, for 3 consecutive sessions.', P = '* Teacher models the skill with concrete materials or picture cards.\n* Student practises with support, then alone.\n* Give a short worksheet to practise.', SC = 'One to One\nDuring the class time';
-      const DVC = 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.', DVP = '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން.', DVS = 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި';
-      const G = {
-        dv1: { subj: 'Dhivehi', o1: 'ލ 1.8 މާނަ ސާފުކޮށް ދިނުމަށް ލިޔުންތެރިކަމުގެ ބައެއް ޤަވާޢިދާއި ހަމަތަކާއި އުޞޫލުތައް ބޭނުން ކުރުން', i1: 'ހ. ސާދާ ޖުމުލަ ލިޔުން (މިސާލު: ގަލަން ވެއްޓިއްޖެ)', crit: DVC, proc: DVP, meth: DVS },
-        dv3: { subj: 'Dhivehi', o1: 'ކބ 3.9 ލަފުޒު ހެދިފައި ހުންނަ ގޮތާއި، ލަފުޒު ހިމެނޭ ގުރޫޕާއި ޖުމްލައިގައި ލަފުޒު އެތުރިފައި ހުންނަ ގޮތުގެ މަޢުލޫމާތާއި އެނގި އަކުރާއި އަޑާ ގުޅުވައިގެން މާނަ ދޭހަކުރުމަށް ކިޔުން', i1: 'ހ. ތާނައިގެ އަކުރުތައް މަޚުރަޖުން ކިޔުން\nނ. އެއް އަކުރަކުން ފެށޭ ލަފުޒާއި ނިމޭ ލަފުޒު ކިޔުމުގައި އަކުރުތައް ދެނެގަތުން', crit: DVC, proc: DVP, meth: DVS },
-        dv0: { subj: 'Dhivehi', o1: 'ލ.023 އަކުރާއި ފިލި ލިޔަންވާ ބައްޓަމާއި ހަމަތަކާއި އުސޫލުތަކާ އެއްގޮތަށް ލިޔުން', i1: 'ހ. ތާނައިގެ ހުރިހާ އަކުރުތަކެއް ލިޔުން', crit: DVC, proc: DVP, meth: DVS },
-        m1: { subj: 'Mathematics', o1: 'NAN104 Connect number names, numerals and quantities up to 100 in English, in Dhivehi and write numbers up to 100.', i1: 'a. Counts and writes numbers in numerals up to 100 in English and in Dhivehi from any starting point.', crit: M, proc: P, meth: SC },
-        m2: { subj: 'Mathematics', o1: 'NAA211 Solve problems involving addition (up to 2-digit numerals) with answers to 100 and the corresponding subtraction.', i1: 'a. Uses personal strategies for adding and subtracting with and without the support of manipulatives.', crit: M, proc: P, meth: SC },
-        m3: { subj: 'Mathematics', o1: 'NAA311 Solve problems involving addition (up to 3-digit numerals) with answers to 999 and the corresponding subtraction.', i1: 'a. Solve subtraction problems involving up to 3-digit numerals with borrowing (regrouping).', crit: M, proc: P, meth: SC },
-        e1: { subj: 'English', o1: 'RVC110 Engage in shared and independent reading of texts to make meaning using illustrations, the written text and personal experiences.', i1: 'a. Reads short familiar texts aloud with some fluency.', crit: M, proc: P, meth: SC },
-        e3: { subj: 'English', o1: 'WRS121 Hold a pencil correctly and with ease to write.', i1: 'a. Sits correctly at a table, holding a pencil easily and correctly to write words and sentences.\nc. Writes lower case letters in correct direction, with appropriate spacing in and between words.', crit: M, proc: P, meth: SC },
-        s4: { subj: 'Science', o1: 'LL1.2 Recognise the variety of living things and group most into plants, animals, fungi and bacteria.', i1: 'Sorts broad groups of living things into the four groups\nMakes simple drawings of organisms from each group', crit: M, proc: P, meth: SC }
-      };
-      const S5 = [
-        ['smpS1', 'Sample Student 1', 'Grade 1', 'E: L1, D: L1, M: L1', ['dv1', 'm1']],
-        ['smpS2', 'Sample Student 2', 'Grade 2', 'E: L2, D: L2, M: L2', ['e1', 'm2']],
-        ['smpS3', 'Sample Student 3', 'Grade 3', 'E: L2, D: L3, M: L2', ['dv3', 'e3']],
-        ['smpS4', 'Sample Student 4', 'Grade 3', 'E: L3, D: L2, M: L3', ['m3', 'e3']],
-        ['smpS5', 'Sample Student 5', 'Grade 4', 'E: L3, D: L1, M: L3', ['s4', 'dv0']]
-      ];
-      S5.forEach(([id, name, gr, acad, goals], i) => {
-        if (DB.students.find(s => s.id === id)) return;
-        const st = { id, name, cls: 'smpC1', tch: 'smpT1', level: DB.levels[Math.min(i, DB.levels.length - 1)], need: 'Sample student', goals: [], guardian: '', phone: '', note: 'Sample data', acad };
-        DB.students.push(st);
-        const o = icpOf(st); o.info.grade = gr.replace('Grade ', '');
-        o.outs = goals.map(k => ({ subj: G[k].subj, grade: gr.replace('Grade ', ''), person: 'Sample Teacher', o1: G[k].o1, i1: G[k].i1, o2: '', i2: '', no2: true, crit: G[k].crit, proc: G[k].proc, meth: G[k].meth }));
-      });
-      if (!DP_TT.find(x => x[0] === 'smpT1')) DP_TT.push(['smpT1', [['7:15 – 8:00', 'smpS1 smpS2 smpS3 smpS4 smpS5'], ['8:00 – 8:45', 'smpS1 smpS2 smpS3 smpS4 smpS5']]]);
-      save();
-    } catch (e) { console.warn('sample data', e); }
+      if (DB.smpPurged) return;
+      const isS = id => /^smpS\d+$/.test(String(id || ''));
+      const gone = new Set(['smpT1', 'smpC1']);
+      const had = (DB.students || []).some(x => isS(x.id)) || (DB.teachers || []).some(x => x.id === 'smpT1') || (DB.classes || []).some(x => x.id === 'smpC1');
+      DB.students = (DB.students || []).filter(x => !isS(x.id));
+      DB.teachers = (DB.teachers || []).filter(x => x.id !== 'smpT1');
+      DB.classes = (DB.classes || []).filter(x => x.id !== 'smpC1');
+      if (!DB.classes.length) DB.classes.push({ id: 'c1', name: 'Group A', tch: '' });
+      if (!DB.teachers.length) { let nm = 'Class teacher'; try { const ac = JSON.parse(localStorage.getItem('ihsaas-accounts') || '[]').find(x => x.id === localStorage.getItem('ihsaas-session')); if (ac && ac.name) nm = ac.name; } catch (e) { } DB.teachers.push({ id: 't1', name: nm, role: 'Teacher' }); DB.me = 't1'; }
+      const me = DB.me && DB.teachers.find(x => x.id === DB.me) ? DB.me : ((DB.teachers[0] || {}).id || '');
+      DB.students.forEach(x => { if (x.cls === 'smpC1') x.cls = DB.classes[0].id; if (x.tch === 'smpT1') x.tch = me; });
+      DB.classes.forEach(c => { if (c.tch === 'smpT1') c.tch = me; });
+      /* records kept per student id (ICPs, attendance, marks …) */
+      Object.keys(DB).forEach(k => { const v = DB[k]; if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(id => { if (isS(id) || gone.has(id)) delete v[id]; }); });
+      for (let i = DP_TT.length - 1; i >= 0; i--) if (DP_TT[i][0] === 'smpT1') DP_TT.splice(i, 1);
+      delete DB.smpSeeded; DB.smpPurged = true;
+      if (had) save();
+    } catch (e) { console.warn('sample cleanup', e); }
   })();
-  if (!DP_TT.find(x => x[0] === 'smpT1') && DB.teachers.find(x => x.id === 'smpT1')) DP_TT.push(['smpT1', [['7:15 – 8:00', 'smpS1 smpS2 smpS3 smpS4 smpS5'], ['8:00 – 8:45', 'smpS1 smpS2 smpS3 smpS4 smpS5']]]);
   window.IHS.cur = () => (typeof curAll === 'function' ? curAll() : CUR);
   (function regCur() { const have = new Set(IND.map(x => x.id)); window.IHS.cur().forEach(c => (c.ind || []).forEach((txt, n) => { const id = 'c:' + c.id + ':' + n; if (!have.has(id)) { have.add(id); IND.push({ id, subj: c.s, text: String(txt).replace(/^[•\-\s]+/, ''), g: c.g, code: c.c, out: c.o, st: c.st }); } })); })();
 
