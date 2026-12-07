@@ -210,6 +210,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 .fade{animation:fd .22s ease}
 @keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .mark.imv{background:none!important;padding:0!important;box-shadow:none!important;width:40px;height:40px;display:block}.mark.imv svg{display:block}
+.delbox{background:#FEF2F2;border:1px solid #FECACA;border-radius:16px;padding:14px}.delbox p{font-size:13.5px;line-height:1.5;color:#7F1D1D;margin:6px 0 10px}.chk{display:flex;gap:10px;align-items:center;font-size:13.5px;margin:6px 0 8px}.chk input{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -470,7 +471,13 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
       <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
       <div class="sec"><h4>Payment history</h4>${pays.length ? `<div class="list">${pays.map(p => `<div class="li" style="cursor:default"><div class="t"><b>${money(p.amount)} · ${p.months} mo</b><span>${fmt(p.created_at)}${p.ref ? ' · ' + E(p.ref) : ''}</span></div></div>`).join('')}</div>` : '<div style="color:var(--mut);font-size:13.5px">No payments yet</div>'}</div>
-      <div class="sec row"><a class="btn" href="mailto:${E(u.email)}">${ic('mail')}Email</a><button class="btn" data-copy="${E(u.email)}">Copy email</button></div>`;
+      <div class="sec row"><a class="btn" href="mailto:${E(u.email)}">${ic('mail')}Email</a><button class="btn" data-copy="${E(u.email)}">Copy email</button></div>
+      ${u.is_owner ? '' : (V.del === u.id ? `<div class="sec delbox"><h4 style="color:#B91C1C">Delete this account</h4>
+        <p>This permanently deletes <b>${E(u.email)}</b>: their sign-in, plan and all IncluMV data saved in the cloud (students, ICPs, forms). Payment records stay for your accounts. This cannot be undone.</p>
+        <label class="chk"><input type="checkbox" id="delTrial"> Give a new free day if this email signs up again</label>
+        <label class="f">Type <b>DELETE</b> to confirm<input id="delTxt" autocomplete="off" autocapitalize="characters" placeholder="DELETE"></label>
+        <div class="row" style="margin-top:10px"><button class="btn" data-delcancel="1">Cancel</button><button class="btn red" data-delgo="${u.id}">Delete account</button></div></div>`
+        : `<div class="sec"><button class="btn red" style="width:100%" data-delask="${u.id}">Delete account…</button><div style="color:var(--mut);font-size:12.5px;margin-top:6px">For a teacher who asks to remove their account and data.</div></div>`)}`;
   }
   const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
   function render() {
@@ -533,6 +540,15 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       if (a === 'end' && !await ask('End plan now?', nm(u) + ' will be locked until you activate them again.', 'End plan', true)) return;
       if (a === 'remove_month' && !await ask('Remove 1 month?', 'Takes one month off ' + nm(u) + "'s plan.", 'Remove')) return;
       return call('imv_admin_set', { uid, act: a, months: 1, note: a === 'note' ? document.getElementById('aNote').value : null }, a === 'note' ? 'Note saved' : 'Saved');
+    }
+    const da = t.closest('[data-delask]'); if (da) { V.del = da.dataset.delask; render(); setTimeout(() => { const b = document.querySelector('.delbox'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; }
+    if (t.closest('[data-delcancel]')) { V.del = null; return render(); }
+    const dg = t.closest('[data-delgo]'); if (dg) {
+      const uid = dg.dataset.delgo, u = users().find(x => x.id === uid), txt = (document.getElementById('delTxt').value || '').trim().toUpperCase();
+      if (txt !== 'DELETE') { toast('Type DELETE to confirm'); document.getElementById('delTxt').focus(); return; }
+      const nt = !!(document.getElementById('delTrial') || {}).checked;
+      dg.disabled = true; const ok = await call('imv_admin_delete', { uid, new_trial: nt }, (u ? nm(u) : 'Account') + ' deleted');
+      if (ok) { V.del = null; V.open = null; render(); } else dg.disabled = false; return;
     }
     const dp = t.closest('[data-delpay]'); if (dp) { e.stopPropagation(); if (!await ask('Delete this payment record?', "This only removes the record. The teacher's plan does not change.", 'Delete', true)) return; return call('imv_admin_payment_delete', { pid: +dp.dataset.delpay }, 'Record deleted'); }
     const op = t.closest('[data-open]'); if (op && op.dataset.open) { V.open = op.dataset.open; return render(); }
