@@ -3,59 +3,182 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#123249">
+<meta name="theme-color" content="#050B1A">
 <meta name="robots" content="noindex">
 <title>IncluMV · Owner portal</title>
 <style>
-:root{--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--navy:#123249;--sea:#2D5B75;--bg:#F4F7FA}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-button,input,textarea{font:inherit}
-.top{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--sea),var(--navy) 60%,#061222);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 16px}
-.top .row{display:flex;align-items:center;gap:12px;max-width:980px;margin:0 auto}
-.logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:800}
-.top h1{font-size:18px;margin:0;line-height:1.2}.top small{display:block;color:#A9C4D4;font-size:12.5px}
-.top .sp{flex:1}
-.tb{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer}
-main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-@media(min-width:720px){.stats{grid-template-columns:repeat(6,1fr)}}
-.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;cursor:pointer;text-align:left}
-.stat b{display:block;font-size:24px;letter-spacing:-.5px}.stat span{font-size:12.5px;color:var(--mut)}
-.stat.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(18,50,73,.15)}
-.stat.warn b{color:#B45309}.stat.ok b{color:#047857}.stat.bad b{color:#B91C1C}
-.bar{display:flex;gap:8px;margin-bottom:12px}
-.bar input{flex:1;height:44px;border:1px solid #CBD5E1;border-radius:12px;padding:0 13px;background:#fff}
-.list{display:grid;gap:10px}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 15px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.hd{display:flex;gap:12px;align-items:flex-start}
-.av{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--sea),var(--navy));color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
-.who{flex:1;min-width:0}.who b{display:block;font-size:15.5px}.who .em{color:var(--mut);font-size:13px;word-break:break-all}
-.who .sc{font-size:13px;color:#334155;margin-top:2px}
-.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
-.p-wait{background:#FEF3C7;color:#92400E}.p-act{background:#D1FAE5;color:#065F46}.p-end{background:#FEE2E2;color:#991B1B}.p-pause{background:#E2E8F0;color:#334155}.p-own{background:#DBEAFE;color:#1E3A8A}
-.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--mut)}
-.meta b{color:#334155;font-weight:600}
-.paid{margin-top:10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:9px 11px;font-size:13.5px;color:#78350F}
-.anote{margin-top:8px;background:#F1F5F9;border-radius:10px;padding:8px 11px;font-size:13px;color:#334155}
-.acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.b{border:1px solid #CBD5E1;background:#fff;color:var(--navy);border-radius:10px;padding:9px 12px;font-weight:600;font-size:13.5px;cursor:pointer}
-.b.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
-.b.red{color:#B91C1C;border-color:#FECACA}
-.b:disabled{opacity:.5}
-.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px}
-.box h2{font-size:16px;margin:0 0 4px}.box p{margin:0 0 12px;color:var(--mut);font-size:13.5px}
-.f{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:12px}
-.f input,.f textarea{display:block;width:100%;margin-top:6px;border:1px solid #CBD5E1;border-radius:10px;padding:11px 12px;background:#fff;font-size:15px}
-.f textarea{min-height:96px;resize:vertical}
-.empty{text-align:center;color:var(--mut);padding:30px 10px;background:#fff;border:1px dashed #CBD5E1;border-radius:16px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#0F172A;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
-.login{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 40px}
-.login h1{font-size:26px;margin:22px 0 6px;letter-spacing:-.5px}.login p{color:var(--mut);margin:0 0 18px}
-.login .card{padding:16px}
-.big{display:block;width:100%;height:50px;border:0;border-radius:14px;background:var(--navy);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
-.err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-.brand{display:flex;align-items:center;gap:10px}.brand .logo{background:linear-gradient(135deg,var(--sea),var(--navy));color:#fff}
+:root{
+  --bg0:#040917;--bg1:#071229;--bg2:#0B1B3A;--card:rgba(20,38,78,.55);--card2:rgba(28,52,104,.5);--line:rgba(130,165,255,.14);--line2:rgba(130,165,255,.24);
+  --ink:#EAF0FF;--mut:#8EA3CC;--mut2:#6A7FA8;--blue:#4F8CFF;--blue2:#2F6BEA;--sky:#7CC4FF;--coral:#FF8A6B;
+  --ok:#34D399;--warn:#FBBF24;--bad:#F87171;--vio:#A78BFA;--r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg0);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 700px at 85% -10%,rgba(79,140,255,.20),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(124,196,255,.10),transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg0) 70%);background-attachment:fixed}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--sky)}
+.shell{display:flex;min-height:100vh}
+.side{display:none}
+@media(min-width:960px){
+  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;width:248px;flex:none;padding:26px 18px;border-right:1px solid var(--line);background:rgba(5,12,30,.55);backdrop-filter:blur(18px)}
+  .tabs{display:none!important}
+  .main{padding:30px 40px 60px!important}
+  .topm{display:none!important}
+}
+.brand{display:flex;align-items:center;gap:12px;margin:0 6px 28px}
+.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--blue),#1D3F8F);display:grid;place-items:center;font-weight:800;letter-spacing:-.5px;box-shadow:0 10px 24px rgba(47,107,234,.4)}
+.brand b{display:block;font-size:17px}.brand small{display:block;color:var(--mut);font-size:12px;letter-spacing:.4px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:11px 12px;border-radius:12px;color:var(--mut);font-weight:600;cursor:pointer;text-align:left}
+.nav button svg{width:20px;height:20px;flex:none}
+.nav button:hover{background:rgba(79,140,255,.08);color:var(--ink)}
+.nav button.on{background:linear-gradient(90deg,rgba(79,140,255,.22),rgba(79,140,255,.06));color:#fff;box-shadow:inset 3px 0 0 var(--blue)}
+.nav .cnt{margin-left:auto;background:var(--coral);color:#1b0a05;border-radius:999px;font-size:11.5px;font-weight:800;padding:2px 8px}
+.side .foot{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:12.5px;color:var(--mut)}
+.side .foot b{display:block;color:var(--ink);font-size:13px;word-break:break-all}
+.main{flex:1;min-width:0;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+.wrap{max-width:1180px;margin:0 auto}
+.topm{display:flex;align-items:center;gap:10px;padding:10px 2px 16px}
+.topm .mark{width:36px;height:36px;border-radius:11px;font-size:14px}
+.topm b{font-size:16px}.topm small{display:block;color:var(--mut);font-size:11.5px}
+.topm .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:19px;height:19px}
+.ph{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:6px 0 20px}
+.ph h1{margin:0;font-size:30px;letter-spacing:-.8px;line-height:1.1}
+.ph p{margin:6px 0 0;color:var(--mut)}
+.ph .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 40px rgba(0,0,0,.18)}
+.card h3{margin:0 0 4px;font-size:15.5px;letter-spacing:-.2px}
+.card .cap{color:var(--mut);font-size:12.5px;margin-bottom:14px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-template-columns:1.4fr 1fr}.twoe{grid-template-columns:1fr 1fr}}
+.kpi{position:relative;overflow:hidden}
+.kpi .lb{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.5px}
+.kpi .v{font-size:32px;font-weight:800;letter-spacing:-1px;margin-top:8px;line-height:1}
+.kpi .d{font-size:12.5px;margin-top:8px;color:var(--mut)}
+.kpi .d b{color:var(--ok)}
+.kpi .ic{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
+.kpi .ic svg{width:18px;height:18px}
+.ic.b{background:rgba(79,140,255,.16);color:var(--sky)}.ic.g{background:rgba(52,211,153,.14);color:var(--ok)}.ic.y{background:rgba(251,191,36,.14);color:var(--warn)}.ic.c{background:rgba(255,138,107,.15);color:var(--coral)}
+.alert{display:flex;align-items:center;gap:14px;border-radius:18px;padding:14px 16px;margin-bottom:14px;background:linear-gradient(90deg,rgba(255,138,107,.18),rgba(255,138,107,.06));border:1px solid rgba(255,138,107,.35)}
+.alert .ai{width:38px;height:38px;border-radius:12px;background:rgba(255,138,107,.22);display:grid;place-items:center;flex:none;color:var(--coral)}
+.alert .ai svg{width:19px;height:19px}
+.alert b{display:block}.alert span{color:#FFC8B8;font-size:13px}
+.alert .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.04);font-weight:650;cursor:pointer;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn svg{width:17px;height:17px}
+.btn.pri{background:linear-gradient(180deg,#5B95FF,#2F6BEA);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(47,107,234,.35)}
+.btn.coral{background:linear-gradient(180deg,#FF9C80,#F0704F);border-color:transparent;color:#1d0904}
+.btn.ghost{background:none;border-color:transparent;color:var(--mut)}
+.btn.red{color:var(--bad);border-color:rgba(248,113,113,.35)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:13px;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+.li:first-child{border-top:0}
+.li:hover{background:rgba(79,140,255,.04)}
+.av{width:40px;height:40px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:750;font-size:14px;color:#fff;background:linear-gradient(135deg,#3B6FE0,#1C3778)}
+.av svg{width:18px;height:18px}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t span{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .r{text-align:right;font-size:12.5px;color:var(--mut);flex:none;display:flex;align-items:center;gap:6px}
+.li .r .rv{display:block;text-align:right}
+.li .r b{display:block;color:var(--ink);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:750;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.pill:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-act{background:rgba(52,211,153,.13);color:var(--ok)}.p-soon{background:rgba(251,191,36,.13);color:var(--warn)}.p-end{background:rgba(248,113,113,.13);color:var(--bad)}
+.p-wait{background:rgba(124,196,255,.13);color:var(--sky)}.p-pause{background:rgba(142,163,204,.14);color:var(--mut)}.p-own{background:rgba(167,139,250,.15);color:var(--vio)}
+.paid{color:var(--coral)!important;font-size:12px;font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search{flex:1;min-width:200px;position:relative}
+.search input{width:100%;height:44px;border-radius:13px;border:1px solid var(--line2);background:rgba(4,10,26,.55);padding:0 14px 0 42px;outline:none}
+.search input:focus,.f input:focus,.f textarea:focus,.f select:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(79,140,255,.2);outline:none}
+.search svg{position:absolute;left:14px;top:13px;width:18px;height:18px;color:var(--mut)}
+select{height:44px;border-radius:13px;border:1px solid var(--line2);background:#0A1734;padding:0 12px;outline:none;color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line2);background:rgba(255,255,255,.03);border-radius:999px;padding:8px 14px;font-weight:650;font-size:13px;cursor:pointer;color:var(--mut)}
+.chip i{font-style:normal;margin-left:6px;opacity:.75}
+.chip.on{background:var(--ink);color:#0A1630;border-color:var(--ink)}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 6px;border-top:1px solid var(--line);cursor:pointer}
+.trow:first-child{border-top:0}
+.trow:hover{background:rgba(79,140,255,.05)}
+@media(min-width:760px){.trow{grid-template-columns:28px minmax(0,2.2fr) minmax(0,1.3fr) 130px 110px 104px}.hide-m{display:block!important}}
+.hide-m{display:none}
+.trow .c2{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thead{color:var(--mut2);font-size:11.5px;font-weight:750;letter-spacing:.6px;text-transform:uppercase;cursor:default}
+.thead:hover{background:none}
+.cb{width:22px;height:22px;border-radius:7px;border:2px solid var(--line2);display:grid;place-items:center;background:rgba(4,10,26,.5);cursor:pointer}
+.cb.on{background:var(--blue);border-color:var(--blue)}
+.cb svg{width:14px;height:14px;opacity:0}.cb.on svg{opacity:1}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.who .t{min-width:0}.who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}.who span{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bulk{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:20;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:18px;background:linear-gradient(90deg,#1B3A86,#16306E);border:1px solid rgba(124,196,255,.35);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+@media(min-width:960px){.bulk{bottom:20px}}
+.bulk b{margin-right:auto}
+.chart{width:100%;height:180px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:12.5px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.donut{display:flex;align-items:center;gap:18px}
+.scrim{position:fixed;inset:0;background:rgba(2,6,16,.6);backdrop-filter:blur(4px);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:60;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#0E1F44,#0A1734);border:1px solid var(--line2);border-radius:26px 26px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 14px}
+@media(min-width:960px){.sheet{left:auto;top:0;bottom:0;width:480px;max-height:none;border-radius:26px 0 0 26px;transform:translateX(105%);padding:24px}.sheet.on{transform:none}.sheet .grab{display:none}}
+.sec{margin-top:18px}
+.sec h4{margin:0 0 10px;font-size:12px;color:var(--mut2);letter-spacing:.8px;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv div{background:rgba(4,10,26,.4);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}
+.kv span{display:block;color:var(--mut);font-size:11.5px}.kv b{font-size:14px}
+.meter{height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--sky))}
+.f{display:block;font-size:12.5px;font-weight:650;color:var(--mut);margin-bottom:12px}
+.f input,.f textarea,.f select{display:block;width:100%;margin-top:6px;border:1px solid var(--line2);border-radius:12px;padding:11px 12px;background:rgba(4,10,26,.55);outline:none;color:var(--ink);font-size:15px;font-weight:500}
+.f select{background:#0A1734;height:46px}
+.f textarea{min-height:90px;resize:vertical}
+.ta{width:100%;min-height:76px;border-radius:12px;border:1px solid var(--line2);background:rgba(4,10,26,.55);color:var(--ink);padding:11px 12px;font-size:14.5px}
+.seg{display:flex;gap:6px;background:rgba(4,10,26,.5);border:1px solid var(--line);border-radius:13px;padding:4px}
+.seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 0;font-weight:700;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--blue);color:#fff}
+.note{background:rgba(255,138,107,.1);border:1px solid rgba(255,138,107,.3);border-radius:14px;padding:11px 13px;font-size:13.5px;color:#FFD3C6}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:14px}
+.tabs{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:40;display:flex;justify-content:space-around;padding:8px 6px;border-radius:22px;background:rgba(8,18,42,.88);border:1px solid var(--line2);backdrop-filter:blur(18px);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.tabs button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--mut2);font-size:10.5px;font-weight:700;padding:5px 0;cursor:pointer;border-radius:14px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:#fff;background:rgba(79,140,255,.18)}
+.tabs .dot{position:absolute;top:2px;right:24%;width:9px;height:9px;border-radius:50%;background:var(--coral);border:2px solid #0A1734}
+.ann{border-radius:16px;padding:14px 15px;border:1px solid var(--line);background:rgba(4,10,26,.35);margin-bottom:10px}
+.ann .h{display:flex;align-items:center;gap:10px}
+.ann b{flex:1}
+.ann p{margin:6px 0 0;color:var(--mut);font-size:13.5px;white-space:pre-wrap}
+.tone-info{border-left:4px solid var(--blue)}.tone-success{border-left:4px solid var(--ok)}.tone-warning{border-left:4px solid var(--warn)}
+.sw{width:46px;height:28px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;border:0;cursor:pointer;flex:none}
+.sw:after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .18s}
+.sw.on{background:var(--ok)}.sw.on:after{left:21px}
+.preview{border-radius:16px;padding:14px;background:#F4F7FB;color:#0F172A;font-size:14px}
+.preview b{display:block;margin-bottom:4px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translateX(-50%);background:#EAF0FF;color:#0A1630;font-weight:650;padding:12px 18px;border-radius:14px;z-index:90;box-shadow:0 20px 40px rgba(0,0,0,.4);max-width:90vw}
+@media(min-width:960px){.toast{bottom:30px}}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(2,6,16,.6);backdrop-filter:blur(4px)}
+.modal .box{width:100%;max-width:400px;background:#0E1F44;border:1px solid var(--line2);border-radius:22px;padding:22px}
+.modal h3{margin:0 0 6px}.modal p{margin:0 0 18px;color:var(--mut)}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login .box{width:100%;max-width:410px}
+.login h1{font-size:30px;letter-spacing:-.8px;margin:22px 0 6px}
+.login p{color:var(--mut);margin:0 0 20px}
+.big{width:100%;height:50px;border-radius:14px;font-size:16px}
+.err{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);color:#FECACA;border-radius:14px;padding:11px 13px;font-size:14px;margin-bottom:14px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.fade{animation:fd .25s ease}
+@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -64,14 +187,34 @@ main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
 (function () {
   const SBU = 'https://owplipiwewflxcocrcyu.supabase.co', SBK = 'sb_publishable_qrO-n4qtezxZ2aDY6SpJnQ_YQudW2tu', SK = 'imv-owner';
   const $app = document.getElementById('app');
-  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-  const ago = d => { if (!d) return 'never'; const m = (Date.now() - new Date(d)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
-  let S = load(), D = null, F = 'wait', Q = '', busy = false;
+  const fmtS = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—';
+  const ago = d => { if (!d) return 'never'; const m = (Date.now() - new Date(d)) / 6e4; return m < 2 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; };
+  const money = n => 'MVR ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const I = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M7 15h4"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>', out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', dl: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', plus: '<path d="M12 5v14M5 12h14"/>', school: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+    money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'
+  };
+  const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+  let S = load(), D = null, V = { tab: 'home', f: 'all', q: '', sort: 'new', sel: new Set(), pm: 'all', open: null, edit: null }, busy = false;
   function load() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
   function keep(d) { S = { access: d.access_token, refresh: d.refresh_token || (S && S.refresh), email: (d.user && d.user.email) || (S && S.email), exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000 }; localStorage.setItem(SK, JSON.stringify(S)); }
   function out() { localStorage.removeItem(SK); S = null; D = null; login(); }
-  function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+  function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'toast fade'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+  function ask(title, text, ok, danger) {
+    return new Promise(res => {
+      const m = document.createElement('div'); m.className = 'modal fade';
+      m.innerHTML = `<div class="box"><h3>${E(title)}</h3><p>${E(text)}</p><div class="row"><button class="btn" data-n>Cancel</button><button class="btn ${danger ? 'red' : 'pri'}" data-y>${E(ok || 'OK')}</button></div></div>`;
+      m.onclick = e => { if (e.target.closest('[data-y]')) { m.remove(); res(true); } else if (e.target.closest('[data-n]') || e.target === m) { m.remove(); res(false); } };
+      document.body.appendChild(m);
+    });
+  }
   async function auth(path, body) {
     let r; try { r = await fetch(SBU + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch (e) { throw new Error('No internet connection.'); }
@@ -88,15 +231,20 @@ main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
     if (!r.ok) throw new Error((d && d.message) || 'Error ' + r.status);
     return d;
   }
+  async function call(fn, body, msg) {
+    if (busy) return false; busy = true;
+    try { D = await rpc(fn, body); busy = false; render(); if (msg) toast(msg); return true; }
+    catch (e) { busy = false; toast(e.message); return false; }
+  }
 
-  /* ---------- sign in ---------- */
   function login(err) {
-    $app.innerHTML = `<div class="login"><div class="brand"><div class="logo">IM</div><div><b>IncluMV</b><div style="color:var(--mut);font-size:13px">Owner portal</div></div></div>
-      <h1>Owner sign in</h1><p>Only the IncluMV owner can open this page. Use your IncluMV email and password.</p>
+    $app.innerHTML = `<div class="login"><div class="box fade"><div class="brand" style="margin:0"><div class="mark">IM</div><div><b>IncluMV</b><small>OWNER PORTAL</small></div></div>
+      <h1>Welcome back</h1><p>Only IncluMV owners can open this page. Use your IncluMV email and password.</p>
       ${err ? `<div class="err">${E(err)}</div>` : ''}
       <div class="card"><label class="f">Email<input id="em" type="email" autocomplete="username" value="${E((S && S.email) || 'inclumv@gmail.com')}"></label>
       <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
-      <button class="big" id="go">Sign in</button></div></div>`;
+      <button class="btn pri big" id="go">Sign in</button></div>
+      <p style="text-align:center;margin-top:18px;font-size:13px">Forgot your password? Reset it in the <a href="./">IncluMV app</a>.</p></div></div>`;
     const go = document.getElementById('go');
     const run = async () => {
       go.disabled = true; go.textContent = 'Signing in…';
@@ -106,86 +254,258 @@ main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
     go.onclick = run; document.getElementById('pw').onkeydown = e => { if (e.key === 'Enter') run(); };
   }
 
-  /* ---------- data ---------- */
+  const DAY = 864e5;
   function kind(u) {
     if (u.is_owner) return 'own';
     if (u.status === 'blocked') return 'pause';
     const left = u.paid_until ? new Date(u.paid_until) - Date.now() : null;
-    if (u.status === 'active' && left > 0) return left < 7 * 864e5 ? 'soon' : 'act';
+    if (u.status === 'active' && left > 0) return left < 7 * DAY ? 'soon' : 'act';
     if (u.paid_until) return 'end';
     return 'wait';
   }
-  const PILL = { own: ['p-own', 'Owner'], pause: ['p-pause', 'Paused'], act: ['p-act', 'Active'], soon: ['p-act', 'Active · ends soon'], end: ['p-end', 'Plan ended'], wait: ['p-wait', 'Waiting'] };
-  async function refresh() {
-    try { D = await rpc('imv_admin_list'); render(); }
-    catch (e) { if (/owner/i.test(e.message)) { $app.innerHTML = ''; return login('This account is not the IncluMV owner. Sign in with ' + 'the owner email.'); } if (!S) return; render(e.message); }
-  }
-  async function act(uid, a, months, note) {
-    if (busy) return; busy = true;
-    try { D = await rpc('imv_admin_set', { uid, act: a, months: months || 1, note: note == null ? null : note }); render(); toast('Saved'); }
-    catch (e) { toast(e.message); } finally { busy = false; }
+  const PILL = { own: ['p-own', 'Owner'], pause: ['p-pause', 'Paused'], act: ['p-act', 'Active'], soon: ['p-soon', 'Ends soon'], end: ['p-end', 'Ended'], wait: ['p-wait', 'Waiting'] };
+  const users = () => (D && D.users || []);
+  const teachers = () => users().filter(u => !u.is_owner);
+  const nm = u => u.name || (u.email || '').split('@')[0];
+  const pn = p => { const u = users().find(x => x.id === p.user_id); return u ? nm(u) : (p.email || 'Deleted teacher'); };
+  const ini = u => String(nm(u)).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  const daysLeft = u => u.paid_until ? Math.ceil((new Date(u.paid_until) - Date.now()) / DAY) : null;
+  const amt = () => Number((D && D.amount) || 0) || 0;
+  const monthKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const monthName = k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); };
+  function stats() {
+    const T = teachers(), K = {}; T.forEach(u => { const k = kind(u); K[k] = (K[k] || 0) + 1; });
+    const pays = D.payments || [], now = new Date(), mk = monthKey(now), pk = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const rev = k => pays.filter(p => monthKey(p.created_at) === k).reduce((s, p) => s + Number(p.amount || 0), 0);
+    return { T, K, total: T.length, active: (K.act || 0) + (K.soon || 0), wait: K.wait || 0, soon: K.soon || 0, end: K.end || 0, pause: K.pause || 0,
+      paidNew: T.filter(u => u.pay_new).length, revM: rev(mk), revP: rev(pk), newWeek: T.filter(u => Date.now() - new Date(u.created_at) < 7 * DAY).length };
   }
 
-  /* ---------- screen ---------- */
-  function render(err) {
-    if (!D) return;
-    const users = D.users || [], k = {}; users.forEach(u => { const x = kind(u); k[x] = (k[x] || 0) + 1; });
-    const waitPaid = users.filter(u => u.pay_new && !u.is_owner).length;
-    const tiles = [['wait', 'Waiting', (k.wait || 0), 'warn'], ['act', 'Active', (k.act || 0) + (k.soon || 0), 'ok'], ['soon', 'Ending in 7 days', k.soon || 0, 'warn'], ['end', 'Plan ended', k.end || 0, 'bad'], ['pause', 'Paused', k.pause || 0, ''], ['all', 'All teachers', users.length, '']];
-    const q = Q.toLowerCase();
-    let list = users.filter(u => F === 'all' || kind(u) === F || (F === 'act' && kind(u) === 'soon'));
-    if (q) list = users.filter(u => [u.name, u.email, u.school, u.pay_note].join(' ').toLowerCase().includes(q));
-    if (F === 'wait' || F === 'end') list.sort((a, b) => (b.pay_new ? 1 : 0) - (a.pay_new ? 1 : 0) || new Date(b.pay_at || b.created_at) - new Date(a.pay_at || a.created_at));
-    if (F === 'soon' || F === 'act') list.sort((a, b) => new Date(a.paid_until) - new Date(b.paid_until));
-    const cards = list.map(u => {
-      const x = kind(u), [pc, pt] = PILL[x], ini = String(u.name || u.email || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-      const live = x === 'act' || x === 'soon';
-      const days = u.paid_until ? Math.ceil((new Date(u.paid_until) - Date.now()) / 864e5) : null;
-      return `<div class="card"><div class="hd"><div class="av">${E(ini)}</div><div class="who"><b>${E(u.name || u.email.split('@')[0])}</b><div class="em">${E(u.email)}</div>${u.school ? `<div class="sc">${E(u.school)}${u.role ? ' · ' + E(u.role) : ''}</div>` : ''}</div><span class="pill ${pc}">${pt}</span></div>
-        <div class="meta"><span>Joined <b>${fmt(u.created_at)}</b></span><span>Last seen <b>${ago(u.last_sign_in_at)}</b></span>${u.paid_until ? `<span>${live ? 'Plan until' : 'Ended'} <b>${fmt(u.paid_until)}</b>${live ? ` (${days} day${days === 1 ? '' : 's'})` : ''}</span>` : ''}${u.confirmed ? '' : '<span style="color:#B45309"><b>Email not confirmed</b></span>'}</div>
-        ${u.pay_note ? (u.pay_new ? `<div class="paid">💳 New payment note: <b>${E(u.pay_note)}</b>${u.pay_at ? ' · ' + fmt(u.pay_at) : ''}</div>` : `<div class="anote">Last payment note: ${E(u.pay_note)} · ${fmt(u.pay_at)}</div>`) : ''}
-        ${u.admin_note ? `<div class="anote">📝 ${E(u.admin_note)}</div>` : ''}
-        ${x === 'own' ? '' : `<div class="acts">
-          ${x === 'pause' ? `<button class="b pri" data-a="unblock" data-u="${u.id}">Unpause</button>` : `<button class="b pri" data-a="activate" data-m="1" data-u="${u.id}">${live ? '+1 month' : 'Activate 1 month'}</button><button class="b" data-a="activate" data-m="3" data-u="${u.id}">+3 months</button>`}
-          ${live ? `<button class="b" data-a="remove_month" data-u="${u.id}">−1 month</button>` : ''}
-          <button class="b" data-a="note" data-u="${u.id}">Note</button>
-          ${x === 'pause' ? '' : `<button class="b red" data-a="block" data-u="${u.id}">Pause</button>`}</div>`}</div>`;
-    }).join('');
-    $app.innerHTML = `<div class="top"><div class="row"><div class="logo">IM</div><div><h1>IncluMV owner</h1><small>${E(S && S.email)}</small></div><div class="sp"></div><button class="tb" data-a="reload">Refresh</button><button class="tb" data-a="out">Sign out</button></div></div>
-      <main>${err ? `<div class="err">${E(err)}</div>` : ''}
-      ${waitPaid ? `<div class="paid" style="margin:0 0 12px">💳 <b>${waitPaid}</b> teacher${waitPaid === 1 ? ' says they have' : 's say they have'} paid. Check your bank, then tap <b>Activate</b> or <b>+1 month</b>.</div>` : ''}
-      <div class="stats">${tiles.map(([f, l, n, c]) => `<button class="stat ${c} ${F === f && !Q ? 'on' : ''}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
-      <div class="bar"><input id="q" placeholder="Search name, email, school or payment note" value="${E(Q)}"></div>
-      <div class="list">${cards || `<div class="empty">No teachers here.</div>`}</div>
-      <div class="box"><h2>Plan and payment details</h2><p>Teachers see this on the locked screen.</p>
-        <label class="f">Monthly price<input id="price" value="${E(D.price || '')}" placeholder="MVR 100 / month"></label>
-        <label class="f">Bank details<textarea id="bank" placeholder="BML account 7730000000000&#10;Name: IncluMV">${E(D.bank || '')}</textarea></label>
-        <button class="b pri" data-a="settings">Save details</button></div>
-      <p style="text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px">New teachers are locked until you activate them. Activating adds months from today, or from the end of their current plan.</p></main>`;
-    const qi = document.getElementById('q');
-    qi.oninput = () => { Q = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
+  function barChart(vals, labels) {
+    const W = 560, H = 180, P = 26, max = Math.max(1, ...vals), bw = (W - P * 2) / vals.length;
+    let g = '';
+    [0, .5, 1].forEach(f => { const y = H - P - (H - P * 2) * f; g += `<line x1="${P}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="rgba(130,165,255,.12)" stroke-dasharray="3 5"/>`; });
+    vals.forEach((v, i) => { const h = (H - P * 2) * v / max, x = P + i * bw + bw * .2, y = H - P - h;
+      g += `<rect x="${x}" y="${y}" width="${bw * .6}" height="${Math.max(h, 2)}" rx="7" fill="url(#bgb)"/><text x="${x + bw * .3}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8EA3CC">${labels[i]}</text>${v ? `<text x="${x + bw * .3}" y="${y - 6}" text-anchor="middle" font-size="11" fill="#EAF0FF" font-weight="700">${v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)}</text>` : ''}`; });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="bgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA2FF"/><stop offset="1" stop-color="#2F6BEA"/></linearGradient></defs>${g}</svg>`;
   }
+  function lineChart(vals, labels) {
+    const W = 560, H = 180, P = 26, max = Math.max(1, ...vals), sx = (W - P * 2) / Math.max(1, vals.length - 1);
+    const pts = vals.map((v, i) => [P + i * sx, H - P - (H - P * 2) * v / max]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    let g = `<path d="${d} L${pts[pts.length - 1][0]} ${H - P} L${P} ${H - P} Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#7CC4FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach((p, i) => { g += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#0B1B3A" stroke="#7CC4FF" stroke-width="2.5"/><text x="${p[0]}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8EA3CC">${labels[i]}</text>`; if (vals[i]) g += `<text x="${p[0]}" y="${p[1] - 10}" text-anchor="middle" font-size="11" fill="#EAF0FF" font-weight="700">${vals[i]}</text>`; });
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(124,196,255,.35)"/><stop offset="1" stop-color="rgba(124,196,255,0)"/></linearGradient></defs>${g}</svg>`;
+  }
+  function donut(parts) {
+    const tot = parts.reduce((s, p) => s + p[1], 0), R = 54, C = 2 * Math.PI * R; let off = 0, g = '';
+    parts.forEach(p => { const l = C * p[1] / (tot || 1); if (p[1]) g += `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p[2]}" stroke-width="18" stroke-dasharray="${l} ${C - l}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += l; });
+    return `<svg width="140" height="140" viewBox="0 0 140 140" style="flex:none"><circle r="${R}" cx="70" cy="70" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="18"/>${g}<text x="70" y="72" text-anchor="middle" font-size="26" font-weight="800" fill="#EAF0FF">${tot}</text><text x="70" y="92" text-anchor="middle" font-size="11" fill="#8EA3CC">teachers</text></svg>`;
+  }
+
+  function row(u, right) {
+    const [pc, pt] = PILL[kind(u)];
+    return `<div class="li" data-open="${u.id}"><div class="av">${E(ini(u))}</div><div class="t"><b>${E(nm(u))}</b><span>${E(u.school || u.email)}</span></div><div class="r">${right ? `<span class="rv">${right}</span>` : `<span class="pill ${pc}">${pt}</span>`}</div></div>`;
+  }
+  function pOverview() {
+    const s = stats(), hr = new Date().getHours(), hi = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    const now = new Date(), months = []; for (let i = 5; i >= 0; i--) months.push(monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+    const rev = months.map(k => (D.payments || []).filter(p => monthKey(p.created_at) === k).reduce((a, p) => a + Number(p.amount || 0), 0));
+    const weeks = [7, 6, 5, 4, 3, 2, 1, 0];
+    const sign = weeks.map(i => s.T.filter(u => { const d = (Date.now() - new Date(u.created_at)) / DAY; return d >= i * 7 && d < (i + 1) * 7; }).length);
+    const diff = s.revP ? Math.round((s.revM - s.revP) / s.revP * 100) : null;
+    const soon = s.T.filter(u => kind(u) === 'soon').sort((a, b) => new Date(a.paid_until) - new Date(b.paid_until)).slice(0, 5);
+    const waiting = s.T.filter(u => u.pay_new).slice(0, 5);
+    const sch = {}; s.T.forEach(u => { const k = (u.school || 'No school').trim(); sch[k] = sch[k] || { n: 0, a: 0 }; sch[k].n++; if (['act', 'soon'].includes(kind(u))) sch[k].a++; });
+    const schools = Object.entries(sch).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+    const recent = (D.payments || []).slice(0, 5);
+    const parts = [['Active', s.active - s.soon, '#34D399'], ['Ends soon', s.soon, '#FBBF24'], ['Waiting', s.wait, '#7CC4FF'], ['Ended', s.end, '#F87171'], ['Paused', s.pause, '#6A7FA8']];
+    return `<div class="ph"><div><h1>${hi}</h1><p>${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div><div class="sp"></div><button class="btn" data-a="reload">${ic('refresh')}Refresh</button></div>
+      ${s.paidNew ? `<div class="alert fade"><div class="ai">${ic('money')}</div><div><b>${s.paidNew} teacher${s.paidNew === 1 ? ' says they have' : 's say they have'} paid</b><span>Check your bank, then activate their plan.</span></div><div class="sp"></div><button class="btn coral sm" data-a="goPaid">Review</button></div>` : ''}
+      <div class="grid kpis">
+        <div class="card kpi"><div class="ic b">${ic('users')}</div><div class="lb">TEACHERS</div><div class="v">${s.total}</div><div class="d"><b>+${s.newWeek}</b> this week</div></div>
+        <div class="card kpi"><div class="ic g">${ic('check')}</div><div class="lb">ACTIVE PLANS</div><div class="v">${s.active}</div><div class="d">${s.total ? Math.round(s.active / s.total * 100) : 0}% of teachers</div></div>
+        <div class="card kpi"><div class="ic y">${ic('clock')}</div><div class="lb">WAITING</div><div class="v">${s.wait}</div><div class="d">${s.soon} ending in 7 days</div></div>
+        <div class="card kpi"><div class="ic c">${ic('money')}</div><div class="lb">THIS MONTH</div><div class="v" style="font-size:24px">${money(s.revM)}</div><div class="d">${diff == null ? 'Revenue recorded' : (diff >= 0 ? `<b>+${diff}%</b>` : `<b style="color:var(--bad)">${diff}%</b>`) + ' vs last month'}</div></div>
+      </div>
+      <div class="grid two" style="margin-top:14px">
+        <div class="card"><h3>Revenue</h3><div class="cap">Payments you recorded, last 6 months</div>${barChart(rev, months.map(k => monthName(k).split(' ')[0]))}</div>
+        <div class="card"><h3>Plans</h3><div class="cap">Where every teacher stands today</div><div class="donut">${donut(parts)}<div class="legend" style="flex-direction:column">${parts.map(p => `<span><i style="background:${p[2]}"></i>${p[0]} · <b style="color:var(--ink)">${p[1]}</b></span>`).join('')}</div></div></div>
+      </div>
+      <div class="grid two" style="margin-top:14px">
+        <div class="card"><h3>New sign-ups</h3><div class="cap">Teachers who joined, by week</div>${lineChart(sign, weeks.map(i => i === 0 ? 'Now' : '-' + i + 'w'))}</div>
+        <div class="card"><h3>Needs your action</h3><div class="cap">Payment notes waiting for approval</div><div class="list">${waiting.length ? waiting.map(u => row(u, `<span class="paid">${E(u.pay_note || '')}</span>`)).join('') : `<div class="empty">All caught up ✨</div>`}</div></div>
+      </div>
+      <div class="grid twoe" style="margin-top:14px">
+        <div class="card"><h3>Ending in 7 days</h3><div class="cap">Remind them, or add a month</div><div class="list">${soon.length ? soon.map(u => row(u, `<b>${daysLeft(u)} day${daysLeft(u) === 1 ? '' : 's'}</b>${fmtS(u.paid_until)}`)).join('') : `<div class="empty">No plans ending this week</div>`}</div></div>
+        <div class="card"><h3>Recent payments</h3><div class="cap">Latest recorded payments</div><div class="list">${recent.length ? recent.map(p => `<div class="li" data-open="${p.user_id || ''}"><div class="av" style="background:linear-gradient(135deg,#FF9C80,#C2482A)">${ic('money')}</div><div class="t"><b>${E(pn(p))}</b><span>${p.months} month${p.months === 1 ? '' : 's'}${p.ref ? ' · ' + E(p.ref) : ''}</span></div><div class="r"><span class="rv"><b>${money(p.amount)}</b>${fmtS(p.created_at)}</span></div></div>`).join('') : `<div class="empty">No payments recorded yet</div>`}</div></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Schools</h3><div class="cap">Teachers by school, from their sign-up</div><div class="list">${schools.length ? schools.map(([n, v]) => `<div class="li" data-school="${E(n)}"><div class="av" style="background:linear-gradient(135deg,#7C5CFF,#3B2A8C)">${ic('school')}</div><div class="t"><b>${E(n)}</b><span>${v.a} active of ${v.n}</span></div><div class="r" style="width:120px;display:block"><div class="meter"><i style="width:${v.n ? v.a / v.n * 100 : 0}%"></i></div></div></div>`).join('') : `<div class="empty">No teachers yet</div>`}</div></div>`;
+  }
+  function filtered() {
+    const q = V.q.toLowerCase();
+    let L = teachers().filter(u => V.f === 'all' || (V.f === 'paid' ? u.pay_new : V.f === 'act' ? ['act', 'soon'].includes(kind(u)) : kind(u) === V.f));
+    if (q) L = L.filter(u => [u.name, u.email, u.school, u.pay_note, u.admin_note].join(' ').toLowerCase().includes(q));
+    const by = { new: (a, b) => new Date(b.created_at) - new Date(a.created_at), ends: (a, b) => new Date(a.paid_until || 8.64e15) - new Date(b.paid_until || 8.64e15), name: (a, b) => nm(a).localeCompare(nm(b)), seen: (a, b) => new Date(b.last_sign_in_at || 0) - new Date(a.last_sign_in_at || 0) };
+    return L.sort((a, b) => (b.pay_new ? 1 : 0) - (a.pay_new ? 1 : 0) || by[V.sort](a, b));
+  }
+  function pTeachers() {
+    const s = stats(), L = filtered();
+    const F = [['all', 'All', s.total], ['paid', 'Paid · waiting', s.paidNew], ['wait', 'Waiting', s.wait], ['act', 'Active', s.active], ['soon', 'Ending soon', s.soon], ['end', 'Ended', s.end], ['pause', 'Paused', s.pause]];
+    const allOn = L.length && L.every(u => V.sel.has(u.id));
+    return `<div class="ph"><div><h1>Teachers</h1><p>${s.total} teachers · ${s.active} on a plan</p></div><div class="sp"></div><button class="btn" data-a="csvT">${ic('dl')}Export CSV</button></div>
+      <div class="bar"><div class="search">${ic('search')}<input id="q" placeholder="Search name, email, school or payment note" value="${E(V.q)}"></div>
+        <select id="sort"><option value="new"${V.sort === 'new' ? ' selected' : ''}>Newest first</option><option value="ends"${V.sort === 'ends' ? ' selected' : ''}>Plan ends soonest</option><option value="name"${V.sort === 'name' ? ' selected' : ''}>Name A–Z</option><option value="seen"${V.sort === 'seen' ? ' selected' : ''}>Last seen</option></select></div>
+      <div class="chips">${F.map(([k, l, n]) => `<button class="chip ${V.f === k ? 'on' : ''}" data-f="${k}">${l}<i>${n}</i></button>`).join('')}</div>
+      <div class="card" style="padding:6px 12px">
+        <div class="trow thead"><span class="cb ${allOn ? 'on' : ''}" data-selall>${ic('check')}</span><span>Teacher</span><span class="hide-m">School</span><span class="hide-m">Plan</span><span class="hide-m">Last seen</span><span>Status</span></div>
+        ${L.length ? L.map(u => { const [pc, pt] = PILL[kind(u)], d = daysLeft(u); return `<div class="trow" data-open="${u.id}"><span class="cb ${V.sel.has(u.id) ? 'on' : ''}" data-sel="${u.id}">${ic('check')}</span>
+          <div class="who"><div class="av">${E(ini(u))}</div><div class="t"><b>${E(nm(u))}</b><span>${E(u.email)}</span>${u.pay_new ? `<span class="paid">💳 ${E(u.pay_note)}</span>` : ''}</div></div>
+          <span class="c2 hide-m">${E(u.school || '—')}</span><span class="c2 hide-m">${u.paid_until ? (d > 0 ? `${fmtS(u.paid_until)} · ${d}d` : `Ended ${fmtS(u.paid_until)}`) : '—'}</span><span class="c2 hide-m">${ago(u.last_sign_in_at)}</span><span><span class="pill ${pc}">${pt}</span></span></div>`; }).join('') : `<div class="empty">No teachers here.</div>`}
+      </div>
+      ${V.sel.size ? `<div class="bulk fade"><b>${V.sel.size} selected</b><select id="bm" style="height:38px"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select><button class="btn sm coral" data-a="bulk">Activate</button><button class="btn sm ghost" data-a="selnone" style="color:#cfe0ff">Clear</button></div>` : ''}`;
+  }
+  function pPayments() {
+    const P = D.payments || [], keys = [...new Set(P.map(p => monthKey(p.created_at)))].sort().reverse();
+    const L = P.filter(p => V.pm === 'all' || monthKey(p.created_at) === V.pm), sum = L.reduce((s, p) => s + Number(p.amount || 0), 0), mo = L.reduce((s, p) => s + Number(p.months || 0), 0);
+    return `<div class="ph"><div><h1>Payments</h1><p>Every plan you activate is recorded here.</p></div><div class="sp"></div><button class="btn" data-a="csvP">${ic('dl')}CSV</button><button class="btn pri" data-a="record">${ic('plus')}Record payment</button></div>
+      <div class="grid kpis">
+        <div class="card kpi"><div class="ic c">${ic('money')}</div><div class="lb">TOTAL</div><div class="v" style="font-size:24px">${money(sum)}</div><div class="d">${V.pm === 'all' ? 'All time' : monthName(V.pm)}</div></div>
+        <div class="card kpi"><div class="ic b">${ic('card')}</div><div class="lb">PAYMENTS</div><div class="v">${L.length}</div><div class="d">${mo} plan month${mo === 1 ? '' : 's'}</div></div>
+        <div class="card kpi"><div class="ic g">${ic('trend')}</div><div class="lb">AVERAGE</div><div class="v" style="font-size:24px">${money(L.length ? sum / L.length : 0)}</div><div class="d">per payment</div></div>
+        <div class="card kpi"><div class="ic y">${ic('users')}</div><div class="lb">TEACHERS PAID</div><div class="v">${new Set(L.map(p => p.email)).size}</div><div class="d">different teachers</div></div>
+      </div>
+      <div class="chips" style="margin-top:14px"><button class="chip ${V.pm === 'all' ? 'on' : ''}" data-pm="all">All time</button>${keys.map(k => `<button class="chip ${V.pm === k ? 'on' : ''}" data-pm="${k}">${monthName(k)}</button>`).join('')}</div>
+      <div class="card" style="padding:6px 12px"><div class="list">${L.length ? L.map(p => `<div class="li" data-open="${p.user_id || ''}"><div class="av" style="background:linear-gradient(135deg,#FF9C80,#C2482A)">${ic('money')}</div><div class="t"><b>${E(pn(p))}</b><span>${fmt(p.created_at)} · ${p.months} month${p.months === 1 ? '' : 's'}${p.ref ? ' · ' + E(p.ref) : ''}</span></div><div class="r"><span class="rv"><b>${money(p.amount)}</b></span><button class="ib" style="width:32px;height:32px" data-delpay="${p.id}" title="Delete record">${ic('x')}</button></div></div>`).join('') : `<div class="empty">No payments ${V.pm === 'all' ? 'recorded yet' : 'this month'}.</div>`}</div></div>`;
+  }
+  function pNotices() {
+    const A = D.announce || [], e = V.edit || { id: null, title: '', body: '', tone: 'info', active: true };
+    const tc = e.tone === 'success' ? '#10B981' : e.tone === 'warning' ? '#F59E0B' : '#3B82F6';
+    return `<div class="ph"><div><h1>Notices</h1><p>Messages every teacher sees at the top of the app.</p></div></div>
+      <div class="grid two">
+        <div class="card"><h3>${e.id ? 'Edit notice' : 'New notice'}</h3><div class="cap">Short and clear works best.</div>
+          <label class="f">Title<input id="nt" maxlength="120" value="${E(e.title)}" placeholder="e.g. New curriculum indicators added"></label>
+          <label class="f">Message<textarea id="nb" maxlength="1000" placeholder="What teachers need to know">${E(e.body)}</textarea></label>
+          <div class="f">Style<div class="seg" style="margin-top:6px">${[['info', 'Info'], ['success', 'Good news'], ['warning', 'Important']].map(([k, l]) => `<button data-tone="${k}" class="${e.tone === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+          <div style="display:flex;align-items:center;gap:12px;margin:4px 0 16px"><button class="sw ${e.active ? 'on' : ''}" data-a="nact"></button><span style="color:var(--mut)">Show to teachers now</span></div>
+          <div class="row"><button class="btn pri" data-a="nsave">${e.id ? 'Save changes' : 'Publish notice'}</button>${e.id ? '<button class="btn" data-a="ncancel">Cancel</button>' : ''}</div>
+          <div class="sec"><h4>Preview in the app</h4><div class="preview" style="border-left:5px solid ${tc}"><b id="pvT">${E(e.title || 'Title')}</b><span id="pvB" style="white-space:pre-wrap">${E(e.body || 'Your message')}</span></div></div></div>
+        <div class="card"><h3>All notices</h3><div class="cap">${A.filter(a => a.active).length} showing now</div>${A.length ? A.map(a => `<div class="ann tone-${a.tone}"><div class="h"><b>${E(a.title)}</b><button class="sw ${a.active ? 'on' : ''}" data-ntog="${a.id}"></button></div>${a.body ? `<p>${E(a.body)}</p>` : ''}<div class="row" style="margin-top:10px"><span style="color:var(--mut2);font-size:12px;align-self:center">${fmt(a.updated_at)}</span><button class="btn sm" style="flex:none" data-nedit="${a.id}">Edit</button><button class="btn sm red" style="flex:none" data-ndel="${a.id}">Delete</button></div></div>`).join('') : `<div class="empty">No notices yet</div>`}</div>
+      </div>`;
+  }
+  function pSettings() {
+    const me = (D.me || '').toLowerCase();
+    return `<div class="ph"><div><h1>Settings</h1><p>Plan details, payment info and who can open this portal.</p></div></div>
+      <div class="grid two">
+        <div class="card"><h3>Plan & payment</h3><div class="cap">Teachers see the price and bank details on their locked screen.</div>
+          <label class="f">Price shown to teachers<input id="sPrice" value="${E(D.price || '')}" placeholder="MVR 100 / month"></label>
+          <div class="row"><label class="f">Amount per month (MVR)<input id="sAmt" type="number" min="0" step="1" value="${E(D.amount || '')}"></label><label class="f">Default months<select id="sMon">${[1, 3, 6, 12].map(m => `<option value="${m}"${String(D.months) === String(m) ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>
+          <label class="f">Bank details<textarea id="sBank" placeholder="BML account 7730000000000&#10;Account name: IncluMV">${E(D.bank || '')}</textarea></label>
+          <button class="btn pri" data-a="ssave">Save</button></div>
+        <div class="card"><h3>Owners</h3><div class="cap">These emails can open the portal and are never locked in the app.</div>
+          <div class="list">${(D.owners || []).map(e => `<div class="li" style="cursor:default"><div class="av" style="background:linear-gradient(135deg,#A78BFA,#5B3FC4)">${E(e[0].toUpperCase())}</div><div class="t"><b>${E(e)}</b><span>${e === me ? 'You' : 'Co-owner'}</span></div>${e === me ? '' : `<button class="btn sm red" data-orm="${E(e)}">Remove</button>`}</div>`).join('')}</div>
+          <div class="row" style="margin-top:12px"><input id="oNew" type="email" placeholder="co-owner@email.com" style="height:40px;border-radius:12px;border:1px solid var(--line2);background:rgba(4,10,26,.55);padding:0 12px;color:var(--ink);flex:2;min-width:0"><button class="btn" data-a="oadd" style="flex:none">${ic('plus')}Add</button></div>
+          <div class="sec"><h4>Account</h4><div class="kv"><div><span>Signed in as</span><b style="word-break:break-all">${E(D.me || (S && S.email))}</b></div><div><span>Teacher app</span><b><a href="./" target="_blank" rel="noopener">Open IncluMV</a></b></div></div>
+          <button class="btn red" data-a="out" style="margin-top:12px">${ic('out')}Sign out</button></div></div>
+      </div>`;
+  }
+  function sheet() {
+    if (V.open === 'new') return `<div class="grab"></div><div style="display:flex;align-items:center"><h2 style="margin:0;flex:1">Record payment</h2><button class="ib" data-a="close">${ic('x')}</button></div><p style="color:var(--mut);margin:6px 0 14px">Choose the teacher who paid.</p>
+      <div class="list">${teachers().sort((a, b) => (b.pay_new ? 1 : 0) - (a.pay_new ? 1 : 0)).map(u => row(u, u.pay_new ? `<span class="paid">💳 paid</span>` : null)).join('') || '<div class="empty">No teachers yet</div>'}</div>`;
+    const u = V.open && users().find(x => x.id === V.open);
+    if (!u) return '';
+    const k = kind(u), [pc, pt] = PILL[k], d = daysLeft(u), live = k === 'act' || k === 'soon', pays = (D.payments || []).filter(p => p.user_id === u.id), m0 = Number(D.months) || 1;
+    return `<div class="grab"></div>
+      <div style="display:flex;align-items:center;gap:14px"><div class="av" style="width:56px;height:56px;border-radius:18px;font-size:19px">${E(ini(u))}</div><div style="flex:1;min-width:0"><h2 style="margin:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(nm(u))}</h2><div style="color:var(--mut);font-size:13px;word-break:break-all">${E(u.email)}</div></div><button class="ib" data-a="close">${ic('x')}</button></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill ${pc}">${pt}</span>${u.confirmed ? '' : '<span class="pill p-end">Email not confirmed</span>'}${u.role ? `<span class="pill p-pause">${E(u.role)}</span>` : ''}</div>
+      <div class="sec"><div class="kv"><div><span>School</span><b>${E(u.school || '—')}</b></div><div><span>Joined</span><b>${fmt(u.created_at)}</b></div><div><span>Last seen</span><b>${ago(u.last_sign_in_at)}</b></div><div><span>Plan until</span><b>${u.paid_until ? fmt(u.paid_until) : '—'}</b></div></div>
+        ${live ? `<div class="meter"><i style="width:${Math.max(4, Math.min(100, d / 31 * 100))}%"></i></div><div style="color:var(--mut);font-size:12.5px;margin-top:6px">${d} day${d === 1 ? '' : 's'} left</div>` : ''}</div>
+      ${u.pay_new ? `<div class="sec note">💳 <b>Payment note:</b> ${E(u.pay_note)}<br><span style="opacity:.8">Sent ${fmt(u.pay_at)}</span></div>` : ''}
+      ${u.is_owner ? '' : `<div class="sec"><h4>${live ? 'Add months' : 'Activate plan'}</h4>
+        <div class="seg" id="mseg">${[1, 3, 6, 12].map(m => `<button data-m="${m}" class="${m === m0 ? 'on' : ''}">${m} mo</button>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${amt() * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new ? u.pay_note : '')}" placeholder="BML ref"></label></div>
+        <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
+        <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
+      <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
+      <div class="sec"><h4>Payment history</h4>${pays.length ? `<div class="list">${pays.map(p => `<div class="li" style="cursor:default"><div class="t"><b>${money(p.amount)} · ${p.months} mo</b><span>${fmt(p.created_at)}${p.ref ? ' · ' + E(p.ref) : ''}</span></div></div>`).join('')}</div>` : '<div style="color:var(--mut);font-size:13.5px">No payments yet</div>'}</div>
+      <div class="sec row"><a class="btn" href="mailto:${E(u.email)}">${ic('mail')}Email</a><button class="btn" data-copy="${E(u.email)}">Copy email</button></div>`;
+  }
+  const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
+  function render() {
+    if (!D) return;
+    const s = stats(), y = window.scrollY, same = $app.dataset.cur === V.tab;
+    const page = { home: pOverview, teachers: pTeachers, payments: pPayments, notices: pNotices, settings: pSettings }[V.tab]();
+    const sc = document.querySelector('.sheet'), sy = sc ? sc.scrollTop : 0;
+    $app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><div class="mark">IM</div><div><b>IncluMV</b><small>OWNER PORTAL</small></div></div>
+      <nav class="nav">${TABS.map(([k, l, i]) => `<button class="${V.tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}${l}${k === 'teachers' && s.paidNew ? `<span class="cnt">${s.paidNew}</span>` : ''}</button>`).join('')}</nav>
+      <div class="foot"><span>Signed in as</span><b>${E(D.me || (S && S.email))}</b><button class="btn sm ghost" style="padding:0;margin-top:8px" data-a="out">${ic('out')}Sign out</button></div></aside>
+      <main class="main"><div class="wrap"><div class="topm"><div class="mark">IM</div><div><b>IncluMV</b><small>Owner portal</small></div><div class="sp"></div><button class="ib" data-a="reload" aria-label="Refresh">${ic('refresh')}</button></div>
+      <div class="${same ? '' : 'fade'}">${page}</div></div></main></div>
+      <nav class="tabs">${TABS.map(([k, l, i]) => `<button class="${V.tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}${l}${k === 'teachers' && s.paidNew ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>
+      <div class="scrim ${V.open ? 'on' : ''}" data-a="close"></div><div class="sheet ${V.open ? 'on' : ''}">${sheet()}</div>`;
+    $app.dataset.cur = V.tab;
+    if (same) window.scrollTo(0, y);
+    const ns = document.querySelector('.sheet'); if (ns && V.open) ns.scrollTop = sy;
+    const q = document.getElementById('q'); if (q) q.oninput = () => { V.q = q.value; const p = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); };
+    const so = document.getElementById('sort'); if (so) so.onchange = () => { V.sort = so.value; render(); };
+    const nt = document.getElementById('nt'), nb = document.getElementById('nb');
+    if (nt) { const up = () => { V.edit = Object.assign(V.edit || { id: null, tone: 'info', active: true }, { title: nt.value, body: nb.value }); document.getElementById('pvT').textContent = nt.value || 'Title'; document.getElementById('pvB').textContent = nb.value || 'Your message'; }; nt.oninput = up; nb.oninput = up; }
+  }
+  async function refresh() {
+    if (!D) $app.innerHTML = `<div class="login"><div style="width:260px"><div class="skel" style="width:60%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:80%"></div></div></div>`;
+    try { D = await rpc('imv_admin_list'); render(); }
+    catch (e) { if (/owner/i.test(e.message)) { localStorage.removeItem(SK); S = null; return login('This account is not an IncluMV owner.'); } if (!S) return; if (!D) login(e.message); else toast(e.message); }
+  }
+  const csv = (rows, name) => { const t = rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 
   $app.addEventListener('click', async e => {
-    const f = e.target.closest('[data-f]'); if (f) { F = f.dataset.f; Q = ''; return render(); }
-    const b = e.target.closest('[data-a]'); if (!b) return;
-    const a = b.dataset.a, uid = b.dataset.u, u = D && (D.users || []).find(x => x.id === uid), who = u ? (u.name || u.email) : '';
-    if (a === 'reload') { b.textContent = '…'; return refresh(); }
-    if (a === 'out') return out();
-    if (a === 'settings') {
-      b.disabled = true;
-      try { D = await rpc('imv_admin_settings', { price: document.getElementById('price').value, bank: document.getElementById('bank').value }); render(); toast('Details saved'); }
-      catch (x) { toast(x.message); b.disabled = false; }
-      return;
+    const t = e.target;
+    const tab = t.closest('[data-tab]'); if (tab) { V.tab = tab.dataset.tab; V.open = null; window.scrollTo(0, 0); return render(); }
+    const sel = t.closest('[data-sel]'); if (sel) { const id = sel.dataset.sel; V.sel.has(id) ? V.sel.delete(id) : V.sel.add(id); return render(); }
+    if (t.closest('[data-selall]')) { const L = filtered(), on = L.every(u => V.sel.has(u.id)); L.forEach(u => on ? V.sel.delete(u.id) : V.sel.add(u.id)); return render(); }
+    const f = t.closest('[data-f]'); if (f) { V.f = f.dataset.f; return render(); }
+    const pm = t.closest('[data-pm]'); if (pm) { V.pm = pm.dataset.pm; return render(); }
+    const sc = t.closest('[data-school]'); if (sc) { V.tab = 'teachers'; V.f = 'all'; V.q = sc.dataset.school === 'No school' ? '' : sc.dataset.school; window.scrollTo(0, 0); return render(); }
+    const ms = t.closest('#mseg [data-m]'); if (ms) { const m = +ms.dataset.m; document.querySelectorAll('#mseg button').forEach(b => b.classList.toggle('on', b === ms)); document.getElementById('pAmt').value = amt() * m; document.getElementById('pLbl').textContent = m + ' month' + (m === 1 ? '' : 's'); return; }
+    const tone = t.closest('[data-tone]'); if (tone) { V.edit = Object.assign(V.edit || { id: null, active: true }, { tone: tone.dataset.tone, title: document.getElementById('nt').value, body: document.getElementById('nb').value }); return render(); }
+    const cp = t.closest('[data-copy]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Email copied'); } catch (x) { toast(cp.dataset.copy); } return; }
+    const pay = t.closest('[data-pay]'); if (pay) {
+      const uid = pay.dataset.pay, m = +((document.querySelector('#mseg .on') || {}).dataset || {}).m || 1, a = Number(document.getElementById('pAmt').value || 0), ref = document.getElementById('pRef').value;
+      pay.disabled = true; const ok = await call('imv_admin_pay', { uid, months: m, amount: a, ref }, `${m} month${m === 1 ? '' : 's'} added`); if (!ok) pay.disabled = false; return;
     }
-    if (a === 'activate') { const m = +b.dataset.m; if (!confirm(`Give ${who} ${m} month${m > 1 ? 's' : ''}?`)) return; return act(uid, 'activate', m); }
-    if (a === 'remove_month') { if (!confirm(`Remove 1 month from ${who}?`)) return; return act(uid, 'remove_month'); }
-    if (a === 'block') { if (!confirm(`Pause ${who}? They cannot use IncluMV until you unpause them.`)) return; return act(uid, 'block'); }
-    if (a === 'unblock') return act(uid, 'unblock');
-    if (a === 'note') { const n = prompt('Private note about ' + who + ' (only you see this):', (u && u.admin_note) || ''); if (n == null) return; return act(uid, 'note', 1, n); }
+    const ac = t.closest('[data-act]'); if (ac) {
+      const a = ac.dataset.act, uid = ac.dataset.u, u = users().find(x => x.id === uid);
+      if (a === 'block' && !await ask('Pause ' + nm(u) + '?', 'They cannot use IncluMV until you unpause them.', 'Pause', true)) return;
+      if (a === 'end' && !await ask('End plan now?', nm(u) + ' will be locked until you activate them again.', 'End plan', true)) return;
+      if (a === 'remove_month' && !await ask('Remove 1 month?', 'Takes one month off ' + nm(u) + "'s plan.", 'Remove')) return;
+      return call('imv_admin_set', { uid, act: a, months: 1, note: a === 'note' ? document.getElementById('aNote').value : null }, a === 'note' ? 'Note saved' : 'Saved');
+    }
+    const dp = t.closest('[data-delpay]'); if (dp) { e.stopPropagation(); if (!await ask('Delete this payment record?', "This only removes the record. The teacher's plan does not change.", 'Delete', true)) return; return call('imv_admin_payment_delete', { pid: +dp.dataset.delpay }, 'Record deleted'); }
+    const op = t.closest('[data-open]'); if (op && op.dataset.open) { V.open = op.dataset.open; return render(); }
+    const ntog = t.closest('[data-ntog]'); if (ntog) { const a = D.announce.find(x => x.id == ntog.dataset.ntog); return call('imv_admin_announce', { aid: a.id, title: a.title, body: a.body, tone: a.tone, active: !a.active, del: false }, a.active ? 'Notice hidden' : 'Notice showing'); }
+    const ned = t.closest('[data-nedit]'); if (ned) { const a = D.announce.find(x => x.id == ned.dataset.nedit); V.edit = Object.assign({}, a); window.scrollTo(0, 0); return render(); }
+    const ndel = t.closest('[data-ndel]'); if (ndel) { if (!await ask('Delete this notice?', 'Teachers will no longer see it.', 'Delete', true)) return; return call('imv_admin_announce', { aid: +ndel.dataset.ndel, title: 'x', body: '', tone: 'info', active: false, del: true }, 'Notice deleted'); }
+    const orm = t.closest('[data-orm]'); if (orm) { if (!await ask('Remove co-owner?', orm.dataset.orm + ' will no longer open this portal.', 'Remove', true)) return; return call('imv_admin_owner', { email: orm.dataset.orm, add: false }, 'Owner removed'); }
+    const b = t.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'close') { V.open = null; return render(); }
+    if (a === 'reload') { toast('Refreshing…'); return refresh(); }
+    if (a === 'out') { if (await ask('Sign out?', 'You can sign in again any time.', 'Sign out')) out(); return; }
+    if (a === 'goPaid') { V.tab = 'teachers'; V.f = 'paid'; window.scrollTo(0, 0); return render(); }
+    if (a === 'selnone') { V.sel.clear(); return render(); }
+    if (a === 'bulk') { const m = +document.getElementById('bm').value, n = V.sel.size; if (!await ask(`Activate ${n} teacher${n === 1 ? '' : 's'}?`, `Each gets ${m} month${m === 1 ? '' : 's'}, recorded as ${money(amt() * m)} each.`, 'Activate')) return; const ok = await call('imv_admin_bulk', { uids: [...V.sel], months: m, amount: amt() * m }, `${n} activated`); if (ok) { V.sel.clear(); render(); } return; }
+    if (a === 'record') { V.open = 'new'; return render(); }
+    if (a === 'csvT') return csv([['Name', 'Email', 'School', 'Role', 'Status', 'Plan until', 'Joined', 'Last seen', 'Payment note', 'Private note'], ...teachers().map(u => [nm(u), u.email, u.school, u.role, PILL[kind(u)][1], u.paid_until ? fmt(u.paid_until) : '', fmt(u.created_at), u.last_sign_in_at ? fmt(u.last_sign_in_at) : '', u.pay_note, u.admin_note])], 'IncluMV teachers.csv');
+    if (a === 'csvP') return csv([['Date', 'Email', 'Months', 'Amount (MVR)', 'Reference'], ...(D.payments || []).filter(p => V.pm === 'all' || monthKey(p.created_at) === V.pm).map(p => [fmt(p.created_at), p.email, p.months, p.amount, p.ref])], 'IncluMV payments.csv');
+    if (a === 'nact') { const cur = V.edit || { id: null, tone: 'info', active: true }; V.edit = Object.assign(cur, { active: !cur.active, title: document.getElementById('nt').value, body: document.getElementById('nb').value }); return render(); }
+    if (a === 'ncancel') { V.edit = null; return render(); }
+    if (a === 'nsave') { const e2 = V.edit || { id: null, tone: 'info', active: true }; const ok = await call('imv_admin_announce', { aid: e2.id || null, title: document.getElementById('nt').value, body: document.getElementById('nb').value, tone: e2.tone || 'info', active: e2.active !== false, del: false }, e2.id ? 'Notice saved' : 'Notice published'); if (ok) { V.edit = null; render(); } return; }
+    if (a === 'ssave') return call('imv_admin_settings2', { price: document.getElementById('sPrice').value, bank: document.getElementById('sBank').value, amount: document.getElementById('sAmt').value, months: document.getElementById('sMon').value }, 'Settings saved');
+    if (a === 'oadd') { const v = document.getElementById('oNew').value.trim(); if (!v) return toast('Type an email'); return call('imv_admin_owner', { email: v, add: true }, 'Co-owner added'); }
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.open) { V.open = null; render(); } });
 
-  if (S && S.access) { $app.innerHTML = '<p style="text-align:center;margin-top:30vh;color:#64748B">Loading…</p>'; refresh(); } else login();
+  if (S && S.access) refresh(); else login();
 })();
 </script>
 </body>
