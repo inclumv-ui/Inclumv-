@@ -16859,7 +16859,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     const s = ST.s || {};
     const bank = String(s.bank || '').trim();
     const sent = s.pay_note ? `<div class="sg-ok">✓ We got your ${s.slip ? 'transfer slip' : 'payment note'}${s.pay_note && s.pay_note !== 'Transfer slip' ? ` <b>${E(s.pay_note)}</b>` : ''}${s.pay_at ? ' on ' + fmt(s.pay_at) : ''}. The IncluMV owner will check it and turn on your plan. Tap <b>Check again</b> after that.</div>` : '';
-    return `<div class="sg-plan"><div><b>Monthly plan</b><span>Full IncluMV for one month</span></div><em>${E(s.price || '')}</em></div>
+    const extra = Number(s.school_paid) > 0, pf = s.p_first || 199, pe = s.p_extra || 80;
+    return `<div class="sg-plan"><div><b>Monthly plan</b><span>${extra ? `Extra teacher at ${E(s.school || 'your school')}` : 'First teacher at your school'}</span></div><em>MVR ${E(s.amount || pf)}<small> / month</small></em></div>
+      <p class="sg-muted" style="font-size:12.5px;margin:-4px 2px 12px">${extra ? `${s.school_paid} teacher${s.school_paid == 1 ? ' is' : 's are'} already subscribed at your school, so you pay the lower price.` : `One teacher pays MVR ${pf} a month. Each extra teacher at the same school pays MVR ${pe} a month.`}</p>
       <div class="sg-box"><div class="sg-cap">1 · Pay by bank transfer</div>
         ${bank ? `<pre class="sg-bank">${E(bank)}</pre><button class="sg-mini" data-sg="copy">Copy bank details</button>` : '<p class="sg-muted">The owner will share the bank details with you.</p>'}
       </div>
@@ -16999,7 +17001,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   #imvLock h1{font-size:27px;letter-spacing:-.6px;line-height:1.15;margin:26px 0 8px}
   #imvLock .sg-sub{color:#475569;font-size:14.5px;line-height:1.55;margin:0 0 18px}
   #imvLock .sg-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#2B4FB8,#0F1E4F);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
-  #imvLock .sg-plan b{display:block;font-size:16px}#imvLock .sg-plan span{display:block;font-size:12.5px;color:#BFD3E0;margin-top:2px}#imvLock .sg-plan em{font-style:normal;font-weight:800;font-size:16px;white-space:nowrap}
+  #imvLock .sg-plan b{display:block;font-size:16px}#imvLock .sg-plan span{display:block;font-size:12.5px;color:#BFD3E0;margin-top:2px}#imvLock .sg-plan em{font-style:normal;font-weight:800;font-size:20px;white-space:nowrap}#imvLock .sg-plan em small{font-size:12px;font-weight:600;opacity:.8}
   #imvLock .sg-box{background:rgba(255,255,255,.85);border:1px solid #E2E8F0;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
   #imvLock .sg-cap{font-size:12px;font-weight:700;color:#1E3A8A;letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
   #imvLock .sg-bank{white-space:pre-wrap;font:600 15px/1.5 ui-monospace,Menlo,monospace;background:#F1F5F9;border-radius:10px;padding:11px 12px;margin:0 0 10px;user-select:all;-webkit-user-select:all}

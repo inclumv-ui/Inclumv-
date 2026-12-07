@@ -295,6 +295,8 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   const ini = u => String(nm(u)).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const daysLeft = u => u.paid_until ? Math.ceil((new Date(u.paid_until) - Date.now()) / DAY) : null;
   const amt = () => Number((D && D.amount) || 0) || 0;
+  const pFirst = () => Number((D && D.p_first) || 199), pExtra = () => Number((D && D.p_extra) || 80);
+  const priceOf = u => Number(u && u.my_price) || pFirst();
   const monthKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const monthName = k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); };
   function stats() {
@@ -425,9 +427,10 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const me = (D.me || '').toLowerCase();
     return `<div class="ph"><div><h1>Settings</h1><p>Plan details, payment info and who can open this portal.</p></div></div>
       <div class="grid two">
-        <div class="card"><h3>Plan & payment</h3><div class="cap">Teachers see the price and bank details on their locked screen.</div>
-          <label class="f">Price shown to teachers<input id="sPrice" value="${E(D.price || '')}" placeholder="MVR 100 / month"></label>
-          <div class="row"><label class="f">Amount per month (MVR)<input id="sAmt" type="number" min="0" step="1" value="${E(D.amount || '')}"></label><label class="f">Default months<select id="sMon">${[1, 3, 6, 12].map(m => `<option value="${m}"${String(D.months) === String(m) ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>
+        <div class="card"><h3>Plan & payment</h3><div class="cap">Each teacher pays for themselves, every month. Teachers see their price and your bank details in the app.</div>
+          <div class="row"><label class="f">First teacher at a school (MVR / month)<input id="sFirst" type="number" min="0" step="1" value="${E(D.p_first || '199')}"></label><label class="f">Each extra teacher (MVR / month)<input id="sExtra" type="number" min="0" step="1" value="${E(D.p_extra || '80')}"></label></div>
+          <div class="row"><label class="f">Default months<select id="sMon">${[1, 3, 6, 12].map(m => `<option value="${m}"${String(D.months) === String(m) ? ' selected' : ''}>${m}</option>`).join('')}</select></label><div></div></div>
+          <p style="color:var(--mut);font-size:12.5px;margin:-4px 0 12px">The first teacher at a school pays the first price. Every other teacher at the same school pays the extra price. Schools are matched by the name teachers type when they sign up.</p>
           <label class="f">Bank details<textarea id="sBank" placeholder="BML account 7730000000000&#10;Account name: IncluMV">${E(D.bank || '')}</textarea></label>
           <button class="btn pri" data-a="ssave">Save</button></div>
         <div class="card"><h3>Owners</h3><div class="cap">These emails can open the portal and are never locked in the app.</div>
@@ -452,8 +455,9 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       ${u.pay_new ? `<div class="sec note">${u.slip ? '🧾 <b>Transfer slip uploaded</b>' : '💳 <b>Payment note:</b> ' + E(u.pay_note)}${u.slip && u.pay_note && u.pay_note !== 'Transfer slip' ? ' · ' + E(u.pay_note) : ''}<br><span style="opacity:.8">Sent ${fmt(u.pay_at)}</span></div>` : ''}
       ${u.pay_new && u.slip ? `<div class="sec"><h4>Transfer slip</h4><div id="slipBox" data-slip="${E(u.slip)}" class="slipbox"><div class="skel" style="width:60%"></div></div></div>` : ''}
       ${u.is_owner ? '' : `<div class="sec"><h4>${live ? 'Add months' : 'Activate plan'}</h4>
+        <div class="note" style="background:#F1F5FD;border-color:#DCE4F7;color:#1E3A8A;margin-bottom:10px">Price for this teacher: <b>MVR ${priceOf(u)} / month</b><br><span style="opacity:.85">${u.school_paid ? `Extra teacher · ${u.school_paid} other teacher${u.school_paid === 1 ? '' : 's'} at ${E(u.school || 'this school')} already on a plan` : `First teacher at ${E(u.school || 'this school')}`}</span></div>
         <div class="seg" id="mseg">${[1, 3, 6, 12].map(m => `<button data-m="${m}" class="${m === m0 ? 'on' : ''}">${m} mo</button>`).join('')}</div>
-        <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${amt() * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
+        <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${priceOf(u) * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
         <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
         <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
       <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
@@ -508,7 +512,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const f = t.closest('[data-f]'); if (f) { V.f = f.dataset.f; return render(); }
     const pm = t.closest('[data-pm]'); if (pm) { V.pm = pm.dataset.pm; return render(); }
     const sc = t.closest('[data-school]'); if (sc) { V.tab = 'teachers'; V.f = 'all'; V.q = sc.dataset.school === 'No school' ? '' : sc.dataset.school; window.scrollTo(0, 0); return render(); }
-    const ms = t.closest('#mseg [data-m]'); if (ms) { const m = +ms.dataset.m; document.querySelectorAll('#mseg button').forEach(b => b.classList.toggle('on', b === ms)); document.getElementById('pAmt').value = amt() * m; document.getElementById('pLbl').textContent = m + ' month' + (m === 1 ? '' : 's'); return; }
+    const ms = t.closest('#mseg [data-m]'); if (ms) { const m = +ms.dataset.m; document.querySelectorAll('#mseg button').forEach(b => b.classList.toggle('on', b === ms)); document.getElementById('pAmt').value = priceOf(users().find(x => x.id === V.open)) * m; document.getElementById('pLbl').textContent = m + ' month' + (m === 1 ? '' : 's'); return; }
     const tone = t.closest('[data-tone]'); if (tone) { V.edit = Object.assign(V.edit || { id: null, active: true }, { tone: tone.dataset.tone, title: document.getElementById('nt').value, body: document.getElementById('nb').value }); return render(); }
     const cp = t.closest('[data-copy]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Email copied'); } catch (x) { toast(cp.dataset.copy); } return; }
     const pay = t.closest('[data-pay]'); if (pay) {
@@ -535,7 +539,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (a === 'out') { if (await ask('Sign out?', 'You can sign in again any time.', 'Sign out')) out(); return; }
     if (a === 'goPaid') { V.tab = 'teachers'; V.f = 'paid'; window.scrollTo(0, 0); return render(); }
     if (a === 'selnone') { V.sel.clear(); return render(); }
-    if (a === 'bulk') { const m = +document.getElementById('bm').value, n = V.sel.size; if (!await ask(`Activate ${n} teacher${n === 1 ? '' : 's'}?`, `Each gets ${m} month${m === 1 ? '' : 's'}, recorded as ${money(amt() * m)} each.`, 'Activate')) return; const ok = await call('imv_admin_bulk', { uids: [...V.sel], months: m, amount: amt() * m }, `${n} activated`); if (ok) { V.sel.clear(); render(); } return; }
+    if (a === 'bulk') { const m = +document.getElementById('bm').value, n = V.sel.size; if (!await ask(`Activate ${n} teacher${n === 1 ? '' : 's'}?`, `Each gets ${m} month${m === 1 ? '' : 's'}, recorded at their own price (MVR ${pFirst()} first teacher, MVR ${pExtra()} each extra teacher at a school).`, 'Activate')) return; const ok = await call('imv_admin_bulk', { uids: [...V.sel], months: m, amount: null }, `${n} activated`); if (ok) { V.sel.clear(); render(); } return; }
     if (a === 'record') { V.open = 'new'; return render(); }
     if (a === 'csvT') return csv([['Name', 'Email', 'School', 'Role', 'Status', 'Plan until', 'Joined', 'Last seen', 'Payment note', 'Private note'], ...teachers().map(u => [nm(u), u.email, u.school, u.role, PILL[kind(u)][1], u.paid_until ? fmt(u.paid_until) : '', fmt(u.created_at), u.last_sign_in_at ? fmt(u.last_sign_in_at) : '', u.pay_note, u.admin_note])], 'IncluMV teachers.csv');
     if (a === 'csvP') return csv([['Date', 'Email', 'Months', 'Amount (MVR)', 'Reference'], ...(D.payments || []).filter(p => V.pm === 'all' || monthKey(p.created_at) === V.pm).map(p => [fmt(p.created_at), p.email, p.months, p.amount, p.ref])], 'IncluMV payments.csv');
@@ -543,7 +547,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (a === 'newNotice') { V.tab = 'notices'; V.edit = null; window.scrollTo(0, 0); return render(); }
     if (a === 'ncancel') { V.edit = null; return render(); }
     if (a === 'nsave') { const e2 = V.edit || { id: null, tone: 'info', active: true }; const ok = await call('imv_admin_announce', { aid: e2.id || null, title: document.getElementById('nt').value, body: document.getElementById('nb').value, tone: e2.tone || 'info', active: e2.active !== false, del: false }, e2.id ? 'Notice saved' : 'Notice published'); if (ok) { V.edit = null; render(); } return; }
-    if (a === 'ssave') return call('imv_admin_settings2', { price: document.getElementById('sPrice').value, bank: document.getElementById('sBank').value, amount: document.getElementById('sAmt').value, months: document.getElementById('sMon').value }, 'Settings saved');
+    if (a === 'ssave') return call('imv_admin_settings3', { bank: document.getElementById('sBank').value, p_first: String(document.getElementById('sFirst').value || '199'), p_extra: String(document.getElementById('sExtra').value || '80'), months: document.getElementById('sMon').value }, 'Settings saved');
     if (a === 'oadd') { const v = document.getElementById('oNew').value.trim(); if (!v) return toast('Type an email'); return call('imv_admin_owner', { email: v, add: true }, 'Co-owner added'); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.open) { V.open = null; render(); } });
