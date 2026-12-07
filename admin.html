@@ -111,7 +111,7 @@ a{color:var(--navy)}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px;white-space:nowrap}
 .pill:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 .p-act{background:#E7F8EF;color:var(--ok)}.p-soon{background:#FEF6E0;color:var(--warn)}.p-end{background:#FDECEC;color:var(--bad)}
-.p-wait{background:#E8F0FE;color:#1D4ED8}.p-pause{background:#EEF1F6;color:#475569}.p-own{background:#F1ECFE;color:var(--vio)}
+.p-wait{background:#E8F0FE;color:#1D4ED8}.p-trial{background:#ECFEFF;color:#0E7490}.p-pause{background:#EEF1F6;color:#475569}.p-own{background:#F1ECFE;color:var(--vio)}
 .paid{color:var(--coral)!important;font-size:12.5px;font-weight:700}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .search{flex:1;min-width:200px;position:relative}
@@ -166,6 +166,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 .seg{display:flex;gap:6px;background:#EEF2F8;border-radius:15px;padding:4px}
 .seg button{flex:1;border:0;background:none;border-radius:11px;padding:10px 0;font-weight:700;color:var(--mut);cursor:pointer}
 .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.slipbox{border:1px solid var(--line);border-radius:18px;background:var(--soft);padding:10px;min-height:80px;display:grid;place-items:center}.slipbox img{max-width:100%;max-height:420px;border-radius:12px;display:block}
 .note{background:#FFF4F0;border:1px solid #FFD8CC;border-radius:16px;padding:12px 14px;font-size:13.5px;color:#9A3412}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1}
@@ -282,10 +283,11 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (u.status === 'blocked') return 'pause';
     const left = u.paid_until ? new Date(u.paid_until) - Date.now() : null;
     if (u.status === 'active' && left > 0) return left < 7 * DAY ? 'soon' : 'act';
+    if (u.trial_until && new Date(u.trial_until) > Date.now()) return 'trial';
     if (u.paid_until) return 'end';
     return 'wait';
   }
-  const PILL = { own: ['p-own', 'Owner'], pause: ['p-pause', 'Paused'], act: ['p-act', 'Active'], soon: ['p-soon', 'Ends soon'], end: ['p-end', 'Ended'], wait: ['p-wait', 'Waiting'] };
+  const PILL = { trial: ['p-trial', 'Free day'], own: ['p-own', 'Owner'], pause: ['p-pause', 'Paused'], act: ['p-act', 'Active'], soon: ['p-soon', 'Ends soon'], end: ['p-end', 'Ended'], wait: ['p-wait', 'Waiting'] };
   const users = () => (D && D.users || []);
   const teachers = () => users().filter(u => !u.is_owner);
   const nm = u => u.name || (u.email || '').split('@')[0];
@@ -299,7 +301,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const T = teachers(), K = {}; T.forEach(u => { const k = kind(u); K[k] = (K[k] || 0) + 1; });
     const pays = D.payments || [], now = new Date(), mk = monthKey(now), pk = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const rev = k => pays.filter(p => monthKey(p.created_at) === k).reduce((s, p) => s + Number(p.amount || 0), 0);
-    return { T, K, total: T.length, active: (K.act || 0) + (K.soon || 0), wait: K.wait || 0, soon: K.soon || 0, end: K.end || 0, pause: K.pause || 0,
+    return { T, K, total: T.length, trial: K.trial || 0, active: (K.act || 0) + (K.soon || 0), wait: K.wait || 0, soon: K.soon || 0, end: K.end || 0, pause: K.pause || 0,
       paidNew: T.filter(u => u.pay_new).length, revM: rev(mk), revP: rev(pk), newWeek: T.filter(u => Date.now() - new Date(u.created_at) < 7 * DAY).length };
   }
 
@@ -341,7 +343,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const sch = {}; s.T.forEach(u => { const k = (u.school || 'No school').trim(); sch[k] = sch[k] || { n: 0, a: 0 }; sch[k].n++; if (['act', 'soon'].includes(kind(u))) sch[k].a++; });
     const schools = Object.entries(sch).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
     const recent = (D.payments || []).slice(0, 5);
-    const parts = [['Active', s.active - s.soon, '#1E3A8A'], ['Ends soon', s.soon, '#F59E0B'], ['Waiting', s.wait, '#60A5FA'], ['Ended', s.end, '#EF4444'], ['Paused', s.pause, '#CBD5E1']];
+    const parts = [['Active', s.active - s.soon, '#1E3A8A'], ['Ends soon', s.soon, '#F59E0B'], ['Free day', s.trial, '#22D3EE'], ['Waiting', s.wait, '#60A5FA'], ['Ended', s.end, '#EF4444'], ['Paused', s.pause, '#CBD5E1']];
     return `<div class="ph"><div><h1>${hi}</h1><p>${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div><div class="sp"></div><button class="btn" data-a="reload">${ic('refresh')}Refresh</button></div>
       ${(() => { const pct = s.total ? Math.round(s.active / s.total * 100) : 0, R = 54, C = 2 * Math.PI * R; return `<div class="hero fade"><div class="top"><div class="ring"><svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="${R}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="10"/><circle cx="64" cy="64" r="${R}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * pct / 100} ${C}" transform="rotate(-90 64 64)"/></svg><b>${pct}%</b><span>ON A PLAN</span></div>
         <ul><li><i style="background:#fff"></i>Active<b>${s.active}</b></li><li><i style="background:#93C5FD"></i>Waiting<b>${s.wait}</b></li><li><i style="background:transparent;border:2px solid #fff;width:8px;height:8px"></i>Teachers<b>${s.total}</b></li></ul></div>
@@ -377,7 +379,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   }
   function pTeachers() {
     const s = stats(), L = filtered();
-    const F = [['all', 'All', s.total], ['paid', 'Paid · waiting', s.paidNew], ['wait', 'Waiting', s.wait], ['act', 'Active', s.active], ['soon', 'Ending soon', s.soon], ['end', 'Ended', s.end], ['pause', 'Paused', s.pause]];
+    const F = [['all', 'All', s.total], ['paid', 'Paid · waiting', s.paidNew], ['trial', 'Free day', s.trial], ['wait', 'Waiting', s.wait], ['act', 'Active', s.active], ['soon', 'Ending soon', s.soon], ['end', 'Ended', s.end], ['pause', 'Paused', s.pause]];
     const allOn = L.length && L.every(u => V.sel.has(u.id));
     return `<div class="ph"><div><h1>Teachers</h1><p>${s.total} teachers · ${s.active} on a plan</p></div><div class="sp"></div><button class="btn" data-a="csvT">${ic('dl')}Export CSV</button></div>
       <div class="bar"><div class="search">${ic('search')}<input id="q" placeholder="Search name, email, school or payment note" value="${E(V.q)}"></div>
@@ -386,7 +388,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       <div class="card" style="padding:6px 12px">
         <div class="trow thead"><span class="cb ${allOn ? 'on' : ''}" data-selall>${ic('check')}</span><span>Teacher</span><span class="hide-m">School</span><span class="hide-m">Plan</span><span class="hide-m">Last seen</span><span>Status</span></div>
         ${L.length ? L.map(u => { const [pc, pt] = PILL[kind(u)], d = daysLeft(u); return `<div class="trow" data-open="${u.id}"><span class="cb ${V.sel.has(u.id) ? 'on' : ''}" data-sel="${u.id}">${ic('check')}</span>
-          <div class="who"><div class="av">${E(ini(u))}</div><div class="t"><b>${E(nm(u))}</b><span>${E(u.email)}</span>${u.pay_new ? `<span class="paid">💳 ${E(u.pay_note)}</span>` : ''}</div></div>
+          <div class="who"><div class="av">${E(ini(u))}</div><div class="t"><b>${E(nm(u))}</b><span>${E(u.email)}</span>${u.pay_new ? `<span class="paid">${u.slip ? '🧾 Slip uploaded' : '💳 ' + E(u.pay_note)}</span>` : ''}</div></div>
           <span class="c2 hide-m">${E(u.school || '—')}</span><span class="c2 hide-m">${u.paid_until ? (d > 0 ? `${fmtS(u.paid_until)} · ${d}d` : `Ended ${fmtS(u.paid_until)}`) : '—'}</span><span class="c2 hide-m">${ago(u.last_sign_in_at)}</span><span><span class="pill ${pc}">${pt}</span></span></div>`; }).join('') : `<div class="empty">No teachers here.</div>`}
       </div>
       ${V.sel.size ? `<div class="bulk fade"><b>${V.sel.size} selected</b><select id="bm" style="height:38px"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select><button class="btn sm coral" data-a="bulk">Activate</button><button class="btn sm ghost" data-a="selnone" style="color:#C7D2FE">Clear</button></div>` : ''}`;
@@ -446,10 +448,12 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill ${pc}">${pt}</span>${u.confirmed ? '' : '<span class="pill p-end">Email not confirmed</span>'}${u.role ? `<span class="pill p-pause">${E(u.role)}</span>` : ''}</div>
       <div class="sec"><div class="kv"><div><span>School</span><b>${E(u.school || '—')}</b></div><div><span>Joined</span><b>${fmt(u.created_at)}</b></div><div><span>Last seen</span><b>${ago(u.last_sign_in_at)}</b></div><div><span>Plan until</span><b>${u.paid_until ? fmt(u.paid_until) : '—'}</b></div></div>
         ${live ? `<div class="meter"><i style="width:${Math.max(4, Math.min(100, d / 31 * 100))}%"></i></div><div style="color:var(--mut);font-size:12.5px;margin-top:6px">${d} day${d === 1 ? '' : 's'} left</div>` : ''}</div>
-      ${u.pay_new ? `<div class="sec note">💳 <b>Payment note:</b> ${E(u.pay_note)}<br><span style="opacity:.8">Sent ${fmt(u.pay_at)}</span></div>` : ''}
+      ${u.trial_until && new Date(u.trial_until) > Date.now() ? `<div class="sec note" style="background:#ECFEFF;border-color:#A5F3FC;color:#155E75">🎁 Free day ends ${new Date(u.trial_until).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. Worksheets and assessments stay locked until you activate a paid plan.</div>` : ''}
+      ${u.pay_new ? `<div class="sec note">${u.slip ? '🧾 <b>Transfer slip uploaded</b>' : '💳 <b>Payment note:</b> ' + E(u.pay_note)}${u.slip && u.pay_note && u.pay_note !== 'Transfer slip' ? ' · ' + E(u.pay_note) : ''}<br><span style="opacity:.8">Sent ${fmt(u.pay_at)}</span></div>` : ''}
+      ${u.pay_new && u.slip ? `<div class="sec"><h4>Transfer slip</h4><div id="slipBox" data-slip="${E(u.slip)}" class="slipbox"><div class="skel" style="width:60%"></div></div></div>` : ''}
       ${u.is_owner ? '' : `<div class="sec"><h4>${live ? 'Add months' : 'Activate plan'}</h4>
         <div class="seg" id="mseg">${[1, 3, 6, 12].map(m => `<button data-m="${m}" class="${m === m0 ? 'on' : ''}">${m} mo</button>`).join('')}</div>
-        <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${amt() * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new ? u.pay_note : '')}" placeholder="BML ref"></label></div>
+        <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${amt() * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
         <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
         <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
       <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
@@ -472,10 +476,22 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     $app.dataset.cur = V.tab;
     if (same) window.scrollTo(0, y);
     const ns = document.querySelector('.sheet'); if (ns && V.open) ns.scrollTop = sy;
+    const sb = document.getElementById('slipBox'); if (sb) loadSlip(sb);
     const q = document.getElementById('q'); if (q) q.oninput = () => { V.q = q.value; const p = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); };
     const so = document.getElementById('sort'); if (so) so.onchange = () => { V.sort = so.value; render(); };
     const nt = document.getElementById('nt'), nb = document.getElementById('nb');
     if (nt) { const up = () => { V.edit = Object.assign(V.edit || { id: null, tone: 'info', active: true }, { title: nt.value, body: nb.value }); document.getElementById('pvT').textContent = nt.value || 'Title'; document.getElementById('pvB').textContent = nb.value || 'Your message'; }; nt.oninput = up; nb.oninput = up; }
+  }
+  const SLIPS = {};
+  async function loadSlip(box) {
+    const path = box.dataset.slip;
+    const put = u => { box.innerHTML = /\.pdf$/i.test(path) ? `<a class="btn" href="${u}" target="_blank" rel="noopener">Open PDF slip</a>` : `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Transfer slip"></a>`; };
+    if (SLIPS[path] && SLIPS[path].t > Date.now()) return put(SLIPS[path].u);
+    try {
+      const r = await fetch(SBU + '/storage/v1/object/sign/slips/' + path, { method: 'POST', headers: { apikey: SBK, Authorization: 'Bearer ' + (S && S.access), 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600 }) });
+      const d = await r.json(); if (!r.ok || !d.signedURL) throw new Error(d && d.message || 'Could not open the slip');
+      const u = SBU + '/storage/v1' + d.signedURL; SLIPS[path] = { u, t: Date.now() + 50 * 6e4 }; put(u);
+    } catch (e) { box.innerHTML = `<span style="color:var(--mut);font-size:13px">${E(e.message)}</span>`; }
   }
   async function refresh() {
     if (!D) $app.innerHTML = `<div class="login"><div style="width:260px"><div class="skel" style="width:60%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:80%"></div></div></div>`;

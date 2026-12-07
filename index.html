@@ -15018,6 +15018,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (/invalid login/i.test(m)) return 'Wrong email or password.';
     if (/not confirmed/i.test(m)) return '__UNCONF__';
     if (/already (been )?registered/i.test(m)) return 'This email already has an account. Sign in instead.';
+    if (/database error saving new user|EMAIL_TAKEN/i.test(m)) return 'This email is already registered (Gmail addresses with dots or + count as the same email). Sign in instead.';
     if (/expired|invalid/i.test(m) && /otp|token|code/i.test(m)) return 'That code is wrong or expired. Tap Send a new code.';
     if (/hook|could not send|error sending/i.test(m)) return 'The code email could not be sent just now. Please try again.';
     if (/for security purposes|rate limit|too many/i.test(m)) return 'Please wait a minute, then try again.';
@@ -16824,7 +16825,12 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   const KEY = 'imv-sub:' + (me.uid || me.id);
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
   const write = s => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ checked: Date.now() }, s))); } catch (e) { } };
-  const okNow = s => !!s && (s.owner || (s.active && s.paid_until && new Date(s.paid_until).getTime() > Date.now()));
+  const fut = d => !!d && new Date(d).getTime() > Date.now();
+  const isPaid = s => !!s && (s.owner || ((s.paid || s.status === 'active') && fut(s.paid_until)));
+  const isTrial = s => !!s && !isPaid(s) && s.status !== 'blocked' && fut(s.trial_until);
+  const okNow = s => isPaid(s) || isTrial(s);
+  const tm = d => { try { return new Date(d).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  window.IMV_PAID = () => isPaid(read());
   const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const first = String(me.name || '').trim().split(/\s+/)[0];
   const ST = { view: 'checking', s: read(), err: '', busy: false };
@@ -16838,8 +16844,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     try {
       const s = await rpc('imv_sub_me');
       ST.s = s; write(s); ST.err = '';
-      if (okNow(s)) { unlock(); annCheck(); return; }
-      ST.view = s.status === 'blocked' ? 'blocked' : (s.paid_until ? 'ended' : 'pending');
+      if (okNow(s) && ST.view !== 'pay') { unlock(); annCheck(); try { render(); } catch (x) { } return; }
+      if (ST.view === 'pay') { show(); return; }
+      ST.view = s.status === 'blocked' ? 'blocked' : (s.paid_until ? 'ended' : s.trial_until ? 'trialEnd' : 'pending');
     } catch (e) {
       const m = String(e && e.message || e);
       ST.view = /signin|sign in again|JWT|401/i.test(m) ? 'signin' : 'offline';
@@ -16851,14 +16858,16 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   function card() {
     const s = ST.s || {};
     const bank = String(s.bank || '').trim();
-    const sent = s.pay_note ? `<div class="sg-ok">✓ We got your payment note <b>${E(s.pay_note)}</b>${s.pay_at ? ' on ' + fmt(s.pay_at) : ''}. The IncluMV owner will turn on your plan soon. Tap <b>Check again</b> after that.</div>` : '';
+    const sent = s.pay_note ? `<div class="sg-ok">✓ We got your ${s.slip ? 'transfer slip' : 'payment note'}${s.pay_note && s.pay_note !== 'Transfer slip' ? ` <b>${E(s.pay_note)}</b>` : ''}${s.pay_at ? ' on ' + fmt(s.pay_at) : ''}. The IncluMV owner will check it and turn on your plan. Tap <b>Check again</b> after that.</div>` : '';
     return `<div class="sg-plan"><div><b>Monthly plan</b><span>Full IncluMV for one month</span></div><em>${E(s.price || '')}</em></div>
       <div class="sg-box"><div class="sg-cap">1 · Pay by bank transfer</div>
         ${bank ? `<pre class="sg-bank">${E(bank)}</pre><button class="sg-mini" data-sg="copy">Copy bank details</button>` : '<p class="sg-muted">The owner will share the bank details with you.</p>'}
       </div>
-      <div class="sg-box"><div class="sg-cap">2 · Tell us you paid</div>
-        <label class="sg-f">Transfer reference or note<input id="sgNote" maxlength="300" placeholder="e.g. BML ref 1234 · Aishath, Grade 3" value=""></label>
-        <button class="sg-btn" data-sg="paid">I have paid</button>
+      <div class="sg-box"><div class="sg-cap">2 · Upload your transfer slip</div>
+        <label class="sg-slip" for="sgSlip"><input id="sgSlip" type="file" accept="image/*,application/pdf" hidden><span id="sgSlipT">📎 Choose a photo or screenshot of the slip</span></label>
+        <label class="sg-f">Reference (optional)<input id="sgNote" maxlength="300" placeholder="e.g. BML ref 1234" value=""></label>
+        <button class="sg-btn" data-sg="paid">Send to IncluMV</button>
+        <p class="sg-muted" style="margin-top:10px;font-size:12.5px">After the owner checks your slip, your plan turns on. Worksheets and assessments open with a paid plan.</p>
       </div>${sent}`;
   }
   function html() {
@@ -16869,11 +16878,13 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     else if (v === 'signin') { h1 = 'Please sign in again'; p = 'Your sign-in has ended. Sign out, then sign in with your email and password.'; }
     else if (v === 'blocked') { h1 = 'Your account is paused'; p = 'Please contact the IncluMV owner.'; }
     else if (v === 'ended') { h1 = 'Your plan has ended'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Your monthly plan ended on <b>${fmt(s.paid_until)}</b>. Pay for the next month to keep using IncluMV. Your records are safe.`; body = card(); }
-    else { h1 = 'Waiting for approval'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Your account is ready. To start using IncluMV, pay for the monthly plan. The owner then turns it on.`; body = card(); }
+    else if (v === 'trialEnd') { h1 = 'Your free day has ended'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Thank you for trying IncluMV. To keep using it, pay for the monthly plan and upload the transfer slip. Your records are safe.`; body = card(); }
+    else if (v === 'pay') { h1 = 'Unlock worksheets & assessments'; p = 'These are for subscribed teachers. Pay for the monthly plan and upload the transfer slip. The owner checks it and turns on your plan.'; body = card(); }
+    else { h1 = 'Waiting for approval'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Your account is ready. To start using IncluMV, pay for the monthly plan and upload the transfer slip. The owner then turns it on.`; body = card(); }
     return `<div class="sg-wrap"><div class="sg-mark">${typeof logoSVG === 'function' ? logoSVG(40, false, 'sg') : ''}<div><b>IncluMV</b><span>${E(me.email || '')}</span></div></div>
       <h1>${h1}</h1><p class="sg-sub">${p}</p>${ST.msg ? `<div class="sg-msg">${E(ST.msg)}</div>` : ''}${body}
       ${v === 'checking' ? '' : `<button class="sg-btn sg-g" data-sg="check">${ST.busy ? 'Checking…' : 'Check again'}</button>`}
-      <button class="sg-link" data-sg="out">Sign out</button></div>`;
+      ${v === 'pay' ? '<button class="sg-link" data-sg="close" style="color:#334155">Not now</button>' : '<button class="sg-link" data-sg="out">Sign out</button>'}</div>`;
   }
   function show() {
     let el = document.getElementById('imvLock');
@@ -16882,9 +16893,11 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
       el.addEventListener('click', onClick);
       document.documentElement.classList.add('sg-locked');
     }
-    const keep = (document.getElementById('sgNote') || {}).value;
+    const keep = (document.getElementById('sgNote') || {}).value, f = ST.file;
     el.innerHTML = html();
     if (keep) { const n = document.getElementById('sgNote'); if (n) n.value = keep; }
+    const fi = document.getElementById('sgSlip'); if (fi) fi.onchange = () => { ST.file = fi.files[0] || null; const t = document.getElementById('sgSlipT'); if (t) t.textContent = ST.file ? '✓ ' + ST.file.name : '📎 Choose a photo or screenshot of the slip'; };
+    if (f) { const t = document.getElementById('sgSlipT'); if (t) t.textContent = '✓ ' + f.name; }
   }
   function unlock() {
     const el = document.getElementById('imvLock'); if (el) el.remove();
@@ -16894,16 +16907,62 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     const b = e.target.closest('[data-sg]'); if (!b) return;
     const a = b.dataset.sg; ST.msg = '';
     if (a === 'out') { try { localStorage.removeItem(KEY); } catch (x) { } return IHS.signOut(); }
+    if (a === 'close') { ST.file = null; unlock(); return; }
     if (a === 'check') { ST.busy = true; show(); await check(); ST.busy = false; if (document.getElementById('imvLock')) { if (!okNow(ST.s) && ST.view !== 'offline') ST.msg = 'Not turned on yet. Please check again later.'; show(); } return; }
     if (a === 'copy') { const t = (ST.s && ST.s.bank) || ''; try { await navigator.clipboard.writeText(t); ST.msg = 'Bank details copied.'; } catch (x) { ST.msg = 'Could not copy. Press and hold the details to copy.'; } return show(); }
     if (a === 'paid') {
       const n = (document.getElementById('sgNote') || {}).value || '';
-      if (!n.trim()) { ST.msg = 'Type the transfer reference first.'; return show(); }
-      b.disabled = true; b.textContent = 'Sending…';
-      try { const s = await rpc('imv_sub_request', { note: n.trim() }); ST.s = s; write(s); ST.msg = 'Thank you. The owner will turn on your plan soon.'; if (okNow(s)) return unlock(); }
+      if (!ST.file && !n.trim()) { ST.msg = 'Choose the transfer slip photo first.'; return show(); }
+      b.disabled = true; b.textContent = ST.file ? 'Uploading slip…' : 'Sending…';
+      try {
+        let slip = null;
+        if (ST.file) slip = await uploadSlip(ST.file);
+        const s = await rpc('imv_sub_request', { note: n.trim(), slip }); ST.s = s; write(s); ST.file = null;
+        ST.msg = 'Thank you. The owner will check your slip and turn on your plan.';
+        if (ST.view !== 'pay' && okNow(s)) return unlock();
+      }
       catch (x) { ST.msg = /offline|fetch|reach|internet/i.test(String(x.message)) ? 'No internet. Connect and try again.' : String(x.message || x); }
       return show();
     }
+  }
+
+
+  /* transfer slip: shrink photos, then upload to the private "slips" folder */
+  const SB_URL = 'https://owplipiwewflxcocrcyu.supabase.co', SB_KEY = 'sb_publishable_qrO-n4qtezxZ2aDY6SpJnQ_YQudW2tu';
+  function shrink(file) {
+    return new Promise(res => {
+      if (!/^image\//.test(file.type) || /heic/i.test(file.type)) return res(file);
+      const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => res(b || file), 'image/jpeg', .82); }; im.onerror = () => res(file); im.src = r.result; }; r.onerror = () => res(file); r.readAsDataURL(file);
+    });
+  }
+  async function uploadSlip(file) {
+    if (file.size > 12e6) throw new Error('That file is too big. Use a photo or screenshot.');
+    await rpc('imv_sub_me');                 /* makes sure the sign-in is fresh */
+    const uid = (IMVC.C && IMVC.C.uid) || me.uid, blob = await shrink(file);
+    const ext = blob.type === 'application/pdf' ? 'pdf' : blob.type === 'image/png' ? 'png' : blob.type === 'image/heic' ? 'heic' : 'jpg';
+    const path = uid + '/' + Date.now() + '.' + ext;
+    let r; try { r = await fetch(SB_URL + '/storage/v1/object/slips/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + IMVC.C.access, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' }, body: blob }); }
+    catch (e) { throw new Error('No internet. Connect and try again.'); }
+    if (!r.ok) { const d = await r.json().catch(() => null); throw new Error('Could not upload the slip' + (d && d.message ? ': ' + d.message : '.')); }
+    return path;
+  }
+
+  /* worksheets and assessments: only with a paid plan (not on the free day) */
+  const PAIDONLY = c => c === 'hxWs' || c.startsWith('wsOne:') || c === 'assess' || c.startsWith('asm:') || c === 'asm';
+  if (typeof routeMain === 'function') {
+    const base = routeMain;
+    routeMain = function () {
+      const c = (typeof cur === 'function' && cur()) || '';
+      if (PAIDONLY(c) && !isPaid(read())) {
+        const s = read() || {}, tr = isTrial(s);
+        return `<div class="sg-pl"><div class="sg-pl-i">🔒</div><h2>${c === 'hxWs' || c.startsWith('wsOne') ? 'Worksheets' : 'Assessments'} need a subscription</h2>
+          <p>${tr ? `You are on your free day (ends ${E(tm(s.trial_until))}). ` : ''}Worksheets and assessments open when the IncluMV owner approves your monthly plan.</p>
+          ${s.pay_note ? '<div class="sg-pl-ok">✓ Your slip was sent. Waiting for the owner to approve it.</div>' : ''}
+          <button class="sg-pl-b" data-sg-open="1">${s.pay_note ? 'Check or send again' : 'Subscribe · upload slip'}</button></div>`;
+      }
+      return base.apply(this, arguments);
+    };
+    document.addEventListener('click', e => { if (e.target.closest('[data-sg-open]')) { ST.view = 'pay'; ST.msg = ''; show(); check().then(() => { if (isPaid(ST.s)) { unlock(); try { render(); } catch (x) { } } else { ST.view = 'pay'; show(); } }); } });
   }
 
   /* notices from the owner: a small card above the bottom bar */
@@ -16939,16 +16998,16 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   #imvLock .sg-mark{display:flex;align-items:center;gap:10px}#imvLock .sg-mark b{display:block;font-size:17px}#imvLock .sg-mark span{display:block;font-size:12.5px;color:#64748B}
   #imvLock h1{font-size:27px;letter-spacing:-.6px;line-height:1.15;margin:26px 0 8px}
   #imvLock .sg-sub{color:#475569;font-size:14.5px;line-height:1.55;margin:0 0 18px}
-  #imvLock .sg-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#2D5B75,#123249);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+  #imvLock .sg-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#2B4FB8,#0F1E4F);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
   #imvLock .sg-plan b{display:block;font-size:16px}#imvLock .sg-plan span{display:block;font-size:12.5px;color:#BFD3E0;margin-top:2px}#imvLock .sg-plan em{font-style:normal;font-weight:800;font-size:16px;white-space:nowrap}
   #imvLock .sg-box{background:rgba(255,255,255,.85);border:1px solid #E2E8F0;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-  #imvLock .sg-cap{font-size:12px;font-weight:700;color:#2D5B75;letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
+  #imvLock .sg-cap{font-size:12px;font-weight:700;color:#1E3A8A;letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
   #imvLock .sg-bank{white-space:pre-wrap;font:600 15px/1.5 ui-monospace,Menlo,monospace;background:#F1F5F9;border-radius:10px;padding:11px 12px;margin:0 0 10px;user-select:all;-webkit-user-select:all}
   #imvLock .sg-muted{color:#64748B;font-size:14px;margin:0}
   #imvLock .sg-f{display:block;font-size:13px;font-weight:600;color:#334155}
   #imvLock .sg-f input{display:block;width:100%;box-sizing:border-box;margin:7px 0 12px;height:48px;border:1px solid #CBD5E1;border-radius:10px;padding:0 13px;font:inherit;font-size:16px;background:#fff;color:#0F172A}
-  #imvLock .sg-btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:#123249!important;color:#fff!important;backdrop-filter:none!important;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
-  #imvLock .sg-btn.sg-g{background:#fff!important;color:#123249!important;border:1.5px solid #123249;margin-top:6px}
+  #imvLock .sg-btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:#1E3A8A!important;color:#fff!important;backdrop-filter:none!important;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  #imvLock .sg-btn.sg-g{background:#fff!important;color:#1E3A8A!important;border:1.5px solid #1E3A8A;margin-top:6px}
   #imvLock .sg-mini{border:1px solid #CBD5E1;background:#fff!important;border-radius:9px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:600;color:#123249}
   #imvLock .sg-link{display:block;margin:16px auto 0;background:none!important;border:0;color:#B91C1C;font:inherit;font-size:14.5px;font-weight:600}
   #imvLock .sg-ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-bottom:12px}
@@ -16958,6 +17017,13 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   #imvAnn .an-t{flex:1;min-width:0}#imvAnn b{display:block;font-size:15px}#imvAnn span{display:block;font-size:13.5px;color:#475569;margin-top:3px;white-space:pre-wrap;max-height:120px;overflow:auto}
   #imvAnn button{border:0;background:#F1F5F9!important;color:#334155!important;width:30px;height:30px;border-radius:10px;font-size:20px;line-height:1;flex:none;cursor:pointer}
   @keyframes anIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  #imvLock .sg-slip{display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed #CBD5E1;border-radius:14px;background:#F8FAFC;color:#334155;font-weight:600;font-size:14.5px;padding:12px;text-align:center;margin-bottom:12px;cursor:pointer}
+  .sg-pl{margin:24px 4px;background:#fff;border:1px solid #E6EAF2;border-radius:24px;padding:28px 22px;text-align:center}
+  .sg-pl-i{width:64px;height:64px;border-radius:20px;background:#E9EEFB;display:grid;place-items:center;font-size:30px;margin:0 auto 14px}
+  .sg-pl h2{margin:0 0 8px;font-size:21px;color:#0F172A}.sg-pl p{margin:0 0 16px;color:#64748B;font-size:14.5px;line-height:1.5}
+  .sg-pl-ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:14px}
+  .sg-pl-b{border:0;background:#1E3A8A!important;color:#fff!important;font-weight:700;font-size:15.5px;border-radius:14px;height:50px;padding:0 22px;width:100%;cursor:pointer}
+  html.hx-dark .sg-pl{background:#121B2E;border-color:#1F2A40}html.hx-dark .sg-pl h2{color:#F1F5F9}
   .sg-own{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-decoration:none;color:#fff;background:linear-gradient(135deg,#2D5B75,#123249);border-radius:16px;padding:14px 16px;margin:0 0 14px}
   .sg-own b{font-size:15.5px;flex:1 0 70%}.sg-own span{order:3;flex:1 0 100%;font-size:12.5px;color:#BFD3E0}.sg-own i{font-style:normal;font-size:22px;line-height:1}`;
 
