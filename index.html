@@ -12937,7 +12937,7 @@ boot();
     ['coastal', 'Coastal Midnight', '#2D5B75', '#E07A5F'], ['ember', 'Warm Ember', '#5C352C', '#E9B48A'], ['rouge', 'Deep Rouge', '#640000', '#B67E7D'], ['midnight', 'Midnight navy', '#1C2C6E', '#F26B5B'], ['deep', 'Deep green teal', '#0A5E55', '#F26B5B'], ['teal', 'Lagoon teal', '#0E7C86', '#F26B5B'], ['ocean', 'Ocean blue', '#1D5FBF', '#F5A524'], ['navy', 'Navy', '#1E3A8A', '#22B5DC'],
     ['purple', 'Purple', '#6D3FC0', '#F2668B'], ['green', 'Island green', '#2F855A', '#F2A33A'], ['rose', 'Rose', '#C0396B', '#2BA6A0'], ['slate', 'Charcoal', '#334155', '#F26B5B']];
   const FEAT = [['coastal', 'Coastal Midnight', ['#447794', '#2D5B75', '#123249', '#061222']], ['ember', 'Warm Ember', ['#E9B48A', '#956959', '#5C352C', '#2A1713']], ['rouge', 'Deep Rouge', ['#B67E7D', '#640000', '#420001', '#040B15']]];
-  const ui = () => { DB.ui = DB.ui || { mode: 'light', pal: 'coastal' }; if (!DB.ui.cm4) { DB.ui.pal = 'coastal'; DB.ui.lt2 = 1; DB.ui.nv3 = 1; DB.ui.cm4 = 1; } return DB.ui; };
+  const ui = () => { DB.ui = DB.ui || { mode: 'light', pal: 'navy' }; if (!DB.ui.cm4) { DB.ui.pal = 'coastal'; DB.ui.lt2 = 1; DB.ui.nv3 = 1; DB.ui.cm4 = 1; } if (!DB.ui.nv5) { DB.ui.pal = 'navy'; DB.ui.nv5 = 1; } return DB.ui; };
   const toRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; };
   const rgb = (h, s, l) => { h = (((h % 360) + 360) % 360) / 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l)); if (!s) { const v = Math.round(l * 255); return [v, v, v]; } const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const f = t => { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255)); };
@@ -16737,83 +16737,65 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     '.h3-card', '.dp-card', '.dp-note', '.pl-card', '.mt-card', '.at-card', '.icp-pick', '.ttd-sum', '.ttd-day', '.ttd-free', '.ic-adm', '.empty', '.rbx-tile',
     '.pw-big', '.sp-p', '.ny-warn', '.pr-q', '.p3-sc', '.hx-mode', '.sp-card', '.hm-card', '.bd-card', '.rb-list', '.ic-t', '.ic-p', '.ic-sum', '.ic-st', '.li', '.as-row', '.rd-r', '.dp-r', '.bd-en'];
   const SEG = ['.seg', '.mt-seg', '.sg-seg', '.sg-tab', '.as-seg', '.ch-seg', '.hx-seg', '.ws-tab', '.sg-stats'];
-  const SOFT = ['.chip:not(.on):not(.active):not(.sel):not(.cur)', '.hx-chip:not(.on):not(.active):not(.sel)', '.hx-btn.g', '.btn.ghost', '.gt-pdf', '.sg-btn:not(.on)', '.pn-chip:not(.on)', '.hx-sel'];
+  const SOFT = ['.chip:not(.on):not(.active):not(.sel):not(.cur)', '.hx-chip:not(.on):not(.active):not(.sel)', '.hx-btn.g', '.btn.ghost', '.gt-pdf', '.sg-btn:not(.on):not(.p)', '.pn-chip:not(.on)', '.hx-sel'];
   const not = ':not(.pp-host *)';
   const IS = a => ':is(' + a.join(',') + ')';
   const sel = a => `html ${IS(a)}${not}`;
   const dsel = a => `html.hx-dark ${IS(a)}${not}`;
 
   const css = `
-/* glass · background that the glass shows through */
-html{background:#EEF2F6}
-html.hx-dark{background:#0A141C}
+/* clean · plain soft background (glassBg kept as the marker the installer checks for) */
+html{background:#EEF1F6}
+html.hx-dark{background:#0B1220}
 html>body:not(#glass-x):not(.locked){background:transparent!important;background-color:transparent!important}
-#glassBg{position:fixed;inset:-12vmax;z-index:-1;pointer-events:none;
-  background:
-   radial-gradient(42vmax 34vmax at 6% 4%, color-mix(in srgb, var(--lg1,#447794) 55%, transparent) 0%, transparent 70%),
-   radial-gradient(40vmax 32vmax at 96% 18%, color-mix(in srgb, var(--accent,#E07A5F) 38%, transparent) 0%, transparent 70%),
-   radial-gradient(46vmax 36vmax at 70% 96%, color-mix(in srgb, var(--lg1,#447794) 40%, transparent) 0%, transparent 72%),
-   radial-gradient(36vmax 30vmax at 4% 78%, color-mix(in srgb, var(--lg2,#123249) 22%, transparent) 0%, transparent 70%),
-   linear-gradient(180deg,#F3F6FA 0%,#EAF0F5 100%);
-  transform:translateZ(0)}
-html.hx-dark #glassBg{background:
-   radial-gradient(42vmax 34vmax at 6% 4%, color-mix(in srgb, var(--lg1,#447794) 40%, transparent) 0%, transparent 70%),
-   radial-gradient(40vmax 32vmax at 96% 22%, color-mix(in srgb, var(--accent,#E07A5F) 18%, transparent) 0%, transparent 70%),
-   radial-gradient(46vmax 36vmax at 70% 96%, color-mix(in srgb, var(--lg1,#447794) 26%, transparent) 0%, transparent 72%),
-   linear-gradient(180deg,#0B1620 0%,#071017 100%)}
+#glassBg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#EEF1F6}
+html.hx-dark #glassBg{background:#0B1220}
 
-/* glass · cards */
+/* clean · solid white cards, thin border, soft shadow */
 ${sel(CARD)}{
-  background:rgba(255,255,255,.5)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
-  border:1px solid rgba(255,255,255,.72)!important;
-  box-shadow:0 10px 30px -12px rgba(16,42,67,.22),0 1px 2px rgba(16,42,67,.06),inset 0 1px 0 rgba(255,255,255,.85)!important}
-${dsel(CARD)}{
-  background:rgba(22,36,50,.52)!important;
-  border:1px solid rgba(255,255,255,.09)!important;
-  box-shadow:0 12px 34px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)!important}
-/* cards inside cards stay light, without a second blur */
-html ${IS(CARD)} ${IS(CARD)}${not}{
-  -webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.55)!important;box-shadow:none!important}
-html.hx-dark ${IS(CARD)} ${IS(CARD)}${not}{background:rgba(255,255,255,.04)!important}
+  background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border:1px solid #E6EAF2!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.04)!important}
+${dsel(CARD)}{background:#121B2E!important;border:1px solid #1F2A40!important;box-shadow:none!important}
+html ${IS(CARD)} ${IS(CARD)}${not}{background:#F7F9FC!important;border-color:#EEF1F6!important;box-shadow:none!important}
+html.hx-dark ${IS(CARD)} ${IS(CARD)}${not}{background:rgba(255,255,255,.03)!important;border-color:rgba(255,255,255,.06)!important}
 
-/* glass · segmented controls and soft buttons */
-${sel(SEG)}{background:rgba(255,255,255,.42)!important;border:1px solid rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-${dsel(SEG)}{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.08)!important}
-${sel(SOFT)}{background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.75)!important}
-${dsel(SOFT)}{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important}
+/* clean · segmented controls and soft buttons */
+${sel(SEG)}{background:#EEF2F8!important;border:1px solid #E6EAF2!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+${dsel(SEG)}{background:#0F1729!important;border-color:#1F2A40!important}
+${sel(SOFT)}{background:#F1F4FA!important;border-color:#E6EAF2!important}
+${dsel(SOFT)}{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.08)!important}
 
-/* glass · form fields: a little more solid so typing stays easy to read */
-html #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html #main select,html #main textarea{background:rgba(255,255,255,.78)!important;border-color:rgba(148,163,184,.35)!important}
-html.hx-dark #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.hx-dark #main select,html.hx-dark #main textarea{background:rgba(8,16,24,.55)!important;border-color:rgba(255,255,255,.12)!important}
+/* clean · form fields */
+html #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html #main select,html #main textarea{background:#fff!important;border-color:#DDE3EE!important}
+html.hx-dark #main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.hx-dark #main select,html.hx-dark #main textarea{background:#0F1729!important;border-color:#24304A!important}
 
-/* glass · top bar, bottom menu, sheets, toast */
-html #top{background:rgba(243,246,250,.55)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;border-bottom:1px solid rgba(255,255,255,.6)}
-html.hx-dark #top{background:rgba(10,20,28,.55)!important;border-bottom-color:rgba(255,255,255,.06)}
-html #nav{background:rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important;border-top:1px solid rgba(255,255,255,.75)!important;box-shadow:0 -10px 30px -18px rgba(16,42,67,.35)!important}
-html.hx-dark #nav{background:rgba(12,22,31,.62)!important;border-top-color:rgba(255,255,255,.07)!important}
-html .so-sh{background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
-html.hx-dark .so-sh{background:rgba(16,28,40,.82)!important;color:#E2E8F0}
+/* clean · top bar and bottom menu */
+html #top{background:rgba(238,241,246,.86)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;border-bottom:0!important}
+html.hx-dark #top{background:rgba(11,18,32,.86)!important}
+html #nav{background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:0!important;border-radius:28px 28px 0 0!important;box-shadow:0 -8px 28px rgba(15,23,42,.07)!important}
+html.hx-dark #nav{background:#121B2E!important;box-shadow:0 -8px 28px rgba(0,0,0,.4)!important}
+html #nav button{position:relative}
+html #nav button.on{color:var(--lg1,#1E3A8A)!important;font-weight:700}
+html #nav button.on:after{content:'';position:absolute;left:50%;bottom:-2px;width:30px;height:4px;margin-left:-15px;border-radius:3px;background:var(--lg1,#1E3A8A)}
+html #nav button.on svg{stroke-width:2.4}
+html .so-sh{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.hx-dark .so-sh{background:#121B2E!important;color:#E2E8F0}
 html.hx-dark .so-sh h3{color:#F1F5F9}html.hx-dark .so-sh p{color:#94A3B8}html.hx-dark .so-no{background:rgba(255,255,255,.08);color:#E2E8F0}
-.toast{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 
-/* glass · sign-in screen */
-#ihsAuth{background:
-   radial-gradient(60vmax 40vmax at 0% 0%, color-mix(in srgb, var(--lg1,#447794) 45%, transparent) 0%, transparent 70%),
-   radial-gradient(50vmax 36vmax at 100% 30%, color-mix(in srgb, var(--accent,#E07A5F) 28%, transparent) 0%, transparent 70%),
-   radial-gradient(60vmax 40vmax at 60% 100%, color-mix(in srgb, var(--lg1,#447794) 30%, transparent) 0%, transparent 72%),
-   linear-gradient(180deg,#F3F6FA 0%,#EAF0F5 100%)!important}
-#ihsAuth .au-box{background:rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 10px 30px -12px rgba(16,42,67,.2)!important}
-#ihsAuth .au-tabs{background:rgba(255,255,255,.45)!important;border:1px solid rgba(255,255,255,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* clean · sign-in screen */
+#ihsAuth{background:#EEF1F6!important}
+#ihsAuth .au-box{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #E6EAF2!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important}
+#ihsAuth .au-tabs{background:#E8ECF4!important;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* smooth: gentle press feedback, no blur on very long lists */
-html ${IS(CARD)}{transition:transform .18s ease,box-shadow .18s ease}
+/* press feedback */
+html ${IS(CARD)}{transition:transform .15s ease}
 html [data-a].card:active,html [data-a].hx-t:active,html [data-a].sg-card:active,html .li[data-a]:active{transform:scale(.985)}
 @media (prefers-reduced-motion:reduce){html *{transition:none!important}}
 
-/* when the phone asks for less see-through, or the browser has no blur: use solid cards */
-@media (prefers-reduced-transparency:reduce){${sel(CARD)},html #nav,html #top{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}${dsel(CARD)},html.hx-dark #nav,html.hx-dark #top{background:#132230!important}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${sel(CARD)}{background:rgba(255,255,255,.9)!important}${dsel(CARD)}{background:rgba(22,36,50,.92)!important}}
+/* no zoom: no double-tap zoom, and iPhone does not zoom into text boxes */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 
 /* PDFs stay plain white */
 .pp-host,.pp-host *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -16987,5 +16969,10 @@ html [data-a].card:active,html [data-a].hx-t:active,html [data-a].sg-card:active
 })();
 </script>
 
+<script>
+/* no pinch zoom on iPhone/iPad */
+(function () { ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false }); })();
+</script>
 </body>
 </html>
