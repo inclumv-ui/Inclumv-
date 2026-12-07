@@ -15026,7 +15026,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (/error sending|smtp|email/i.test(m) && /send/i.test(m)) return 'The email could not be sent. Check the email settings in Supabase.';
     return m;
   }
-  const REAL_URL = 'https://inclumv.vercel.app';
+  const REAL_URL = 'https://inclumv.inclumv.workers.dev';
   const HOSTS = /^(inclumv\.vercel\.app|inclumv(-[a-z0-9-]+)?\.vercel\.app|inclumv\.edumaldives\.online|inclumv\.inclumv\.workers\.dev|localhost|127\.0\.0\.1)$/;
   const inPreview = () => !HOSTS.test(location.hostname) && location.protocol !== 'file:';
   async function ap(path, body, method, tok) {
@@ -15068,7 +15068,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     const step = reg ? 1 : AU.v === 'otp' ? 2 : 0;
     const head = `<div class="au-head"><div class="au-mark">${typeof logoSVG === 'function' ? logoSVG(42, false, 'au') : ''}<div><b>IncluMV</b><span class="au-dv au-tag">Inclusive Maldives</span></div></div>${step ? `<span class="au-step">Step ${step} of 2</span>` : ''}</div>
       ${step ? `<div class="au-prog"><i class="on"></i><i class="${step === 2 ? 'on' : ''}"></i></div>` : ''}`;
-    const err = (AU.err === '__PREVIEW__' ? `<div class="au-err">This preview cannot sign in or register. Open the IncluMV app here: <a href="${REAL_URL}" target="_blank" rel="noopener" style="color:inherit;font-weight:800">inclumv.vercel.app</a></div>` : AU.err ? `<div class="au-err">${E(AU.err)}</div>` : '') + (AU.info ? `<div class="au-info">${E(AU.info)}</div>` : '');
+    const err = (AU.err === '__PREVIEW__' ? `<div class="au-err">This preview cannot sign in or register. Open the IncluMV app here: <a href="${REAL_URL}" target="_blank" rel="noopener" style="color:inherit;font-weight:800">inclumv.inclumv.workers.dev</a></div>` : AU.err ? `<div class="au-err">${E(AU.err)}</div>` : '') + (AU.info ? `<div class="au-info">${E(AU.info)}</div>` : '');
     let body = '';
     if (AU.v === 'pick' && list.length) {
       body = `<h1>Welcome back</h1><p class="au-sub">Choose your account. Each teacher sees only their own students and records.</p>
@@ -15123,7 +15123,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       ${err}<button class="au-btn" data-au="reg">Continue</button>
 `;
     }
-    const pv = inPreview() ? `<div class="au-info" style="margin-bottom:12px">You are in a preview. To register or sign in, open <a href="${REAL_URL}" target="_blank" rel="noopener" style="color:inherit;font-weight:800">inclumv.vercel.app</a></div>` : '';
+    const pv = inPreview() ? `<div class="au-info" style="margin-bottom:12px">You are in a preview. To register or sign in, open <a href="${REAL_URL}" target="_blank" rel="noopener" style="color:inherit;font-weight:800">inclumv.inclumv.workers.dev</a></div>` : '';
     return `<div class="au-wrap">${head}${pv}${body}</div>`;
   }
   function auShow() {
