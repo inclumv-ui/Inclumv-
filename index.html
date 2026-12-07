@@ -17215,6 +17215,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     return d;
   }
 
+  window.IMVFORMS = { prefill, F };
   /* ---------- printable A4 pages, same layout as the school forms ---------- */
   const FCSS = `.fp{width:794px;height:1123px;box-sizing:border-box;position:relative;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;padding:58px 70px 70px;overflow:hidden}
 .fp .band{position:absolute;left:0;right:0;top:0;height:22px;padding:4px 14px;font-size:10px;font-weight:700;color:#1F2A44}
@@ -17315,7 +17316,8 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
         ${tile('A', '📝', 'Form A · Anecdotal record', F.A.sub, 'data-a="stack" data-v="fmL:A"')}
         ${tile('B', '👁️', 'Form B · Student observation', F.B.sub, 'data-a="stack" data-v="fmL:B"')}
         ${tile('', '📋', 'Form D · ICP', 'Individualized Curriculum Plan in the school format.', 'data-a="stack" data-v="hxIcp"')}
-        ${tile('E', '🔁', 'Form E · Profile for transition', F.E.sub, 'data-a="stack" data-v="fmL:E"')}</div>
+        ${tile('E', '🔁', 'Form E · Profile for transition', F.E.sub, 'data-a="stack" data-v="fmL:E"')}
+        ${tile('', '🧭', 'Referral', 'Refer a student, link Forms A and B, review and agree support.', 'data-a="stack" data-v="rfs"')}</div>
       ${recent.length ? `<div class="fm-sh">Recent</div><div class="fm-card">${recent.map(r => `<button class="fm-r" data-a="stack" data-v="fmE:${r.id}"><span class="fm-b" style="background:${F[r.form].band}">${r.form}</span><span class="fm-x"><b>${E(r.data.name || 'No student')}</b><small>${F[r.form].title} · ${new Date(r.updated || r.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span><span class="fm-c">›</span></button>`).join('')}</div>` : ''}`;
   }
   function vList(k) {
@@ -17474,6 +17476,323 @@ html.hx-dark .fm-t,html.hx-dark .fm-card{background:#121B2E;border-color:#1F2A40
 .imv-help-i{width:24px;height:24px;border-radius:50%;background:#1877F2;display:grid;place-items:center;flex:none}.imv-help-i svg{width:15px;height:15px}
 html.hx-dark .imv-ct{background:#121B2E;border-color:#1F2A40}html.hx-dark .imv-ct-h{color:#F1F5F9}`;
   try { render(); } catch (e) { }
+})();
+</script>
+<script>
+/* ==================== IncluMV referral system: refer → observe (Form A, B) → team review → decision → support plan with adaptations ==================== */
+(function () {
+  if (typeof routeMain !== 'function' || typeof ACT !== 'object') return;
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const NL = s => E(s).replace(/\n/g, '<br/>');
+  const refs = () => (DB.referrals = DB.referrals || []);
+  const rec = id => refs().find(r => r.id === id);
+  const stu = id => (DB.students || []).find(s => s.id === id);
+  const clsN = c => { try { return (typeof clsName === 'function' && clsName(c)) || ''; } catch (e) { return ''; } };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const dmy = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ''); };
+  const me = () => { try { return DB.teachers.find(x => x.id === DB.me) || {}; } catch (e) { return {}; } };
+  const curv = () => (typeof cur === 'function' && cur()) || '';
+
+  /* ---------- areas of concern, from the Inclusive Education Policy of Maldives ---------- */
+  const GROUPS = [
+    { k: 'als', t: 'Needs additional learning support', items: [['ld', 'Learning disability'], ['ldf', 'Learning difficulties'], ['adhd', 'ADHD'], ['beh', 'Behaviour difficulties'], ['gt', 'Gifted and talented']] },
+    { k: 'sn', t: 'Special educational needs', items: [['phys', 'Physical impairment'], ['hear', 'Hearing impairment'], ['vis', 'Visual impairment'], ['asd', 'Autism (ASD) / communication'], ['intel', 'Intellectual impairment']] },
+    { k: 'sc', t: 'Special circumstances', items: [['dis', 'Natural disaster'], ['fam', 'Family problems'], ['acc', 'Accident'], ['med', 'Medical condition'], ['bul', 'Bullying'], ['abu', 'Abuse'], ['cri', 'Exposed to crime']] }
+  ];
+  const CAT = {}; GROUPS.forEach(g => g.items.forEach(([k, t]) => CAT[k] = t));
+  const SEV = ['Mild', 'Moderate', 'Severe', 'Profound'];
+  const DECISIONS = ['Stay in mainstream class with adaptations', 'Inclusive / alternative programme', 'Refer for further assessment (medical, psychological, therapy)', 'Monitor and review again', 'No additional support needed'];
+
+  /* ---------- adaptations, from "Inclusive Education Guidelines and Adaptations" (Inclusive Education Unit) ---------- */
+  const A5 = ['Planning', 'Teaching', 'Assessment', 'Environment', 'Resources'];
+  const AD = {
+    phys: { t: 'Physical impairment', a: [
+      ['Allow extra time to move around the school and classroom', 'Plan communication needs, such as AAC resources and speech devices', 'Plan with everyone involved in the student\'s school day', 'Plan other ways to do practical, written and movement tasks', 'Check access on trips and other places: transport, safe space for personal care', 'Plan for personal care needs'],
+      ['Use teamwork to complete tasks', 'Teach organisers: colour coding, picture labels, visual timetables, now/later charts', 'Use peer tutors, teacher aides, SEN staff and therapists', 'Teach classmates to use the student\'s communication device', 'Celebrate diversity; make special equipment normal in class'],
+      ['Record work with photos and other technology', 'Collect annotated work samples over time', 'Hold one-to-one conferences', 'Give extra time', 'Provide a scribe', 'Allow oral answers or multiple choice instead of long written answers'],
+      ['Check the whole school for access and safety needs', 'Manage physical needs with respect and privacy', 'Make space for special equipment', 'Find ways for the student to join playground and physical activities'],
+      ['Make sure the student and staff can use recommended equipment safely, with training', 'Make resources with symbols, pictures or photos', 'Use peers, volunteers, teaching teams and specialists', 'Use community resources nearby']] },
+    hear: { t: 'Hearing impairment', a: [
+      ['Plan with SEN staff, year-level and subject teams', 'Think about the timetable, routines and behaviour policy', 'Choose materials that work (captioned videos, written worksheets)', 'Think about lunch, PE, trips, sports days and other activities', 'Use the ICP to decide which adaptations come first', 'Give time to build language and listening skills', 'Keep routines so the student can predict what comes next'],
+      ['Pre-teach key words and ideas', 'Get the student\'s attention before giving instructions', 'Stay visible; keep hands away from your face; speak clearly, not exaggerated', 'Do not talk while facing the board or walking around', 'Repeat and rephrase; stress key words; say "listen to this question"', 'Check understanding: ask the student to tell you what to do', 'Use a buddy to repeat information', 'Give time to look at visuals before talking', 'Use word webs, maps and real examples', 'Encourage classmates to sign if needed', 'Show routines on a visual timetable; explain sudden changes'],
+      ['Consider special arrangements or exemptions', 'Let the student show a skill instead of writing about it', 'Allow signing for oral presentations; use a live speaker, not audio', 'Use captions or an FM system', 'Give extra time and good seating', 'Reword questions in simpler language', 'Mark the content of answers, not grammar'],
+      ['Reduce background noise: curtains, floor covering, rubber tips on chair legs', 'Do not stand in front of a window or bright light when speaking'],
+      ['Use captioned videos', 'Use an FM or soundfield system when possible', 'Use picture and sign-language resources', 'Use peers, volunteers and specialists', 'Borrow resources from other schools with hearing-impaired students']] },
+    vis: { t: 'Visual impairment', a: [
+      ['Plan with parents, therapists and subject teams', 'Use the ICP to decide which adaptations come first', 'Check early if materials are available in large print, Braille, audio or e-text', 'Plan extra time for tasks, tests and moving around', 'Plan hands-on, listening and movement experiences', 'Help the student learn the school layout and routines', 'Plan for safety on trips and camps'],
+      ['Reduce the amount and difficulty of material when needed', 'Give clear, short instructions', 'Say aloud what you write on the board', 'Say the student\'s name before asking them a question', 'Seat the student where they see best', 'Switch between near and far tasks, reading and writing', 'Watch posture; let the student preview videos', 'Give extra modelling and real objects', 'Plan safe ways to join PE and practical lessons'],
+      ['Reduce the amount of work if needed', 'Give extra time', 'Use large print or Braille', 'Replace highly visual questions', 'Provide a scribe', 'Allow audio-recorded or computer answers'],
+      ['Keep walkways clear; explain any changes to the room', 'Make space for equipment and safe cables', 'Check lighting; avoid glare', 'Provide a slope board and suitable desk and chair', 'Plan fire drills, trips and camps; mark stair edges'],
+      ['Borrow suitable resources', 'Train all staff on the student\'s equipment', 'Use people and resources in the school and community']] },
+    asd: { t: 'Autism (ASD)', a: [
+      ['Use the student\'s interests in lessons', 'Warn early about changes to routine, staff or room', 'Plan with therapists, SEN staff and subject teams', 'Use the ICP; include a communication goal such as asking for help', 'Plan calm breaks during the day', 'Teach school and class routines directly', 'Use typing if handwriting is stressful', 'Plan rewarding activities; use an interest survey'],
+      ['Give group roles: recorder, designer, speaker, encourager', 'Give no more than 2 instructions at a time', 'Teach in small groups, not only whole class', 'Teach organisers: colour coding, visual timetables, now/later charts', 'Reduce text; break tasks into small steps', 'Use peer tutors and teacher aides', 'Teach expected behaviour directly; celebrate small successes', 'Show, do not only tell: visual reminders and gestures', 'Teach checklists and diaries', 'Check the student understands the task'],
+      ['Record work with photos, audio or video', 'Collect work samples over time', 'Look for quality, not quantity', 'Compare with the student\'s own progress', 'Show clear examples during the task', 'Allow oral answers', 'Give extra time and breaks', 'Use visuals to explain the task'],
+      ['Ask parents what upsets the student: noise, smell, light, crowds', 'Make space for hands-on work', 'Label the space with picture sequences and rule reminders', 'Provide a quiet place to work with an adult', 'Provide a calm corner or headphones in noisy times', 'Offer supervised or quiet play if the playground is hard'],
+      ['Offer information at different levels: readers, posters, videos', 'Use computers for extra practice', 'Make resources with symbols and photos', 'Set up a calm area with favourite items', 'Use buddies, volunteers and co-teaching']] },
+    intel: { t: 'Intellectual impairment', a: [
+      ['Check if an earlier curriculum level fits better', 'Plan as a team; build adaptations into the plan from the start', 'Use the ICP; include a communication goal such as asking for help'],
+      ['Give an outline of what will be taught; highlight key ideas', 'Give many chances to practise', 'Use small groups and give each child a role', 'Teach organisers: colour coding, picture labels, visual timetables', 'Reduce text; break tasks into small steps', 'Use real objects, modelling and examples', 'Give short, clear instructions and wait time', 'Teach routines directly; celebrate successes'],
+      ['Record work with photos, audio or video', 'Collect work samples over time', 'Use team and peer assessment', 'Look for quality, not quantity', 'Use pictures, sequencing and drawing instead of text', 'Assess with real-life examples and places', 'Compare with the student\'s own progress', 'Give many chances to show what they know'],
+      ['Make space for hands-on work', 'Reduce noise, clutter and activity when needed', 'Label the space with picture sequences and rule reminders', 'Provide a quiet place to work with an adult'],
+      ['Offer information at different levels: readers, posters, videos', 'Use materials from earlier year levels', 'Use computers and assistive technology for practice', 'Keep work interesting and right for the student\'s age', 'Give frequent, specific feedback and repetition', 'Keep clear rules, routines and timetables', 'Warn before time ends; plan smooth transitions']] },
+    gen: { t: 'Differentiation (learning support)', areas: ['Content', 'Process', 'Product', 'Environment'], a: [
+      ['Use interests and past successes to motivate', 'Teach new words directly, with photos or short videos', 'Pre-teach vocabulary before new learning', 'Use pictures, symbols and visual cues', 'Link new ideas to what the student already knows', 'Use objects to hold, tools to write and short verbal prompts'],
+      ['Give 5–10 seconds to process instructions', 'Give extra time; reduce the number of tasks', 'Use graphic organisers and clear templates', 'Use choice boards and real objects to prompt answers', 'Provide word banks, sentence starters and pictures'],
+      ['Make tasks simpler to organise, not easier to think', 'Give a visual list of questions', 'Reduce the number of questions; accept short answers', 'Give extra time', 'Let students show learning with photos, models, role-play or presentations'],
+      ['Show the day with a visual timetable', 'Give tasks a clear start and end', 'Plan regular breaks', 'Seat the student close to the teacher', 'Use buddies and simple group roles', 'Reduce noise and distractions', 'Give a help card to ask for help', 'Do focused desk work in the morning']] },
+    gt: { t: 'Gifted and talented', areas: ['Content', 'Process', 'Product', 'Environment'], a: [
+      ['Let the student read aloud and lead parts of the lesson', 'Offer more complex texts and ideas'],
+      ['Ask higher-order questions', 'Let the student work independently', 'Offer extra books and research'],
+      ['Let the student create their own book, project or presentation', 'Let them share with or help classmates'],
+      ['Provide extension materials and choices', 'Allow flexible grouping']] }
+  };
+  const PILLARS = [['Inclusive learning environment', 'Everyone can see and hear; less noise; welcoming of diversity'], ['Multi-sensory approaches', 'ICT, visual, auditory and hands-on learning; symbols; drawing'], ['Working with other adults', 'Plan and review together; build independence'], ['Peer relationships', 'Flexible groups, buddies, circles of friends'], ['Adult–pupil communication', 'Positive words, careful praise, prepared questions'], ['Assessment for learning', 'Clear objectives, success criteria, peer assessment'], ['Motivation', 'Enjoyment, praise, strengths and interests'], ['Memory and practice', 'Memory aids; students make their own strategies']];
+  const adKeys = cats => {
+    const out = []; ['phys', 'hear', 'vis', 'asd', 'intel'].forEach(k => cats[k] && out.push(k));
+    if (['ld', 'ldf', 'adhd', 'beh', 'dis', 'fam', 'acc', 'med', 'bul', 'abu', 'cri'].some(k => cats[k])) out.push('gen');
+    if (cats.gt) out.push('gt');
+    return out;
+  };
+  const areasOf = k => AD[k].areas || A5;
+
+  /* ---------- status ---------- */
+  const STEPS = ['Referred', 'Observing', 'Team review', 'Decision', 'Support plan'];
+  const stepOf = r => r.closed ? 5 : (r.planDone ? 5 : r.decision ? 4 : (r.reviewDate || r.reviewNotes) ? 3 : (r.forms && r.forms.length) ? 2 : 1);
+  const STC = ['#64748B', '#2747B8', '#0E9FB0', '#7C5CE0', '#F2A93B', '#22B07D'];
+
+  /* ---------- screens ---------- */
+  const chip = (t, c) => `<span class="rf-chip" style="background:${c}1A;color:${c}">${E(t)}</span>`;
+  function vList() {
+    const L = refs().slice().sort((a, b) => (b.updated || '').localeCompare(a.updated || '')), f = S.rfF || 'open';
+    const open = L.filter(r => !r.closed), shown = f === 'all' ? L : f === 'closed' ? L.filter(r => r.closed) : open;
+    const cnt = n => open.filter(r => stepOf(r) === n).length;
+    return `<div class="fm-h"><div class="fm-k">INCLUSIVE EDUCATION</div><h1>Referrals</h1><p>Refer a student you are worried about, observe, review as a team and agree the support. Each step is saved here.</p></div>
+      <div class="rf-stats">${STEPS.slice(0, 4).map((s, i) => `<div><b>${cnt(i + 1)}</b><span>${s}</span></div>`).join('')}</div>
+      <button class="fm-btn rf-new" data-a="rfNew">＋ New referral</button>
+      <div class="rf-tabs">${[['open', 'Open'], ['closed', 'Closed'], ['all', 'All']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" data-a="rfF" data-v="${k}">${t}</button>`).join('')}</div>
+      ${shown.length ? `<div class="fm-card">${shown.map(r => { const n = stepOf(r); const cats = Object.keys(r.cats || {}).filter(k => r.cats[k]).map(k => CAT[k]).slice(0, 2).join(' · ');
+        return `<button class="fm-r" data-a="stack" data-v="rfE:${r.id}"><span class="fm-b" style="background:${STC[n]};color:#fff">${E((r.name || '?').trim().charAt(0).toUpperCase())}</span><span class="fm-x"><b>${E(r.name || 'No name')}</b><small>${E(r.cls || '')}${r.cls ? ' · ' : ''}${dmy(r.date)}${cats ? ' · ' + E(cats) : ''}</small></span>${chip(r.closed ? 'Closed' : STEPS[n - 1], STC[n])}</button>`; }).join('')}</div>`
+        : `<div class="fm-card" style="text-align:center;color:#64748B;padding:26px">${f === 'closed' ? 'No closed referrals.' : 'No referrals yet. Tap New referral when you notice a student who may need support.'}</div>`}
+      <button class="fm-more rf-guide" data-a="stack" data-v="rfG"><span class="fm-i">📘</span><span class="fm-x"><b>Adaptations guide</b><small>Ideas for planning, teaching, assessment, environment and resources by need</small></span><span class="fm-c">›</span></button>`;
+  }
+  const fld = (r, k, l, type, extra) => {
+    const v = r[k] == null ? '' : r[k];
+    if (type === 'area') return `<label class="fm-f">${E(l)}<textarea data-rfk="${k}" rows="3" ${extra || ''}>${E(v)}</textarea></label>`;
+    if (type === 'sel') return `<label class="fm-f">${E(l)}<select data-rfk="${k}"><option value="">Choose…</option>${extra.map(o => `<option ${o === v ? 'selected' : ''}>${E(o)}</option>`).join('')}</select></label>`;
+    return `<label class="fm-f">${E(l)}<input data-rfk="${k}" type="${type || 'text'}" value="${E(v)}" ${extra || ''}></label>`;
+  };
+  function vEdit(id) {
+    const r = rec(id); if (!r) return '<div class="empty">This referral was deleted.</div>';
+    const n = stepOf(r), cats = r.cats || {}, s = r.sid && stu(r.sid);
+    const formsL = (r.forms || []).map(fid => (DB.forms || []).find(x => x.id === fid)).filter(Boolean);
+    const ak = adKeys(cats), ad = r.adapt || {}, nAd = Object.keys(ad).filter(k => ad[k]).length;
+    return `<div class="fm-h"><div class="fm-k" style="color:#475569">REFERRAL · ${dmy(r.date)}</div><h1 style="font-size:26px">${E(r.name || 'New referral')}</h1><p>${r.closed ? 'Closed' : 'Step ' + n + ' of 5 · ' + STEPS[n - 1]} · saves as you type</p></div>
+      <div class="rf-steps">${STEPS.map((t, i) => `<div class="${i + 1 < n || r.closed ? 'done' : i + 1 === n ? 'now' : ''}"><i>${i + 1 < n || r.closed ? '✓' : i + 1}</i><span>${t}</span></div>`).join('')}</div>
+      <div class="fm-bar"><button class="fm-btn" data-a="stack" data-v="rfP:${r.id}">Preview</button><button class="fm-btn g" data-a="rfPdf" data-v="${r.id}">PDF</button><button class="fm-btn g" data-a="rfPrint" data-v="${r.id}">Print</button></div>
+
+      <div class="fm-sh">1 · Student</div><div class="fm-card fm-sec">
+        ${s ? `<div class="rf-linked">Linked to <b>${E(s.name)}</b> in your students</div>` : `<div class="rf-linked warn">Not in your student list yet${r.name ? ` · <button class="rf-lnk" data-a="rfAddStu" data-v="${r.id}">Add ${E(r.name)} to my students</button>` : ''}</div>`}
+        ${fld(r, 'name', 'Student name')}${fld(r, 'cls', 'Class')}${fld(r, 'index', 'Index number')}${fld(r, 'age', 'Age')}
+        ${fld(r, 'date', 'Date of referral', 'date')}${fld(r, 'by', 'Referred by')}${fld(r, 'des', 'Designation')}</div>
+
+      <div class="fm-sh">2 · Area of concern</div><div class="fm-card fm-sec">
+        ${GROUPS.map(g => `<div class="rf-gt">${E(g.t)}</div><div class="rf-cats">${g.items.map(([k, t]) => `<button class="${cats[k] ? 'on' : ''}" data-a="rfCat" data-v="${k}">${E(t)}</button>`).join('')}</div>`).join('')}
+        ${['phys', 'hear', 'vis', 'asd', 'intel'].some(k => cats[k]) ? `<div class="rf-gt">Level (if known)</div><div class="rf-cats">${SEV.map(t => `<button class="${r.sev === t ? 'on' : ''}" data-a="rfSev" data-v="${t}">${t}</button>`).join('')}</div>` : ''}
+        ${fld(r, 'concern', 'What have you noticed? (behaviour, learning, health)', 'area')}
+        ${fld(r, 'tried', 'What have you tried already?', 'area')}
+        ${fld(r, 'strengths', 'Strengths and interests', 'area')}
+        ${fld(r, 'parent', 'Parent or guardian informed?', 'sel', ['Yes', 'Not yet', 'Not possible'])}${r.parent === 'Yes' ? fld(r, 'parentDate', 'Date informed', 'date') : ''}
+        ${fld(r, 'urgency', 'How urgent?', 'sel', ['Normal', 'Soon', 'Urgent (safety or wellbeing)'])}</div>
+
+      <div class="fm-sh">3 · Observation</div><div class="fm-card fm-sec">
+        <p class="rf-p">Observe the student and record it on the school forms. They are linked to this referral.</p>
+        ${formsL.map(f => `<button class="fm-r" data-a="stack" data-v="fmE:${f.id}"><span class="fm-b" style="background:${f.form === 'A' ? '#BFEDF0' : '#D5E1BE'}">${f.form}</span><span class="fm-x"><b>Form ${f.form} · ${f.form === 'A' ? 'Anecdotal record' : 'Student observation'}</b><small>Updated ${new Date(f.updated || f.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></span><span class="fm-c">›</span></button>`).join('')}
+        <div class="rf-two"><button class="fm-btn g" data-a="rfForm" data-v="A">＋ Form A · Anecdotal</button><button class="fm-btn g" data-a="rfForm" data-v="B">＋ Form B · Observation</button></div></div>
+
+      <div class="fm-sh">4 · Team review and decision</div><div class="fm-card fm-sec">
+        ${fld(r, 'reviewDate', 'Review meeting date', 'date')}${fld(r, 'reviewers', 'Who was there? (leading teacher, class teacher, parent…)')}
+        ${fld(r, 'reviewNotes', 'Notes from the review', 'area')}
+        ${fld(r, 'decision', 'Decision', 'sel', DECISIONS)}
+        ${fld(r, 'program', 'Programme or class placement')}${fld(r, 'nextReview', 'Next review date', 'date')}</div>
+
+      <div class="fm-sh">5 · Support plan · adaptations ${nAd ? `<em class="rf-n">${nAd} chosen</em>` : ''}</div>
+      ${ak.length ? ak.map(k => `<div class="fm-card fm-sec rf-ad"><div class="rf-adh">${E(AD[k].t)}</div>${areasOf(k).map((ar, ai) => {
+          const items = AD[k].a[ai] || [], on = items.filter((_, ii) => ad[`${k}.${ai}.${ii}`]).length;
+          return `<details ${on ? 'open' : ''}><summary>${E(ar)}${on ? ` <em>${on}</em>` : ''}</summary>${items.map((t, ii) => `<label class="fm-tick"><input type="checkbox" data-rfa="${k}.${ai}.${ii}" ${ad[`${k}.${ai}.${ii}`] ? 'checked' : ''}><span>${E(t)}</span></label>`).join('')}</details>`; }).join('')}</div>`).join('')
+        : `<div class="fm-card" style="padding:16px;color:#64748B">Choose an area of concern above to see suggested adaptations.</div>`}
+      <div class="fm-card fm-sec">${fld(r, 'otherAdapt', 'Other support or adaptations', 'area')}</div>
+
+      <div class="fm-sh">Next steps</div><div class="fm-card fm-sec rf-next">
+        ${s ? `<button class="fm-btn g" data-a="stack" data-v="hxIcpOne:${s.id}">Open ${E(s.name.split(' ')[0])}'s ICP</button>` : ''}
+        <button class="fm-btn g" data-a="rfPlan" data-v="${r.id}">${r.planDone ? '✓ Support plan in place' : 'Mark support plan in place'}</button>
+        <button class="fm-btn ${r.closed ? '' : 'g'}" data-a="rfClose" data-v="${r.id}">${r.closed ? 'Re-open referral' : 'Close referral'}</button></div>
+      <button class="fm-del" data-a="rfDel" data-v="${r.id}">Delete this referral</button>`;
+  }
+  function vGuide() {
+    const open = S.rfGk || 'asd';
+    const keys = ['phys', 'hear', 'vis', 'asd', 'intel', 'gen', 'gt'];
+    return `<div class="fm-h"><div class="fm-k">INCLUSIVE EDUCATION GUIDELINES</div><h1 style="font-size:26px">Adaptations guide</h1><p>Short ideas from the Inclusive Education Unit's guidelines, by need. Tick them inside a referral to add them to the support plan.</p></div>
+      <div class="rf-cats rf-gk">${keys.map(k => `<button class="${open === k ? 'on' : ''}" data-a="rfGk" data-v="${k}">${E(AD[k].t)}</button>`).join('')}</div>
+      <div class="fm-card fm-sec rf-ad"><div class="rf-adh">${E(AD[open].t)}</div>${areasOf(open).map((ar, ai) => `<details open><summary>${E(ar)}</summary><ul class="rf-ul">${(AD[open].a[ai] || []).map(t => `<li>${E(t)}</li>`).join('')}</ul></details>`).join('')}</div>
+      <div class="fm-sh">Pillars of inclusivity</div><div class="fm-card">${PILLARS.map(([a, b]) => `<div class="rf-pil"><b>${E(a)}</b><span>${E(b)}</span></div>`).join('')}</div>`;
+  }
+
+  /* ---------- A4 pages ---------- */
+  const FCSS = `.fp{width:794px;height:1123px;box-sizing:border-box;position:relative;background:#fff;color:#111;font-family:Calibri,Carlito,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;padding:58px 64px 70px;overflow:hidden}
+.fp .band{position:absolute;left:0;right:0;top:0;height:22px;padding:4px 14px;font-size:10px;font-weight:700;color:#1F2A44;background:#F9D7A8}
+.fp h1{font-size:22px;margin:18px 0 10px}.fp .note{font-size:10.5px;color:#2F5597;letter-spacing:.3px;line-height:1.5;margin:0 0 16px}
+.fp h2{font-size:14px;margin:16px 0 7px}.fp h3{font-size:12.5px;margin:10px 0 4px;color:#1F2A44}
+.fp table{width:100%;border-collapse:collapse;margin:0 0 6px;table-layout:fixed}.fp td{border:1px solid #222;padding:5px 7px;vertical-align:top;font-size:11.5px;overflow-wrap:anywhere}
+.fp .lb{font-weight:700;background:#FDF0DE}.fp ul{margin:2px 0 6px 18px;padding:0}.fp li{margin:0 0 3px;font-size:11.5px}
+.fp .ft{position:absolute;left:64px;right:64px;bottom:30px;border-top:1px solid #C8CDD5;padding-top:4px;display:flex;justify-content:space-between;font-size:9.5px;color:#555}`;
+  const page = (body, n) => `<div class="fp"><div class="band">REFERRAL</div>${body}<div class="ft"><span>STUDENT REFERRAL · IncluMV</span><span><b>${n}</b> | Page</span></div></div>`;
+  function pages(r) {
+    const cats = r.cats || {}, sel = Object.keys(cats).filter(k => cats[k]);
+    const tick = k => cats[k] ? '✓' : '';
+    const p1 = `<h1>STUDENT REFERRAL</h1><div class="note">THIS FORM IS USED TO REFER A STUDENT WHO MAY NEED ADDITIONAL LEARNING SUPPORT, HAS SPECIAL EDUCATIONAL NEEDS OR IS IN SPECIAL CIRCUMSTANCES. COMPLETE IT AND SHARE IT WITH THE LEADING TEACHER OF THE INCLUSIVE UNIT.</div>
+      <h2>Student information</h2><table><tr><td class="lb" style="width:20%">Student name</td><td style="width:36%">${E(r.name)}</td><td class="lb" style="width:14%">Class</td><td>${E(r.cls)}</td></tr>
+      <tr><td class="lb">Index</td><td>${E(r.index)}</td><td class="lb">Age</td><td>${E(r.age)}</td></tr>
+      <tr><td class="lb">Referred by</td><td>${E(r.by)}</td><td class="lb">Designation</td><td>${E(r.des)}</td></tr>
+      <tr><td class="lb">Date</td><td>${dmy(r.date)}</td><td class="lb">Urgency</td><td>${E(r.urgency || '')}</td></tr></table>
+      <h2>Area of concern</h2><table>${GROUPS.map(g => `<tr><td class="lb" colspan="2">${E(g.t)}</td></tr>${g.items.map(([k, t]) => `<tr><td>${E(t)}</td><td style="width:12%;text-align:center;font-weight:700;font-size:13px">${tick(k)}</td></tr>`).join('')}`).join('')}
+      ${r.sev ? `<tr><td class="lb">Level</td><td style="text-align:center">${E(r.sev)}</td></tr>` : ''}</table>`;
+    const box = (l, v, h) => `<tr><td class="lb">${l}</td></tr><tr><td style="height:${h}px">${NL(v)}</td></tr>`;
+    const p2 = `<h2 style="margin-top:4px">Details</h2><table>${box('What has been noticed', r.concern, 90)}${box('What has been tried', r.tried, 70)}${box('Strengths and interests', r.strengths, 54)}</table>
+      <table><tr><td class="lb" style="width:34%">Parent / guardian informed</td><td>${E(r.parent || '')}${r.parentDate ? ' · ' + dmy(r.parentDate) : ''}</td></tr></table>
+      <h2>Observation</h2><table><tr><td class="lb" style="width:34%">Forms completed</td><td>${(r.forms || []).map(fid => (DB.forms || []).find(x => x.id === fid)).filter(Boolean).map(f => `Form ${f.form} (${dmy((f.updated || f.created || '').slice(0, 10))})`).join(', ') || 'None yet'}</td></tr></table>
+      <h2>Team review and decision</h2><table><tr><td class="lb" style="width:34%">Review date</td><td>${dmy(r.reviewDate)}</td></tr><tr><td class="lb">Present</td><td>${E(r.reviewers)}</td></tr>
+      <tr><td class="lb">Notes</td><td style="height:60px">${NL(r.reviewNotes)}</td></tr><tr><td class="lb">Decision</td><td>${E(r.decision)}</td></tr><tr><td class="lb">Programme / placement</td><td>${E(r.program)}</td></tr><tr><td class="lb">Next review</td><td>${dmy(r.nextReview)}</td></tr></table>
+      <h2>Signature</h2><table><tr><td class="lb" style="width:34%">Referred by</td><td class="lb">Received by (leading teacher)</td></tr><tr><td style="height:46px">${E(r.by)}<br/>Signature:</td><td>Name:<br/>Signature:</td></tr></table>`;
+    // adaptations, split over pages
+    const ad = r.adapt || {}, blocks = [];
+    adKeys(cats).forEach(k => areasOf(k).forEach((ar, ai) => { const it = (AD[k].a[ai] || []).filter((_, ii) => ad[`${k}.${ai}.${ii}`]); if (it.length) blocks.push({ h: `${AD[k].t} · ${ar}`, it }); }));
+    if (r.otherAdapt) blocks.push({ h: 'Other support', it: [r.otherAdapt] });
+    const out = [page(p1, 1), page(p2, 2)];
+    if (blocks.length) {
+      let body = '<h2 style="margin-top:4px">Support plan · adaptations</h2>', used = 3;
+      blocks.forEach(b => {
+        const need = 2 + b.it.reduce((s, t) => s + Math.ceil(t.length / 100), 0);
+        if (used + need > 46) { out.push(page(body, out.length + 1)); body = '<h2 style="margin-top:4px">Support plan · adaptations (continued)</h2>'; used = 3; }
+        body += `<h3>${E(b.h)}</h3><ul>${b.it.map(t => `<li>${NL(t)}</li>`).join('')}</ul>`; used += need;
+      });
+      out.push(page(body, out.length + 1));
+    }
+    return out;
+  }
+  function vPrev(id) {
+    const r = rec(id); if (!r) return '<div class="empty">This referral was deleted.</div>';
+    const P = pages(r); setTimeout(fitP, 30); setTimeout(fitP, 300);
+    return `<div class="pv-bar"><button class="hx-btn g sm" data-a="back">‹ Edit</button><span>${P.length} pages</span><button class="hx-btn sm" data-a="rfPdf" data-v="${id}">PDF</button><button class="hx-btn sm" data-a="rfPrint" data-v="${id}">Print</button></div>
+      <style>${FCSS}.fm-pg{background:#fff;margin:0 auto 14px;box-shadow:0 6px 20px rgba(15,23,42,.12);border-radius:6px;overflow:hidden}.fm-pg>div{transform-origin:0 0}</style><div id="rfPv">${P.map(p => `<div class="fm-pg"><div>${p}</div></div>`).join('')}</div>`;
+  }
+  function fitP() {
+    const w = document.getElementById('rfPv'); if (!w) return;
+    const s = Math.min(1, (w.getBoundingClientRect().width || 360) / 794);
+    w.querySelectorAll('.fm-pg').forEach(p => { p.style.width = 794 * s + 'px'; p.style.height = 1123 * s + 'px'; p.firstElementChild.style.width = '794px'; p.firstElementChild.style.transform = `scale(${s})`; });
+  }
+  window.addEventListener('resize', fitP);
+
+  /* ---------- actions ---------- */
+  const touch = r => { r.updated = new Date().toISOString(); };
+  const keepScroll = fn => { const y = window.scrollY; fn(); save(); render(); requestAnimationFrame(() => window.scrollTo(0, y)); };
+  ACT.rfNew = () => {
+    const t = me(), id = 'rf' + Date.now().toString(36), now = new Date().toISOString();
+    refs().push({ id, sid: '', name: '', cls: '', date: today(), by: t.name || '', des: t.role || 'Teacher', cats: {}, adapt: {}, forms: [], created: now, updated: now });
+    save(); push('rfPick:' + id);
+  };
+  ACT.rfF = d => { S.rfF = d.v; render(); };
+  ACT.rfGk = d => { S.rfGk = d.v; render(); };
+  ACT.rfCat = d => { const r = rec(curv().slice(4)); if (!r) return; keepScroll(() => { r.cats = r.cats || {}; r.cats[d.v] = r.cats[d.v] ? 0 : 1; touch(r); }); };
+  ACT.rfSev = d => { const r = rec(curv().slice(4)); if (!r) return; keepScroll(() => { r.sev = r.sev === d.v ? '' : d.v; touch(r); }); };
+  ACT.rfPlan = d => { const r = rec(d.v); if (!r) return; keepScroll(() => { r.planDone = !r.planDone; touch(r); }); };
+  ACT.rfClose = d => { const r = rec(d.v); if (!r) return; keepScroll(() => { r.closed = !r.closed; touch(r); }); toast(r.closed ? 'Referral closed' : 'Referral re-opened'); };
+  ACT.rfDel = d => { const r = rec(d.v); if (!r) return; if (!confirm('Delete the referral for ' + (r.name || 'this student') + '? Linked forms stay in SEN forms.')) return; DB.referrals = refs().filter(x => x.id !== d.v); save(); toast('Referral deleted'); ACT.back ? ACT.back({}) : (S.stack.pop(), render()); };
+  ACT.rfAddStu = d => {
+    const r = rec(d.v); if (!r || !r.name) return;
+    const c = (DB.classes || []).find(x => (x.name || '').toLowerCase() === (r.cls || '').toLowerCase());
+    const st = { id: uid(), name: r.name.trim(), cls: c ? c.id : ((DB.classes || [])[0] || {}).id || '', tch: c ? (c.tch || '') : '', level: '', need: Object.keys(r.cats || {}).filter(k => r.cats[k]).map(k => CAT[k]).join(', '), goals: [], guardian: '', phone: '', note: 'Added from a referral' };
+    DB.students.push(st); r.sid = st.id; touch(r); save(); render(); toast(st.name + ' added to your students');
+  };
+  ACT.rfPick = d => {
+    const id = curv().slice(7), r = rec(id); if (!r) return;
+    if (d.v !== '__new') {
+      const s = stu(d.v); if (s) { r.sid = s.id; r.name = s.name; r.cls = clsN(s.cls); r.nid = s.nid || ''; try { const i = (DB.icpf && DB.icpf[s.id] && DB.icpf[s.id].info) || {}; r.index = i.index || s.indexNo || ''; r.age = i.age || ''; } catch (e) { } }
+    }
+    touch(r); save(); S.stack[S.stack.length - 1] = 'rfE:' + id; render(); window.scrollTo(0, 0);
+  };
+  ACT.rfForm = d => {
+    const r = rec(curv().slice(4)); if (!r || !window.IMVFORMS) return;
+    const k = d.v, fid = 'fm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), now = new Date().toISOString();
+    const data = IMVFORMS.prefill(k, r.sid || ''); if (!r.sid) { data.name = r.name || ''; data.cls = r.cls || ''; data.index = r.index || ''; data.age = r.age || ''; }
+    if (k === 'B') { data.reason = data.reason || (r.concern || '').slice(0, 160); data.diag = data.diag || Object.keys(r.cats || {}).filter(x => r.cats[x]).map(x => CAT[x]).join(', '); }
+    (DB.forms = DB.forms || []).push({ id: fid, form: k, sid: r.sid || '', ref: r.id, created: now, updated: now, data });
+    r.forms = (r.forms || []).concat(fid); touch(r); save(); push('fmE:' + fid);
+  };
+  const fname = r => `Referral ${(r.name || 'student').replace(/[^\w\s.-]/g, '').trim()}`;
+  ACT.rfPdf = async d => {
+    const r = rec(d.v); if (!r) return; toast('Making the PDF…');
+    try { const imgs = []; for (const p of pages(r)) imgs.push(await HXWS.wsJpeg(`<style>${FCSS}</style>${p}`)); exportBlob(fname(r), HXWS.a4Pdf(imgs), 'pdf'); }
+    catch (e) { console.error(e); toast('Could not make the PDF on this device. Use Print.'); }
+  };
+  ACT.rfPrint = d => {
+    const r = rec(d.v); if (!r) return; const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print, or use PDF.');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${E(fname(r))}</title><style>@page{size:A4;margin:0}body{margin:0}${FCSS}.fp{page-break-after:always}</style></head><body>${pages(r).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
+  };
+  document.addEventListener('input', e => {
+    const el = e.target.closest && e.target.closest('[data-rfk],[data-rfa]'); if (!el) return;
+    const c = curv(); if (!c.startsWith('rfE:')) return; const r = rec(c.slice(4)); if (!r) return;
+    if (el.dataset.rfa) { r.adapt = r.adapt || {}; r.adapt[el.dataset.rfa] = el.checked ? 1 : 0; }
+    else r[el.dataset.rfk] = el.value;
+    touch(r); clearTimeout(window.__rfT); window.__rfT = setTimeout(() => { try { save(); } catch (x) { } }, 400);
+    if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') { const y = window.scrollY; clearTimeout(window.__rfR); window.__rfR = setTimeout(() => { save(); render(); requestAnimationFrame(() => window.scrollTo(0, y)); }, 50); }
+  });
+  document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('select[data-rfk],input[type=checkbox][data-rfa],input[type=date][data-rfk]'); if (el) el.dispatchEvent(new Event('input', { bubbles: true })); });
+
+  /* student picker for a new referral */
+  function vPick(id) {
+    const L = (DB.students || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    return `<div class="fm-h"><div class="fm-k">NEW REFERRAL</div><h1 style="font-size:26px">Who are you referring?</h1><p>Pick a student, or refer a new student who is not in your list yet.</p></div>
+      <button class="fm-btn rf-new" data-a="rfPick" data-v="__new">＋ A student not in my list</button>
+      ${L.length ? `<div class="fm-card">${L.map(s => `<button class="fm-r" data-a="rfPick" data-v="${s.id}"><span class="fm-b" style="background:#E9EEFB;color:#1E3A8A">${E((s.name || '?').charAt(0))}</span><span class="fm-x"><b>${E(s.name)}</b><small>${E(clsN(s.cls))}</small></span><span class="fm-c">›</span></button>`).join('')}</div>` : ''}`;
+  }
+
+  /* ---------- routes, titles, entry points ---------- */
+  Object.assign(TOP_TITLE, { rfs: 'Referrals', rfE: 'Referral', rfP: 'Referral preview', rfG: 'Adaptations guide', rfPick: 'New referral' });
+  const base = routeMain;
+  routeMain = function () {
+    const c = curv();
+    if (c === 'rfs') return vList();
+    if (c === 'rfG') return vGuide();
+    if (c.startsWith('rfPick:')) return vPick(c.slice(7));
+    if (c.startsWith('rfE:')) return vEdit(c.slice(4));
+    if (c.startsWith('rfP:')) return vPrev(c.slice(4));
+    return base.apply(this, arguments);
+  };
+  if (typeof vMore === 'function') {
+    const m0 = vMore;
+    vMore = function () {
+      const h = m0.apply(this, arguments), open = refs().filter(r => !r.closed).length;
+      const card = `<button class="fm-more rf-more" data-a="stack" data-v="rfs"><span class="fm-i">🧭</span><span class="fm-x"><b>Referrals</b><small>Refer · observe · review · decide · support plan</small></span>${open ? `<span class="rf-badge">${open}</span>` : ''}<span class="fm-c">›</span></button>`;
+      const i = h.indexOf('<button class="fm-more"'); return i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h;
+    };
+  }
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.rf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px}.rf-stats div{background:#fff;border:1px solid #E6EAF2;border-radius:18px;padding:12px 8px;text-align:center}.rf-stats b{display:block;font-size:22px;color:#0F172A}.rf-stats span{font-size:11.5px;color:#64748B;font-weight:600}
+.rf-new{width:100%;margin:0 0 12px}.rf-tabs{display:flex;gap:6px;margin:4px 0 10px}.rf-tabs button{flex:1;height:40px;border-radius:12px;border:1px solid #DDE3EE;background:#fff!important;color:#334155!important;font-weight:700}.rf-tabs button.on{background:#1E3A8A!important;color:#fff!important;border-color:#1E3A8A}
+.rf-chip{flex:none;font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.rf-guide{margin-top:16px!important}.rf-more{background:linear-gradient(135deg,#0E7490,#0F1E4F)!important}.rf-badge{min-width:24px;height:24px;border-radius:999px;background:#F26B3A;color:#fff;font-weight:800;font-size:12.5px;display:grid;place-items:center;padding:0 7px}
+.rf-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 10px}.rf-steps div{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.rf-steps i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:#E2E8F0;color:#64748B}.rf-steps span{font-size:10.5px;font-weight:700;color:#64748B;line-height:1.2}
+.rf-steps .done i{background:#22B07D;color:#fff}.rf-steps .now i{background:#1E3A8A;color:#fff;box-shadow:0 0 0 4px #C7D2FE}.rf-steps .now span{color:#1E3A8A}
+.rf-linked{font-size:13px;color:#166534;background:#ECFDF5;border-radius:12px;padding:9px 12px;margin-bottom:12px}.rf-linked.warn{color:#92400E;background:#FFFBEB}.rf-lnk{border:0;background:none!important;color:#1E3A8A!important;font-weight:800;padding:0;text-decoration:underline}
+.rf-gt{font-size:12.5px;font-weight:800;color:#334155;margin:6px 0 8px}.rf-cats{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.rf-cats button{min-height:40px;padding:8px 13px;border-radius:999px;border:1px solid #DDE3EE;background:#fff!important;color:#334155!important;font-weight:600;font-size:13.5px}.rf-cats button.on{background:#1E3A8A!important;color:#fff!important;border-color:#1E3A8A}
+.rf-p{margin:0 0 10px;color:#64748B;font-size:13.5px;line-height:1.45}.rf-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rf-two .fm-btn{font-size:13.5px}
+.rf-n{font-style:normal;background:#22B07D;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;letter-spacing:0}
+.rf-ad{margin-bottom:10px}.rf-adh{font-weight:800;font-size:15.5px;color:#0F172A;margin-bottom:6px}.rf-ad details{border-top:1px solid #EEF1F6;padding:6px 0}.rf-ad summary{font-weight:700;font-size:14.5px;color:#1E3A8A;padding:8px 0;cursor:pointer;list-style:none}.rf-ad summary::-webkit-details-marker{display:none}.rf-ad summary:after{content:'＋';float:right;color:#94A3B8}.rf-ad details[open] summary:after{content:'－'}.rf-ad summary em{font-style:normal;background:#1E3A8A;color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;margin-left:6px}
+.rf-ul{margin:0 0 6px 18px;padding:0}.rf-ul li{margin:0 0 7px;font-size:14px;line-height:1.45;color:#334155}
+.rf-next{display:grid;gap:8px}.rf-gk{margin-top:4px}.rf-pil{padding:12px 4px;border-top:1px solid #EEF1F6}.rf-pil:first-child{border-top:0}.rf-pil b{display:block;font-size:14.5px;color:#0F172A}.rf-pil span{font-size:13px;color:#64748B}
+.fm-f select{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #DDE3EE;border-radius:14px;padding:12px 13px;font:inherit;font-size:16px;background:#fff;color:#0F172A}`;
 })();
 </script>
 </body>
