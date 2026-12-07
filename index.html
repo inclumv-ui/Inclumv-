@@ -1290,6 +1290,35 @@ body input, body textarea, body select, body [contenteditable="true"] { -webkit-
   window.imvWord = function (w, anim) {
     return WORD.replace('<svg class="imv-word"', `<svg class="imv-word${anim ? ' anim' : ''}" width="${w}" height="${Math.round(w * 240 / WW)}"`);
   };
+
+  /* PDFs on iPhone: Safari refuses canvases that drew an SVG page. These helpers avoid it. */
+  window.imvSafeSvgs = async function (root) {
+    const list = [...root.querySelectorAll('svg')].filter(sv => !sv.closest('svg svg') && sv.getBoundingClientRect().width > 0);
+    for (const sv of list) {
+      const r = sv.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+      const c = sv.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w); c.setAttribute('height', h);
+      const col = getComputedStyle(sv).color || '#0F172A';
+      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/currentColor/g, col));
+      const png = await new Promise(res => { const im = new Image(); im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/png')); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = src; });
+      if (png) { const img = document.createElement('img'); img.src = png; img.width = w; img.height = h; img.style.cssText = (sv.getAttribute('style') || '') + `;width:${w}px;height:${h}px;display:${getComputedStyle(sv).display === 'inline' ? 'inline-block' : getComputedStyle(sv).display}`; sv.replaceWith(img); }
+      else { const sp = document.createElement('span'); sp.style.cssText = `display:inline-block;width:${w}px;height:${h}px`; sv.replaceWith(sp); }
+    }
+    await Promise.all([...root.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  };
+  window.imvPageJpeg = async function (html) {
+    const { h2c } = await window.imvLibs();
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;overflow:hidden;background:#fff;z-index:-1';
+    host.innerHTML = html; document.body.appendChild(host);
+    try {
+      await new Promise(r => setTimeout(r, 50));
+      await imvSafeSvgs(host);
+      const cv = await h2c(host, { scale: 2, width: 794, height: 1123, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 794 });
+      const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+      if (!b) throw new Error('canvas');
+      return { bytes: new Uint8Array(await b.arrayBuffer()), w: cv.width, h: cv.height };
+    } finally { host.remove(); }
+  };
   window.imvMark = function (size) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" class="logo"><rect x="0" y="0" width="64" height="64" rx="16" fill="#2747B8"/><g transform="translate(-4.6 -6.2) scale(.33)">${MARK}</g></svg>`;
   };
@@ -14844,8 +14873,9 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
     return new Promise((resolve, reject) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><foreignObject x="0" y="0" width="794" height="1123"><div xmlns="http://www.w3.org/1999/xhtml"><style>${WS_CSS}</style>${html}</div></foreignObject></svg>`;
       const img = new Image();
-      img.onload = () => { const cv = document.createElement('canvas'); cv.width = 1588; cv.height = 2246; const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height); cv.toBlob(async b => { if (!b) return reject(new Error('canvas')); resolve({ bytes: new Uint8Array(await b.arrayBuffer()), w: cv.width, h: cv.height }); }, 'image/jpeg', 0.9); };
-      img.onerror = () => reject(new Error('svg'));
+      const slow = () => imvPageJpeg(`<style>${WS_CSS}</style>${html}`).then(resolve, reject);
+      img.onload = () => { try { const cv = document.createElement('canvas'); cv.width = 1588; cv.height = 2246; const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height); ctx.getImageData(0, 0, 1, 1); cv.toBlob(async b => { if (!b) return slow(); resolve({ bytes: new Uint8Array(await b.arrayBuffer()), w: cv.width, h: cv.height }); }, 'image/jpeg', 0.9); } catch (e) { slow(); } };
+      img.onerror = () => slow();
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
   }
@@ -16668,6 +16698,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (!(window.jspdf && window.jspdf.jsPDF)) await loadJs(LIBS[1][1]);
     return { h2c: window.html2canvas, PDF: window.jspdf.jsPDF };
   }
+  window.imvLibs = libs;
   const TAB = { home: 'Home', students: 'Students', attend: 'Attendance', tt: 'Timetable', meetings: 'Meetings', more: 'More' };
   function pageTitle() {
     const c = typeof cur === 'function' ? cur() : '';
@@ -16714,6 +16745,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       const hr = host.getBoundingClientRect();
       const cuts = [...host.querySelectorAll('.card,.hx-card,.mo-card,.sg-row,.sg-card,tr,li,h2,h3,.sec,.hx-row,.icp-s,.pp-hd,p')]
         .map(e => Math.round(e.getBoundingClientRect().bottom - hr.top)).filter(y => y > 0).sort((a, b) => a - b);
+      await imvSafeSvgs(host);
       const canvas = await h2c(host, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: W });
       const pdf = new PDF({ unit: 'pt', format: 'a4' });
       const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 24;
