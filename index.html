@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#2D5B75">
+<meta name="theme-color" content="#1E3A8A">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IncluMV">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>IncluMV</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thaana:wght@400;600;700&display=swap" rel="stylesheet">
@@ -3933,19 +3939,8 @@ let ICON_DONE = false;
 function setAppIcon(force) {
   if (ICON_DONE && !force) return;
   ICON_DONE = true;
-  const url = 'data:image/png;base64,' + APP_ICON_B64;
-  let fv = document.querySelector('link[rel="icon"]'); if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; document.head.appendChild(fv); } fv.href = url;
-  let a = document.querySelector('link[rel="apple-touch-icon"]');
-  if (!a) { a = document.createElement('link'); a.rel = 'apple-touch-icon'; document.head.appendChild(a); }
-  a.href = url;
-  const man = { name: 'IncluMV · Inclusive Maldives', short_name: 'IncluMV', start_url: '.', display: 'standalone',
-    background_color: '#1C2C6E', theme_color: '#1C2C6E',
-    icons: [{ src: url, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
-  const blob = new Blob([JSON.stringify(man)], { type: 'application/manifest+json' });
-  let m = document.querySelector('link[rel="manifest"]');
-  if (!m) { m = document.createElement('link'); m.rel = 'manifest'; document.head.appendChild(m); }
-  m.href = URL.createObjectURL(blob);
-  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = man.theme_color;
+  /* the app icon and the install manifest are static files (manifest.webmanifest, icon-*.png) so phones can install the app */
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#1E3A8A';
 }
 
 /* ==================== Student counts by programme and learning profile; new opening ==================== */
@@ -8140,8 +8135,25 @@ function showErr(err) {
   d.innerHTML = '<h2 style="margin:0 0 8px">Something went wrong</h2><p style="color:#5C7377">Your saved data is safe. Tap Reload. If it happens again, send this message:</p><pre style="white-space:pre-wrap;background:#fff;border:1px solid #D9E8E9;border-radius:10px;padding:12px;font-size:13px"></pre><button onclick="location.reload()" style="background:#129AA5;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:800">Reload</button>';
   d.querySelector('pre').textContent = msg;
 }
-window.addEventListener('error', e => { const sp = document.getElementById('splash'); if (sp) sp.remove(); showErr(e.error || { message: e.message }); });
-window.addEventListener('unhandledrejection', e => { showErr(e.reason || { message: 'Unhandled error' }); });
+/* Only take over the screen if the app could not start. Later errors show a short message, and errors from other sites' scripts ("Script error.") are ignored. */
+function imvSoftErr(err) {
+  const msg = (err && err.message) || String(err || '');
+  try { console.error(err); } catch (x) { }
+  const m = document.getElementById('main');
+  if (m && m.children.length) { try { toast('Something did not work: ' + msg.slice(0, 80) + '. Please try again.'); } catch (x) { } return; }
+  showErr(err);
+}
+window.addEventListener('error', e => {
+  if (!e.error && (!e.message || /^Script error\.?$/i.test(e.message))) return;
+  if (e.filename && e.filename.indexOf(location.origin) !== 0 && location.protocol !== 'file:') return;
+  const sp = document.getElementById('splash'); if (sp) sp.remove();
+  imvSoftErr(e.error || { message: e.message });
+});
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason || {}, n = r.name || '';
+  if (/AbortError|NotAllowedError|SecurityError/.test(n) || /Script error|cancel/i.test(r.message || '')) return;
+  imvSoftErr(r.message ? r : { message: 'Unhandled error' });
+});
 
 /* ==================== Student form: show the academic performance (present levels) for this student, matched by name ==================== */
 const APR_ALIAS = { mohamedishfanshaugath: 'mohamedishfaanshaugath', ahmadhullahjoolmohamedmajudhee: 'ahmahullahjoolmohamedmajudhee', raaminmohamedikuram: 'raamin', abdullajailaan: 'abdullajailaanibrahim' };
@@ -16692,7 +16704,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   const LIBS = [
     ['html2canvas', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
     ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js']];
-  const loadJs = src => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('offline')); document.head.appendChild(t); });
+  const loadJs = src => new Promise((ok, no) => { const t = document.createElement('script'); t.crossOrigin = 'anonymous'; t.src = src; t.onload = ok; t.onerror = () => no(new Error('offline')); document.head.appendChild(t); });
   async function libs() {
     if (!window.html2canvas) await loadJs(LIBS[0][1]);
     if (!(window.jspdf && window.jspdf.jsPDF)) await loadJs(LIBS[1][1]);
@@ -17793,6 +17805,114 @@ html.hx-dark .imv-ct{background:#121B2E;border-color:#1F2A40}html.hx-dark .imv-c
 .rf-ul{margin:0 0 6px 18px;padding:0}.rf-ul li{margin:0 0 7px;font-size:14px;line-height:1.45;color:#334155}
 .rf-next{display:grid;gap:8px}.rf-gk{margin-top:4px}.rf-pil{padding:12px 4px;border-top:1px solid #EEF1F6}.rf-pil:first-child{border-top:0}.rf-pil b{display:block;font-size:14.5px;color:#0F172A}.rf-pil span{font-size:13px;color:#64748B}
 .fm-f select{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #DDE3EE;border-radius:14px;padding:12px 13px;font:inherit;font-size:16px;background:#fff;color:#0F172A}`;
+})();
+</script>
+<script>
+/* ==================== IncluMV install: add to Home Screen (iPhone, Android, laptop), guide in More, banner on Home ==================== */
+(function () {
+  if (typeof routeMain !== 'function' || typeof ACT !== 'object') return;
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; try { render(); } catch (x) { } });
+  window.addEventListener('appinstalled', () => { deferred = null; try { localStorage.setItem('imv-installed', '1'); toast('IncluMV is installed. Open it from your Home Screen.'); render(); } catch (x) { } });
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const inApp = /FBAN|FBAV|Instagram|Line\/|Telegram|WhatsApp|Viber|wv\)/.test(ua);
+  const iosOther = isIOS && /CriOS|FxiOS|EdgiOS/.test(ua);
+  const standalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  const device = () => isIOS ? 'ios' : isAndroid ? 'android' : 'laptop';
+  const URL_APP = 'https://inclumv.inclumv.workers.dev';
+  const I = {
+    share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+    plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
+    dots: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+    dl: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>'
+  };
+  const STEPS = {
+    ios: [
+      ['Open in Safari', `Open <b>${URL_APP.replace('https://', '')}</b> in <b>Safari</b> (the compass app). If you opened it from Facebook, WhatsApp or Telegram, tap ••• and choose <b>Open in Safari</b> first.`],
+      ['Tap Share', `Tap the <b>Share</b> button ${I.share} at the bottom of Safari (on iPad it is at the top).`],
+      ['Add to Home Screen', `Scroll down the list and tap <b>Add to Home Screen</b> ${I.plus}. If you do not see it, tap <b>Edit Actions</b> and add it.`],
+      ['Tap Add', 'Keep the name <b>IncluMV</b> and tap <b>Add</b> at the top right.'],
+      ['Open from your Home Screen', 'Find the blue IncluMV icon on your Home Screen. It opens full screen like a normal app. Sign in once with your email.']
+    ],
+    android: [
+      ['Open in Chrome', `Open <b>${URL_APP.replace('https://', '')}</b> in <b>Chrome</b>. If you opened it from Facebook or WhatsApp, tap ⋮ and choose <b>Open in Chrome</b>.`],
+      ['Tap Install', `Tap the <b>Install app</b> button on this page. Or tap the menu ${I.dots} and choose <b>Install app</b> or <b>Add to Home screen</b>.`],
+      ['Confirm', 'Tap <b>Install</b>.'],
+      ['Open from your Home Screen', 'The IncluMV icon appears with your other apps. It opens full screen. Sign in once with your email.']
+    ],
+    laptop: [
+      ['Open in Chrome or Edge', `Open <b>${URL_APP.replace('https://', '')}</b> in Google Chrome or Microsoft Edge.`],
+      ['Click Install', `Click the <b>Install</b> button on this page, or the install icon ${I.dl} at the right of the address bar.`],
+      ['Confirm', 'Click <b>Install</b>. IncluMV opens in its own window and gets an icon on your desktop or in the dock.'],
+      ['Mac with Safari', 'In Safari on a Mac, choose <b>File → Add to Dock</b>.']
+    ]
+  };
+  function vInstall() {
+    const d = S.instD || device(), done = standalone();
+    const tabs = [['ios', 'iPhone / iPad'], ['android', 'Android'], ['laptop', 'Laptop']];
+    return `<div class="fm-h"><div class="fm-k">INSTALL</div><h1 style="font-size:26px">Add IncluMV to your Home Screen</h1><p>Install it like an app: its own icon, full screen, faster to open. It is free and takes a few seconds. No App Store needed.</p></div>
+      ${done ? '<div class="in-ok">✓ You are using the installed IncluMV app.</div>' : ''}
+      ${!done && deferred ? `<button class="fm-btn in-now" data-a="instNow">${I.dl}<span>Install IncluMV now</span></button>` : ''}
+      ${!done && isIOS && (inApp || iosOther) && d === 'ios' ? '<div class="in-warn">You are not in Safari. Open this page in Safari first: tap ••• or the share icon and choose <b>Open in Safari</b>.</div>' : ''}
+      <div class="rf-tabs">${tabs.map(([k, t]) => `<button class="${d === k ? 'on' : ''}" data-a="instD" data-v="${k}">${t}</button>`).join('')}</div>
+      <div class="fm-card in-steps">${STEPS[d].map(([t, x], i) => `<div class="in-st"><i>${i + 1}</i><div><b>${t}</b><p>${x}</p></div></div>`).join('')}</div>
+      <div class="fm-sh">Good to know</div><div class="fm-card fm-sec in-faq">
+        <p><b>Your work is safe.</b> After you install, sign in with the same email and your students, ICPs and forms come back from the school cloud.</p>
+        <p><b>Updates are automatic.</b> You always get the newest version when you open the app with internet.</p>
+        <p><b>Share with a colleague:</b> <button class="rf-lnk" data-a="instCopy">copy the app link</button></p></div>`;
+  }
+  ACT.instD = d => { S.instD = d.v; render(); };
+  ACT.instNow = async () => {
+    if (!deferred) { push('inst'); return; }
+    deferred.prompt(); try { const r = await deferred.userChoice; if (r && r.outcome === 'accepted') toast('Installing IncluMV…'); } catch (e) { } deferred = null; render();
+  };
+  ACT.instCopy = async () => { try { await navigator.clipboard.writeText(URL_APP); toast('Link copied'); } catch (e) { prompt('Copy this link', URL_APP); } };
+  ACT.instHide = () => { try { localStorage.setItem('imv-inst-hide', String(Date.now())); } catch (e) { } render(); };
+  ACT.instGo = () => { if (deferred) ACT.instNow(); else push('inst'); };
+
+  Object.assign(TOP_TITLE, { inst: 'Install app' });
+  const base = routeMain;
+  routeMain = function () {
+    const c = (typeof cur === 'function' && cur()) || '';
+    if (c === 'inst') return vInstall();
+    const h = base.apply(this, arguments);
+    // banner on Home, until installed or hidden for 7 days
+    try {
+      if (!c && S.tab === 'home' && !standalone()) {
+        const hid = +localStorage.getItem('imv-inst-hide') || 0;
+        if (Date.now() - hid > 7 * 864e5) return `<div class="in-ban"><span class="in-ico">${typeof imvMark === 'function' ? imvMark(44) : ''}</span><div class="in-bt"><b>Install IncluMV</b><small>Add it to your Home Screen. Opens like an app.</small></div><button class="in-go" data-a="instGo">${deferred ? 'Install' : 'How'}</button><button class="in-x" data-a="instHide" aria-label="Hide">×</button></div>` + h;
+      }
+    } catch (e) { }
+    return h;
+  };
+  if (typeof vMore === 'function') {
+    const m0 = vMore;
+    vMore = function () {
+      const h = m0.apply(this, arguments);
+      if (standalone()) return h;
+      const card = `<button class="fm-more in-more" data-a="stack" data-v="inst"><span class="fm-i">📲</span><span class="fm-x"><b>Install IncluMV app</b><small>Add to Home Screen on iPhone, Android or laptop</small></span><span class="fm-c">›</span></button>`;
+      const i = h.indexOf('<button class="fm-more'); return i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h;
+    };
+  }
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.in-ban{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E6EAF2;border-radius:22px;padding:12px 12px 12px 12px;margin:4px 0 14px;box-shadow:0 6px 18px rgba(15,30,79,.06)}
+.in-ico svg{display:block;border-radius:12px}.in-bt{flex:1;min-width:0}.in-bt b{display:block;font-size:15px;color:#0F172A}.in-bt small{display:block;font-size:12.5px;color:#64748B;line-height:1.35}
+.in-go{height:40px;padding:0 16px;border-radius:12px;border:0;background:#1E3A8A!important;color:#fff!important;font-weight:800;font-size:14px}
+.in-x{width:32px;height:32px;border:0;border-radius:10px;background:#F1F5F9!important;color:#64748B!important;font-size:20px;line-height:1}
+.in-more{background:linear-gradient(135deg,#2747B8,#13235B)!important}
+.in-now{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;height:52px}
+.in-ok{background:#ECFDF5;color:#166534;border-radius:16px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.in-warn{background:#FFFBEB;color:#92400E;border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.45;margin-bottom:12px}
+.in-steps{padding:6px 16px}.in-st{display:flex;gap:14px;padding:14px 0;border-top:1px solid #EEF1F6}.in-st:first-child{border-top:0}
+.in-st i{flex:none;width:32px;height:32px;border-radius:50%;background:#1E3A8A;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center}
+.in-st>div>b{display:block;font-size:15px;color:#0F172A}.in-st p b{display:inline;color:#0F172A}.in-st p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:#475569}.in-st svg{vertical-align:-4px;color:#1E3A8A}
+.in-faq p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#475569}.in-faq p:last-child{margin:0}
+html.hx-dark .in-ban{background:#121B2E;border-color:#1F2A40}html.hx-dark .in-bt b{color:#F1F5F9}`;
+  try { render(); } catch (e) { }
 })();
 </script>
 </body>
