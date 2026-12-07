@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123249">
+<meta name="robots" content="noindex">
+<title>IncluMV · Owner portal</title>
+<style>
+:root{--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--navy:#123249;--sea:#2D5B75;--bg:#F4F7FA}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--sea),var(--navy) 60%,#061222);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 16px}
+.top .row{display:flex;align-items:center;gap:12px;max-width:980px;margin:0 auto}
+.logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:800}
+.top h1{font-size:18px;margin:0;line-height:1.2}.top small{display:block;color:#A9C4D4;font-size:12.5px}
+.top .sp{flex:1}
+.tb{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:720px){.stats{grid-template-columns:repeat(6,1fr)}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;cursor:pointer;text-align:left}
+.stat b{display:block;font-size:24px;letter-spacing:-.5px}.stat span{font-size:12.5px;color:var(--mut)}
+.stat.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(18,50,73,.15)}
+.stat.warn b{color:#B45309}.stat.ok b{color:#047857}.stat.bad b{color:#B91C1C}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+.bar input{flex:1;height:44px;border:1px solid #CBD5E1;border-radius:12px;padding:0 13px;background:#fff}
+.list{display:grid;gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 15px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.hd{display:flex;gap:12px;align-items:flex-start}
+.av{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--sea),var(--navy));color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.who{flex:1;min-width:0}.who b{display:block;font-size:15.5px}.who .em{color:var(--mut);font-size:13px;word-break:break-all}
+.who .sc{font-size:13px;color:#334155;margin-top:2px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.p-wait{background:#FEF3C7;color:#92400E}.p-act{background:#D1FAE5;color:#065F46}.p-end{background:#FEE2E2;color:#991B1B}.p-pause{background:#E2E8F0;color:#334155}.p-own{background:#DBEAFE;color:#1E3A8A}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--mut)}
+.meta b{color:#334155;font-weight:600}
+.paid{margin-top:10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:9px 11px;font-size:13.5px;color:#78350F}
+.anote{margin-top:8px;background:#F1F5F9;border-radius:10px;padding:8px 11px;font-size:13px;color:#334155}
+.acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.b{border:1px solid #CBD5E1;background:#fff;color:var(--navy);border-radius:10px;padding:9px 12px;font-weight:600;font-size:13.5px;cursor:pointer}
+.b.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.b.red{color:#B91C1C;border-color:#FECACA}
+.b:disabled{opacity:.5}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px}
+.box h2{font-size:16px;margin:0 0 4px}.box p{margin:0 0 12px;color:var(--mut);font-size:13.5px}
+.f{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:12px}
+.f input,.f textarea{display:block;width:100%;margin-top:6px;border:1px solid #CBD5E1;border-radius:10px;padding:11px 12px;background:#fff;font-size:15px}
+.f textarea{min-height:96px;resize:vertical}
+.empty{text-align:center;color:var(--mut);padding:30px 10px;background:#fff;border:1px dashed #CBD5E1;border-radius:16px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#0F172A;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+.login{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 40px}
+.login h1{font-size:26px;margin:22px 0 6px;letter-spacing:-.5px}.login p{color:var(--mut);margin:0 0 18px}
+.login .card{padding:16px}
+.big{display:block;width:100%;height:50px;border:0;border-radius:14px;background:var(--navy);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}.brand .logo{background:linear-gradient(135deg,var(--sea),var(--navy));color:#fff}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const SBU = 'https://owplipiwewflxcocrcyu.supabase.co', SBK = 'sb_publishable_qrO-n4qtezxZ2aDY6SpJnQ_YQudW2tu', SK = 'imv-owner';
+  const $app = document.getElementById('app');
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const ago = d => { if (!d) return 'never'; const m = (Date.now() - new Date(d)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+  let S = load(), D = null, F = 'wait', Q = '', busy = false;
+  function load() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
+  function keep(d) { S = { access: d.access_token, refresh: d.refresh_token || (S && S.refresh), email: (d.user && d.user.email) || (S && S.email), exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000 }; localStorage.setItem(SK, JSON.stringify(S)); }
+  function out() { localStorage.removeItem(SK); S = null; D = null; login(); }
+  function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+  async function auth(path, body) {
+    let r; try { r = await fetch(SBU + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error('No internet connection.'); }
+    const d = await r.json().catch(() => null);
+    if (!r.ok) { const m = (d && (d.msg || d.error_description || d.message)) || 'Error ' + r.status; throw new Error(/invalid login/i.test(m) ? 'Wrong email or password.' : /not confirmed/i.test(m) ? 'Confirm this email in the IncluMV app first.' : m); }
+    return d;
+  }
+  async function rpc(fn, body, again = true) {
+    if (S && S.exp && Date.now() > S.exp && S.refresh) { try { keep(await auth('token?grant_type=refresh_token', { refresh_token: S.refresh })); } catch (e) { } }
+    let r; try { r = await fetch(SBU + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBK, Authorization: 'Bearer ' + (S && S.access), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+    catch (e) { throw new Error('No internet connection.'); }
+    if (r.status === 401 && again && S && S.refresh) { try { keep(await auth('token?grant_type=refresh_token', { refresh_token: S.refresh })); } catch (e) { out(); throw new Error('Please sign in again.'); } return rpc(fn, body, false); }
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && d.message) || 'Error ' + r.status);
+    return d;
+  }
+
+  /* ---------- sign in ---------- */
+  function login(err) {
+    $app.innerHTML = `<div class="login"><div class="brand"><div class="logo">IM</div><div><b>IncluMV</b><div style="color:var(--mut);font-size:13px">Owner portal</div></div></div>
+      <h1>Owner sign in</h1><p>Only the IncluMV owner can open this page. Use your IncluMV email and password.</p>
+      ${err ? `<div class="err">${E(err)}</div>` : ''}
+      <div class="card"><label class="f">Email<input id="em" type="email" autocomplete="username" value="${E((S && S.email) || 'inclumv@gmail.com')}"></label>
+      <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
+      <button class="big" id="go">Sign in</button></div></div>`;
+    const go = document.getElementById('go');
+    const run = async () => {
+      go.disabled = true; go.textContent = 'Signing in…';
+      try { keep(await auth('token?grant_type=password', { email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value })); await refresh(); }
+      catch (e) { login(e.message); }
+    };
+    go.onclick = run; document.getElementById('pw').onkeydown = e => { if (e.key === 'Enter') run(); };
+  }
+
+  /* ---------- data ---------- */
+  function kind(u) {
+    if (u.is_owner) return 'own';
+    if (u.status === 'blocked') return 'pause';
+    const left = u.paid_until ? new Date(u.paid_until) - Date.now() : null;
+    if (u.status === 'active' && left > 0) return left < 7 * 864e5 ? 'soon' : 'act';
+    if (u.paid_until) return 'end';
+    return 'wait';
+  }
+  const PILL = { own: ['p-own', 'Owner'], pause: ['p-pause', 'Paused'], act: ['p-act', 'Active'], soon: ['p-act', 'Active · ends soon'], end: ['p-end', 'Plan ended'], wait: ['p-wait', 'Waiting'] };
+  async function refresh() {
+    try { D = await rpc('imv_admin_list'); render(); }
+    catch (e) { if (/owner/i.test(e.message)) { $app.innerHTML = ''; return login('This account is not the IncluMV owner. Sign in with ' + 'the owner email.'); } if (!S) return; render(e.message); }
+  }
+  async function act(uid, a, months, note) {
+    if (busy) return; busy = true;
+    try { D = await rpc('imv_admin_set', { uid, act: a, months: months || 1, note: note == null ? null : note }); render(); toast('Saved'); }
+    catch (e) { toast(e.message); } finally { busy = false; }
+  }
+
+  /* ---------- screen ---------- */
+  function render(err) {
+    if (!D) return;
+    const users = D.users || [], k = {}; users.forEach(u => { const x = kind(u); k[x] = (k[x] || 0) + 1; });
+    const waitPaid = users.filter(u => u.pay_new && !u.is_owner).length;
+    const tiles = [['wait', 'Waiting', (k.wait || 0), 'warn'], ['act', 'Active', (k.act || 0) + (k.soon || 0), 'ok'], ['soon', 'Ending in 7 days', k.soon || 0, 'warn'], ['end', 'Plan ended', k.end || 0, 'bad'], ['pause', 'Paused', k.pause || 0, ''], ['all', 'All teachers', users.length, '']];
+    const q = Q.toLowerCase();
+    let list = users.filter(u => F === 'all' || kind(u) === F || (F === 'act' && kind(u) === 'soon'));
+    if (q) list = users.filter(u => [u.name, u.email, u.school, u.pay_note].join(' ').toLowerCase().includes(q));
+    if (F === 'wait' || F === 'end') list.sort((a, b) => (b.pay_new ? 1 : 0) - (a.pay_new ? 1 : 0) || new Date(b.pay_at || b.created_at) - new Date(a.pay_at || a.created_at));
+    if (F === 'soon' || F === 'act') list.sort((a, b) => new Date(a.paid_until) - new Date(b.paid_until));
+    const cards = list.map(u => {
+      const x = kind(u), [pc, pt] = PILL[x], ini = String(u.name || u.email || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+      const live = x === 'act' || x === 'soon';
+      const days = u.paid_until ? Math.ceil((new Date(u.paid_until) - Date.now()) / 864e5) : null;
+      return `<div class="card"><div class="hd"><div class="av">${E(ini)}</div><div class="who"><b>${E(u.name || u.email.split('@')[0])}</b><div class="em">${E(u.email)}</div>${u.school ? `<div class="sc">${E(u.school)}${u.role ? ' · ' + E(u.role) : ''}</div>` : ''}</div><span class="pill ${pc}">${pt}</span></div>
+        <div class="meta"><span>Joined <b>${fmt(u.created_at)}</b></span><span>Last seen <b>${ago(u.last_sign_in_at)}</b></span>${u.paid_until ? `<span>${live ? 'Plan until' : 'Ended'} <b>${fmt(u.paid_until)}</b>${live ? ` (${days} day${days === 1 ? '' : 's'})` : ''}</span>` : ''}${u.confirmed ? '' : '<span style="color:#B45309"><b>Email not confirmed</b></span>'}</div>
+        ${u.pay_note ? (u.pay_new ? `<div class="paid">💳 New payment note: <b>${E(u.pay_note)}</b>${u.pay_at ? ' · ' + fmt(u.pay_at) : ''}</div>` : `<div class="anote">Last payment note: ${E(u.pay_note)} · ${fmt(u.pay_at)}</div>`) : ''}
+        ${u.admin_note ? `<div class="anote">📝 ${E(u.admin_note)}</div>` : ''}
+        ${x === 'own' ? '' : `<div class="acts">
+          ${x === 'pause' ? `<button class="b pri" data-a="unblock" data-u="${u.id}">Unpause</button>` : `<button class="b pri" data-a="activate" data-m="1" data-u="${u.id}">${live ? '+1 month' : 'Activate 1 month'}</button><button class="b" data-a="activate" data-m="3" data-u="${u.id}">+3 months</button>`}
+          ${live ? `<button class="b" data-a="remove_month" data-u="${u.id}">−1 month</button>` : ''}
+          <button class="b" data-a="note" data-u="${u.id}">Note</button>
+          ${x === 'pause' ? '' : `<button class="b red" data-a="block" data-u="${u.id}">Pause</button>`}</div>`}</div>`;
+    }).join('');
+    $app.innerHTML = `<div class="top"><div class="row"><div class="logo">IM</div><div><h1>IncluMV owner</h1><small>${E(S && S.email)}</small></div><div class="sp"></div><button class="tb" data-a="reload">Refresh</button><button class="tb" data-a="out">Sign out</button></div></div>
+      <main>${err ? `<div class="err">${E(err)}</div>` : ''}
+      ${waitPaid ? `<div class="paid" style="margin:0 0 12px">💳 <b>${waitPaid}</b> teacher${waitPaid === 1 ? ' says they have' : 's say they have'} paid. Check your bank, then tap <b>Activate</b> or <b>+1 month</b>.</div>` : ''}
+      <div class="stats">${tiles.map(([f, l, n, c]) => `<button class="stat ${c} ${F === f && !Q ? 'on' : ''}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+      <div class="bar"><input id="q" placeholder="Search name, email, school or payment note" value="${E(Q)}"></div>
+      <div class="list">${cards || `<div class="empty">No teachers here.</div>`}</div>
+      <div class="box"><h2>Plan and payment details</h2><p>Teachers see this on the locked screen.</p>
+        <label class="f">Monthly price<input id="price" value="${E(D.price || '')}" placeholder="MVR 100 / month"></label>
+        <label class="f">Bank details<textarea id="bank" placeholder="BML account 7730000000000&#10;Name: IncluMV">${E(D.bank || '')}</textarea></label>
+        <button class="b pri" data-a="settings">Save details</button></div>
+      <p style="text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px">New teachers are locked until you activate them. Activating adds months from today, or from the end of their current plan.</p></main>`;
+    const qi = document.getElementById('q');
+    qi.oninput = () => { Q = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
+  }
+
+  $app.addEventListener('click', async e => {
+    const f = e.target.closest('[data-f]'); if (f) { F = f.dataset.f; Q = ''; return render(); }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, uid = b.dataset.u, u = D && (D.users || []).find(x => x.id === uid), who = u ? (u.name || u.email) : '';
+    if (a === 'reload') { b.textContent = '…'; return refresh(); }
+    if (a === 'out') return out();
+    if (a === 'settings') {
+      b.disabled = true;
+      try { D = await rpc('imv_admin_settings', { price: document.getElementById('price').value, bank: document.getElementById('bank').value }); render(); toast('Details saved'); }
+      catch (x) { toast(x.message); b.disabled = false; }
+      return;
+    }
+    if (a === 'activate') { const m = +b.dataset.m; if (!confirm(`Give ${who} ${m} month${m > 1 ? 's' : ''}?`)) return; return act(uid, 'activate', m); }
+    if (a === 'remove_month') { if (!confirm(`Remove 1 month from ${who}?`)) return; return act(uid, 'remove_month'); }
+    if (a === 'block') { if (!confirm(`Pause ${who}? They cannot use IncluMV until you unpause them.`)) return; return act(uid, 'block'); }
+    if (a === 'unblock') return act(uid, 'unblock');
+    if (a === 'note') { const n = prompt('Private note about ' + who + ' (only you see this):', (u && u.admin_note) || ''); if (n == null) return; return act(uid, 'note', 1, n); }
+  });
+
+  if (S && S.access) { $app.innerHTML = '<p style="text-align:center;margin-top:30vh;color:#64748B">Loading…</p>'; refresh(); } else login();
+})();
+</script>
+</body>
+</html>

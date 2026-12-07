@@ -10762,8 +10762,8 @@ function regApply2026() {
 
 /* ==================== Learning goals subject tabs: three equal tabs on one line ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `#main .lg-tabs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px;background:#E9EDF3;border-radius:13px;padding:4px}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `#main .lg-tabs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px;background:#E9EDF3;border-radius:13px;padding:4px}
 #main .lg-tabs button{display:flex!important;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:9px 4px!important;min-width:0;border-radius:10px;border:0;background:transparent;font-size:13.5px;font-weight:600;color:#475569;box-shadow:none}
 #main .lg-tabs button b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#fff;color:#334155;font-size:11px;font-weight:700;margin:0}
 #main .lg-tabs button span{font-size:9px!important;color:#94A3B8;margin:0}
@@ -12206,8 +12206,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 /* ==================== Next academic year locked with a one-time password ==================== */
 (function () {
   const PWH = 'u2f5w', ph = v => { let h = 7; for (const c of String(v)) h = (h * 131 + c.charCodeAt(0) * 17) % 60466175; return h.toString(36).slice(-5); };
-  const st = document.createElement('style');
-  st.textContent = `.pw-in{width:100%;height:54px;border:1px solid #C7D2EC;border-radius:14px;text-align:center;font:800 24px inherit;font-family:inherit;letter-spacing:12px;color:#083C42;background:#F8FAFC;margin:10px 0}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `.pw-in{width:100%;height:54px;border:1px solid #C7D2EC;border-radius:14px;text-align:center;font:800 24px inherit;font-family:inherit;letter-spacing:12px;color:#083C42;background:#F8FAFC;margin:10px 0}
 .pw-in.bad{border-color:#FCA5A5;background:#FEF2F2;animation:pwShake .3s}@keyframes pwShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .pw-err{color:#B91C1C;font-size:12px;text-align:center;min-height:16px}`;
   document.head.appendChild(st);
@@ -12251,8 +12251,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 
 /* ==================== Sign-in (clean white): logo row, greeting, soft fields, motto ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `html:has(body.locked),html body.locked.locked,body.locked,body.locked #app,body.locked main,body.locked #main,body.locked .main{background:#fff!important}body.locked #main{transform:none!important;animation:none!important}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `html:has(body.locked),html body.locked.locked,body.locked,body.locked #app,body.locked main,body.locked #main,body.locked .main{background:#fff!important}body.locked #main{transform:none!important;animation:none!important}
 .si2{max-width:400px;margin:0 auto;padding:44px 24px 90px;position:relative;min-height:calc(100vh - 20px)}
 .si2-bar{position:fixed;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#0E7C86,#0EA5E9 60%,#22C55E);z-index:5}
 .si2-row{display:flex;align-items:center;gap:12px}.si2-row img{width:56px;height:56px;object-fit:contain;flex:none}
@@ -12282,8 +12282,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 
 /* ==================== Opening screen: school seal inside a navy ring that fills while loading ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `#splash.sp1{background:#fff!important;display:grid;place-items:center}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `#splash.sp1{background:#fff!important;display:grid;place-items:center}
 #splash.sp1 .sp1-c{display:flex;flex-direction:column;align-items:center;animation:sp1In .6s ease both}
 #splash.sp1 .sp1-rg{position:relative;width:170px;height:170px;display:grid;place-items:center}
 #splash.sp1 .sp1-rg svg{position:absolute;inset:0}
@@ -12391,8 +12391,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 
 /* ==================== Scheme of work: every indicator of a subject, planned term by term and week by week for each teacher ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `.sw-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}.sw-pills::-webkit-scrollbar{display:none}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `.sw-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}.sw-pills::-webkit-scrollbar{display:none}
 .sw-pills button{flex:none;border:1px solid #E2E8F0;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px inherit;font-family:inherit;color:#334155}.sw-pills button.on{background:#0E7C86;border-color:#0E7C86;color:#fff}
 .sw-seg{display:grid;grid-template-columns:repeat(3,1fr);background:#E9EDF5;border-radius:12px;padding:3px;gap:2px;margin-bottom:12px}
 .sw-seg button{border:0;background:none;border-radius:9px;height:36px;font:700 13px inherit;font-family:inherit;color:#475569}.sw-seg button.on{background:#fff;color:#0E7C86;box-shadow:0 1px 3px rgba(15,23,42,.15)}
@@ -12605,8 +12605,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 
 /* ==================== Key documents: IED documents list (added by hand; ied.gov.mv does not allow automatic reading) ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `.kd-h{background:radial-gradient(circle at 100% 0,transparent 60px,rgba(255,255,255,.06) 61px,transparent 62px,transparent 95px,rgba(255,255,255,.06) 96px,transparent 97px),linear-gradient(135deg,#0E7C86,#083C42);color:#fff;border-radius:20px;padding:16px;margin:12px 0}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `.kd-h{background:radial-gradient(circle at 100% 0,transparent 60px,rgba(255,255,255,.06) 61px,transparent 62px,transparent 95px,rgba(255,255,255,.06) 96px,transparent 97px),linear-gradient(135deg,#0E7C86,#083C42);color:#fff;border-radius:20px;padding:16px;margin:12px 0}
 .kd-h small{font-size:11px;font-weight:700;letter-spacing:.06em;opacity:.7}.kd-h b{display:block;font-size:18px;margin:3px 0 4px}.kd-h p{margin:0;font-size:12.5px;opacity:.8}
 .kd-h .r{display:flex;gap:6px;margin-top:12px}.kd-h button,.kd-h a{flex:1 1 auto;white-space:nowrap;padding:0 10px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font:700 12.5px inherit;font-family:inherit;display:grid;place-items:center;text-decoration:none}
 .kd-i{display:flex;gap:11px;padding:12px 14px;border-top:1px solid #F1F3F7;align-items:flex-start}.kd-i:first-child{border-top:0}
@@ -12683,8 +12683,8 @@ const DP_HOME = { English: 'Parents practise the letter sounds or words of the w
 
 /* ==================== Key documents: IED PDF files uploaded to the school's cloud (shared with every teacher) ==================== */
 (function () {
-  const st = document.createElement('style');
-  st.textContent = `.kf-up{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px dashed #C7D2EC;border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `.kf-up{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px dashed #C7D2EC;border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
 .kf-up b{display:block;font-size:14px;color:#0E7C86}.kf-up small{font-size:12px;color:#64748B}.kf-up i{width:40px;height:40px;border-radius:12px;background:#ECF6F6;display:grid;place-items:center;font-style:normal;font-size:18px;color:#0E7C86;flex:none}
 .kf-bar{height:6px;border-radius:9px;background:#EEF2F7;overflow:hidden;margin-top:8px}.kf-bar span{display:block;height:100%;background:#0E7C86;transition:width .3s}
 .kf-sz{font-size:11px;color:#94A3B8;margin-left:6px}`;
@@ -16600,7 +16600,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   /* on opening the app: refresh status and take newer records saved from another phone */
   setTimeout(() => { if (C.access) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && on() && C.dirty) upload(); });
-  window.IMVC = { get C() { return C; }, upload, pull, settle, status };
+  window.IMVC = { get C() { return C; }, upload, pull, settle, status, rq };
 })();
 
 </script>
@@ -16850,5 +16850,139 @@ html [data-a].card:active,html [data-a].hx-t:active,html [data-a].sg-card:active
 })();
 
 </script>
+<script>
+/* IncluMV plan lock: a teacher can use the app only after the owner activates their plan. */
+(function () {
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const me = window.IHS && IHS.me && IHS.me();
+  if (!me) return;                                 /* sign-in screen is showing */
+  const KEY = 'imv-sub:' + (me.uid || me.id);
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const write = s => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ checked: Date.now() }, s))); } catch (e) { } };
+  const okNow = s => !!s && (s.owner || (s.active && s.paid_until && new Date(s.paid_until).getTime() > Date.now()));
+  const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+  const first = String(me.name || '').trim().split(/\s+/)[0];
+  const ST = { view: 'checking', s: read(), err: '', busy: false };
+
+  async function rpc(fn, body) {
+    if (!window.IMVC || !IMVC.rq) throw new Error('offline');
+    if (!IMVC.C || !IMVC.C.access) throw new Error('signin');
+    return IMVC.rq('rpc/' + fn, { method: 'POST', body: body || {} });
+  }
+  async function check() {
+    try {
+      const s = await rpc('imv_sub_me');
+      ST.s = s; write(s); ST.err = '';
+      if (okNow(s)) { unlock(); return; }
+      ST.view = s.status === 'blocked' ? 'blocked' : (s.paid_until ? 'ended' : 'pending');
+    } catch (e) {
+      const m = String(e && e.message || e);
+      ST.view = /signin|sign in again|JWT|401/i.test(m) ? 'signin' : 'offline';
+      ST.err = ST.view === 'offline' && !/offline|fetch|internet|reach/i.test(m) ? m : '';
+    }
+    show();
+  }
+
+  function card() {
+    const s = ST.s || {};
+    const bank = String(s.bank || '').trim();
+    const sent = s.pay_note ? `<div class="sg-ok">✓ We got your payment note <b>${E(s.pay_note)}</b>${s.pay_at ? ' on ' + fmt(s.pay_at) : ''}. The IncluMV owner will turn on your plan soon. Tap <b>Check again</b> after that.</div>` : '';
+    return `<div class="sg-plan"><div><b>Monthly plan</b><span>Full IncluMV for one month</span></div><em>${E(s.price || '')}</em></div>
+      <div class="sg-box"><div class="sg-cap">1 · Pay by bank transfer</div>
+        ${bank ? `<pre class="sg-bank">${E(bank)}</pre><button class="sg-mini" data-sg="copy">Copy bank details</button>` : '<p class="sg-muted">The owner will share the bank details with you.</p>'}
+      </div>
+      <div class="sg-box"><div class="sg-cap">2 · Tell us you paid</div>
+        <label class="sg-f">Transfer reference or note<input id="sgNote" maxlength="300" placeholder="e.g. BML ref 1234 · Aishath, Grade 3" value=""></label>
+        <button class="sg-btn" data-sg="paid">I have paid</button>
+      </div>${sent}`;
+  }
+  function html() {
+    const v = ST.view, s = ST.s || {};
+    let h1 = '', p = '', body = '';
+    if (v === 'checking') { h1 = 'Checking your plan…'; p = 'One moment.'; }
+    else if (v === 'offline') { h1 = 'Connect to the internet'; p = 'IncluMV needs the internet once to check your plan.' + (ST.err ? ' (' + E(ST.err) + ')' : ''); }
+    else if (v === 'signin') { h1 = 'Please sign in again'; p = 'Your sign-in has ended. Sign out, then sign in with your email and password.'; }
+    else if (v === 'blocked') { h1 = 'Your account is paused'; p = 'Please contact the IncluMV owner.'; }
+    else if (v === 'ended') { h1 = 'Your plan has ended'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Your monthly plan ended on <b>${fmt(s.paid_until)}</b>. Pay for the next month to keep using IncluMV. Your records are safe.`; body = card(); }
+    else { h1 = 'Waiting for approval'; p = `${first ? 'Hi ' + E(first) + '. ' : ''}Your account is ready. To start using IncluMV, pay for the monthly plan. The owner then turns it on.`; body = card(); }
+    return `<div class="sg-wrap"><div class="sg-mark">${typeof logoSVG === 'function' ? logoSVG(40, false, 'sg') : ''}<div><b>IncluMV</b><span>${E(me.email || '')}</span></div></div>
+      <h1>${h1}</h1><p class="sg-sub">${p}</p>${ST.msg ? `<div class="sg-msg">${E(ST.msg)}</div>` : ''}${body}
+      ${v === 'checking' ? '' : `<button class="sg-btn sg-g" data-sg="check">${ST.busy ? 'Checking…' : 'Check again'}</button>`}
+      <button class="sg-link" data-sg="out">Sign out</button></div>`;
+  }
+  function show() {
+    let el = document.getElementById('imvLock');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'imvLock'; document.body.appendChild(el);
+      el.addEventListener('click', onClick);
+      document.documentElement.classList.add('sg-locked');
+    }
+    const keep = (document.getElementById('sgNote') || {}).value;
+    el.innerHTML = html();
+    if (keep) { const n = document.getElementById('sgNote'); if (n) n.value = keep; }
+  }
+  function unlock() {
+    const el = document.getElementById('imvLock'); if (el) el.remove();
+    document.documentElement.classList.remove('sg-locked');
+  }
+  async function onClick(e) {
+    const b = e.target.closest('[data-sg]'); if (!b) return;
+    const a = b.dataset.sg; ST.msg = '';
+    if (a === 'out') { try { localStorage.removeItem(KEY); } catch (x) { } return IHS.signOut(); }
+    if (a === 'check') { ST.busy = true; show(); await check(); ST.busy = false; if (document.getElementById('imvLock')) { if (!okNow(ST.s) && ST.view !== 'offline') ST.msg = 'Not turned on yet. Please check again later.'; show(); } return; }
+    if (a === 'copy') { const t = (ST.s && ST.s.bank) || ''; try { await navigator.clipboard.writeText(t); ST.msg = 'Bank details copied.'; } catch (x) { ST.msg = 'Could not copy. Press and hold the details to copy.'; } return show(); }
+    if (a === 'paid') {
+      const n = (document.getElementById('sgNote') || {}).value || '';
+      if (!n.trim()) { ST.msg = 'Type the transfer reference first.'; return show(); }
+      b.disabled = true; b.textContent = 'Sending…';
+      try { const s = await rpc('imv_sub_request', { note: n.trim() }); ST.s = s; write(s); ST.msg = 'Thank you. The owner will turn on your plan soon.'; if (okNow(s)) return unlock(); }
+      catch (x) { ST.msg = /offline|fetch|reach|internet/i.test(String(x.message)) ? 'No internet. Connect and try again.' : String(x.message || x); }
+      return show();
+    }
+  }
+
+  /* owner: show a link to the owner portal in More */
+  if (typeof vMore === 'function') {
+    const base = vMore;
+    vMore = function () {
+      const h = base.apply(this, arguments), s = read();
+      if (!(s && s.owner)) return h;
+      return `<a class="sg-own" href="admin.html" target="_blank" rel="noopener"><b>Owner portal</b><span>Approve teachers and manage plans</span><i>›</i></a>` + h;
+    };
+  }
+
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+  html.sg-locked body{overflow:hidden}
+  #imvLock{position:fixed;inset:0;z-index:2147483600;overflow:auto;background:linear-gradient(160deg,#EAF2F7 0%,#F7FAFC 55%,#FBF4F1 100%);color:#0F172A;font-family:inherit;-webkit-font-smoothing:antialiased}
+  #imvLock .sg-wrap{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 34px)}
+  #imvLock .sg-mark{display:flex;align-items:center;gap:10px}#imvLock .sg-mark b{display:block;font-size:17px}#imvLock .sg-mark span{display:block;font-size:12.5px;color:#64748B}
+  #imvLock h1{font-size:27px;letter-spacing:-.6px;line-height:1.15;margin:26px 0 8px}
+  #imvLock .sg-sub{color:#475569;font-size:14.5px;line-height:1.55;margin:0 0 18px}
+  #imvLock .sg-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#2D5B75,#123249);color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+  #imvLock .sg-plan b{display:block;font-size:16px}#imvLock .sg-plan span{display:block;font-size:12.5px;color:#BFD3E0;margin-top:2px}#imvLock .sg-plan em{font-style:normal;font-weight:800;font-size:16px;white-space:nowrap}
+  #imvLock .sg-box{background:rgba(255,255,255,.85);border:1px solid #E2E8F0;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  #imvLock .sg-cap{font-size:12px;font-weight:700;color:#2D5B75;letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
+  #imvLock .sg-bank{white-space:pre-wrap;font:600 15px/1.5 ui-monospace,Menlo,monospace;background:#F1F5F9;border-radius:10px;padding:11px 12px;margin:0 0 10px;user-select:all;-webkit-user-select:all}
+  #imvLock .sg-muted{color:#64748B;font-size:14px;margin:0}
+  #imvLock .sg-f{display:block;font-size:13px;font-weight:600;color:#334155}
+  #imvLock .sg-f input{display:block;width:100%;box-sizing:border-box;margin:7px 0 12px;height:48px;border:1px solid #CBD5E1;border-radius:10px;padding:0 13px;font:inherit;font-size:16px;background:#fff;color:#0F172A}
+  #imvLock .sg-btn{display:block;width:100%;height:50px;border:0;border-radius:14px;background:#123249!important;color:#fff!important;backdrop-filter:none!important;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  #imvLock .sg-btn.sg-g{background:#fff!important;color:#123249!important;border:1.5px solid #123249;margin-top:6px}
+  #imvLock .sg-mini{border:1px solid #CBD5E1;background:#fff!important;border-radius:9px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:600;color:#123249}
+  #imvLock .sg-link{display:block;margin:16px auto 0;background:none!important;border:0;color:#B91C1C;font:inherit;font-size:14.5px;font-weight:600}
+  #imvLock .sg-ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-bottom:12px}
+  #imvLock .sg-msg{background:#FFF7ED;border:1px solid #FED7AA;color:#9A3412;border-radius:12px;padding:10px 13px;font-size:13.5px;margin-bottom:12px}
+  .sg-own{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-decoration:none;color:#fff;background:linear-gradient(135deg,#2D5B75,#123249);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+  .sg-own b{font-size:15.5px;flex:1 0 70%}.sg-own span{order:3;flex:1 0 100%;font-size:12.5px;color:#BFD3E0}.sg-own i{font-style:normal;font-size:22px;line-height:1}`;
+
+  /* decide: use a fresh "active" answer from this phone, else lock and ask the server */
+  if (okNow(ST.s)) { setTimeout(() => check().catch(() => { }), 1500); return; }
+  ST.view = 'checking';
+  const go = () => { show(); check(); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+</script>
+
 </body>
 </html>
