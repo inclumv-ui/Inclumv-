@@ -16950,9 +16950,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
     const s = ST.s || {};
     const bank = String(s.bank || '').trim();
     const sent = s.pay_note ? `<div class="sg-ok">✓ We got your ${s.slip ? 'transfer slip' : 'payment note'}${s.pay_note && s.pay_note !== 'Transfer slip' ? ` <b>${E(s.pay_note)}</b>` : ''}${s.pay_at ? ' on ' + fmt(s.pay_at) : ''}. The IncluMV owner will check it and turn on your plan. Tap <b>Check again</b> after that.</div>` : '';
-    const extra = Number(s.school_paid) > 0, pf = s.p_first || 199, pe = s.p_extra || 80;
-    return `<div class="sg-plan"><div><b>Monthly plan</b><span>${extra ? `Extra teacher at ${E(s.school || 'your school')}` : 'First teacher at your school'}</span></div><em>MVR ${E(s.amount || pf)}<small> / month</small></em></div>
-      <p class="sg-muted" style="font-size:12.5px;margin:-4px 2px 12px">${extra ? `${s.school_paid} teacher${s.school_paid == 1 ? ' is' : 's are'} already subscribed at your school, so you pay the lower price.` : `One teacher pays MVR ${pf} a month. Each extra teacher at the same school pays MVR ${pe} a month.`}</p>
+    const extra = Number(s.school_paid) > 0, pf = s.p_first || 199, pe = s.p_extra || 99.5;
+    return `<div class="sg-plan"><div><b>Monthly plan</b><span>${extra ? `Team teacher · ${E(s.team || 'shared team')}` : s.team ? `Lead teacher · ${E(s.team)}` : 'One teacher'}</span></div><em>MVR ${E(s.amount || pf)}<small> / month</small></em></div>
+      <p class="sg-muted" style="font-size:12.5px;margin:-4px 2px 12px">${extra ? `You share records with ${s.school_paid} other teacher${s.school_paid == 1 ? '' : 's'}, so you pay half (MVR ${pe}). Team total: MVR ${s.team_total || ''} a month.` : `The first teacher pays MVR ${pf} a month. Each extra teacher who shares the same records pays MVR ${pe} a month.`}</p>
       <div class="sg-box"><div class="sg-cap">1 · Pay by bank transfer</div>
         ${bank ? `<pre class="sg-bank">${E(bank)}</pre><button class="sg-mini" data-sg="copy">Copy bank details</button>` : '<p class="sg-muted">The owner will share the bank details with you.</p>'}
       </div>
@@ -18242,6 +18242,267 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   ACT.gxSearch = () => { S.gxS = !S.gxS; if (!S.gxS) S.gxQ = ''; render(); setTimeout(() => { const e = document.getElementById('gxQ'); if (e) e.focus(); }, 30); };
   document.addEventListener('input', e => { if (!e.target || e.target.id !== 'gxQ') return; S.gxQ = e.target.value; const l = document.getElementById('gxList'); if (l) l.innerHTML = gxList(); });
   try { render(); } catch (e) { }
+})();
+</script>
+<script>
+/* ==================== IncluMV shared team: teachers in one team work on the same records (no copies), each with their own login ==================== */
+(function () {
+  if (!window.IMVC || !IMVC.rq) return;
+  const rq = IMVC.rq, Cc = () => IMVC.C || {};
+  const myUid = () => Cc().uid || '';
+  const E = v => esc(v == null ? '' : String(v));
+  const SKEY = () => 'imv-team:' + myUid();
+  const PER_USER = new Set(['me', 'ui', 'theme', 'cloud', 'ihsInit', 'smpSeeded', 'smpPurged', 'v', 'created']);
+  const BIG = 4000;
+  const SIDMAP = new Set(['rb', 'icpf', 'indIcp', 'indEdited', 'indOut', 'dvRemoved']);   // records kept per student
+  const isSmp = id => /^smp/.test(String(id || ''));
+  let T = null;                 // team info from the server
+  let ST = { tid: '', seq: 0, base: {}, acc: '', role: '' };
+  let applying = false, pushT = null, syncing = false, lastErr = '', lastSync = 0, pendingRender = false;
+  try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(SKEY()) || '{}')); } catch (e) { }
+  const keep = () => { try { localStorage.setItem(SKEY(), JSON.stringify(ST)); } catch (e) { } };
+
+  const strip = v => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'string' && x.length > BIG && x.slice(0, 5) === 'data:') ? null : x));
+  function keepBlobs(n, o) {
+    if (!n || !o || typeof n !== 'object' || typeof o !== 'object') return;
+    for (const k in o) { const ov = o[k];
+      if (typeof ov === 'string' && ov.length > BIG && ov.slice(0, 5) === 'data:') { if (n[k] == null) n[k] = ov; }
+      else if (ov && typeof ov === 'object' && n[k] && typeof n[k] === 'object') keepBlobs(n[k], ov); }
+  }
+  const K = (kind, rid) => kind + '\u0001' + rid;
+  const isList = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
+  const sidOf = (k, x) => k === 'students' ? String(x.id) : (x.sid || x.studentId || x.student || null);
+
+  /* the whole database, as one record per student, per attendance mark, per list item */
+  function explode(db) {
+    const out = {};
+    const put = (kind, rid, sid, data) => { const s = strip(data); out[K(kind, rid)] = { kind, rid: String(rid), student_id: sid == null ? null : String(sid), data: s, h: JSON.stringify(s) }; };
+    Object.keys(db || {}).forEach(k => {
+      if (PER_USER.has(k)) return;
+      const v = db[k];
+      if (v === undefined || typeof v === 'function') return;
+      if (k === 'att' && v && typeof v === 'object') {
+        put('T', k, null, 'map');
+        Object.keys(v).forEach(ak => { const r = v[ak] || {}; Object.keys(r).forEach(sid => { if (!isSmp(sid) && r[sid] != null) put('A', ak + '|' + sid, sid, r[sid]); }); });
+      } else if (SIDMAP.has(k) && v && typeof v === 'object' && !Array.isArray(v)) {
+        put('T', k, null, 'map');
+        Object.keys(v).forEach(sid => { if (!isSmp(sid) && v[sid] !== undefined) put('M:' + k, sid, sid, v[sid]); });
+      } else if (k === 'asm' && v && typeof v === 'object' && !Array.isArray(v)) {
+        put('T', k, null, 'map');
+        Object.keys(v).forEach(y => { const r = v[y] || {}; Object.keys(r).forEach(sid => { if (!isSmp(sid)) put('Y', y + '|' + sid, sid, r[sid]); }); });
+      } else if (isList(v)) {
+        put('T', k, null, 'list');
+        v.forEach(x => { const sid = sidOf(k, x); if (isSmp(x.id) || isSmp(sid)) return; put('L:' + k, x.id, sid, x); });
+      } else put('C', k, null, v);
+    });
+    return out;
+  }
+  /* put one record from the server into the database */
+  function applyRow(db, r) {
+    const del = r.deleted, d = r.data;
+    if (r.kind === 'T') { if (!del) { if (d === 'list' && !Array.isArray(db[r.rid])) db[r.rid] = []; if (d === 'map' && (!db[r.rid] || typeof db[r.rid] !== 'object')) db[r.rid] = {}; } return; }
+    if (r.kind === 'C') { if (del) delete db[r.rid]; else db[r.rid] = d; return; }
+    if (r.kind === 'A') {
+      const sid = r.student_id, ak = r.rid.slice(0, r.rid.length - sid.length - 1);
+      db.att = db.att || {};
+      if (del) { if (db.att[ak]) { delete db.att[ak][sid]; if (!Object.keys(db.att[ak]).length) delete db.att[ak]; } }
+      else (db.att[ak] = db.att[ak] || {})[sid] = d;
+      return;
+    }
+    if (r.kind.indexOf('M:') === 0) { const k = r.kind.slice(2); if (!db[k] || typeof db[k] !== 'object') db[k] = {}; if (del) delete db[k][r.rid]; else db[k][r.rid] = d; return; }
+    if (r.kind === 'Y') { const i = r.rid.indexOf('|'), y = r.rid.slice(0, i), sid = r.rid.slice(i + 1); db.asm = db.asm || {};
+      if (del) { if (db.asm[y]) delete db.asm[y][sid]; } else (db.asm[y] = db.asm[y] || {})[sid] = d; return; }
+    if (r.kind.indexOf('L:') === 0) {
+      const k = r.kind.slice(2); if (!Array.isArray(db[k])) db[k] = [];
+      const i = db[k].findIndex(x => x && String(x.id) === r.rid);
+      if (del) { if (i >= 0) db[k].splice(i, 1); }
+      else { const o = i >= 0 ? db[k][i] : null; if (o) keepBlobs(d, o); if (i >= 0) db[k][i] = d; else db[k].push(d); }
+    }
+  }
+  function saveLocal() { applying = true; try { save(); } finally { applying = false; } }
+
+  /* ---------- server ---------- */
+  async function teamMe() { const r = await rq('rpc/imv_team_me', { method: 'POST', body: {} }); return (r && r.team) || null; }
+  async function fetchRows(full) {
+    const rows = []; let after = full ? 0 : (ST.seq || 0);
+    for (let n = 0; n < 200; n++) {
+      const r = await rq('imv_records?select=kind,rid,student_id,data,deleted,seq,updated_by&team_id=eq.' + T.id + '&seq=gt.' + after + (full ? '&deleted=eq.false' : '') + '&order=seq.asc&limit=1000');
+      if (!r || !r.length) break; rows.push(...r); after = r[r.length - 1].seq; if (r.length < 1000) break;
+    }
+    return { rows, last: after };
+  }
+  async function pushNow() {
+    if (!T || !T.can_edit || !T.ok || ST.tid !== T.id) return;
+    const cur = explode(DB), up = [], gone = [];
+    Object.keys(cur).forEach(k => { const b = ST.base[k]; if (!b || b[0] !== cur[k].h) up.push(k); });
+    Object.keys(ST.base).forEach(k => { if (!cur[k]) gone.push(k); });
+    if (!up.length && !gone.length) return;
+    // only records this teacher may open are known here, so nothing else is touched
+    const rows = up.map(k => ({ team_id: T.id, kind: cur[k].kind, rid: cur[k].rid, student_id: cur[k].student_id, data: cur[k].data, deleted: false }))
+      .concat(gone.map(k => { const [kind, rid] = k.split('\u0001'); return { team_id: T.id, kind, rid, student_id: ST.base[k][1], data: null, deleted: true }; }));
+    rows.sort((a, b) => (b.kind === 'L:students') - (a.kind === 'L:students'));
+    for (let i = 0; i < rows.length; i += 150) {
+      const part = rows.slice(i, i + 150);
+      await rq('imv_records?on_conflict=team_id,kind,rid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: part });
+      part.forEach(r => { const k = K(r.kind, r.rid); if (r.deleted) delete ST.base[k]; else ST.base[k] = [cur[k].h, r.student_id]; });
+      keep();
+    }
+  }
+  async function pullNow(full) {
+    if (!T || !T.ok) return 0;
+    const { rows, last } = await fetchRows(full);
+    if (full) {
+      const nd = {}; Object.keys(DB).forEach(k => { if (PER_USER.has(k)) nd[k] = DB[k]; });
+      ['students', 'teachers', 'classes'].forEach(k => { nd[k] = []; });
+      ST.base = {};
+      rows.forEach(r => { applyRow(nd, r); });
+      keepBlobs(nd, DB); DB = nd;
+    } else {
+      const mine = explode(DB);
+      rows.forEach(r => {
+        const k = K(r.kind, r.rid), b = ST.base[k];
+        // a change made on this phone and not sent yet wins over the copy that is the same as what this phone sent
+        if (r.updated_by === myUid() && mine[k] && b && mine[k].h !== b[0]) return;
+        applyRow(DB, r);
+      });
+    }
+    const after = explode(DB);
+    rows.forEach(r => { const k = K(r.kind, r.rid); if (r.deleted) delete ST.base[k]; else if (after[k]) ST.base[k] = [after[k].h, r.student_id]; });
+    if (full) { Object.keys(after).forEach(k => { if (!ST.base[k] && rows.some(r => K(r.kind, r.rid) === k)) ST.base[k] = [after[k].h, after[k].student_id]; }); }
+    ST.seq = Math.max(ST.seq || 0, last || 0); keep();
+    if (rows.length) { linkMe(); saveLocal(); }
+    return rows.length;
+  }
+  /* this teacher's own row in the teachers list is linked to their login */
+  function linkMe() {
+    const mu = myUid(); if (!mu) return;
+    DB.teachers = DB.teachers || [];
+    let t = DB.teachers.find(x => x.uid === mu);
+    if (!t) {
+      const me = (window.IHS && IHS.me && IHS.me()) || {}, nm = String(me.name || '').trim().toLowerCase();
+      t = (DB.me && DB.teachers.find(x => x.id === DB.me && !x.uid)) || (nm && DB.teachers.find(x => !x.uid && String(x.name || '').trim().toLowerCase() === nm));
+      if (!t) { t = { id: (typeof uid === 'function' ? uid() : 't' + Date.now().toString(36)), name: me.name || 'Teacher' }; DB.teachers.push(t); }
+      t.uid = mu;
+    }
+    DB.me = t.id;
+  }
+  const accKey = t => t ? [t.id, t.role, t.can_edit, t.all_students, JSON.stringify(t.access || null)].join('|') : '';
+
+  async function checkTeam() {
+    let t; try { t = await teamMe(); } catch (e) { lastErr = e.message; return; }
+    const was = ST.tid;
+    T = t;
+    if (!t) {
+      if (was) leave();
+      return;
+    }
+    if (was !== t.id) {
+      // joining a team: the team's records replace this phone's copy, so nobody gets duplicates
+      if (!was && t.records === 0) { ST = { tid: t.id, seq: 0, base: {}, acc: accKey(t), role: t.role }; linkMe(); keep(); saveLocal(); await sync(); toast('Your records are now shared with ' + t.name); return; }
+      try { localStorage.setItem('imv-team-backup:' + myUid(), JSON.stringify(DB)); } catch (e) { }
+      ST = { tid: t.id, seq: 0, base: {}, acc: accKey(t), role: t.role }; keep();
+      if (t.ok) { await pullNow(true); linkMe(); saveLocal(); await pushNow().catch(() => { }); toast('You joined ' + t.name + '. You now see the shared records.'); rerender(); }
+      return;
+    }
+    if (ST.acc !== accKey(t)) {
+      // what this teacher may open has changed: send anything waiting, then load again
+      ST.acc = accKey(t); ST.role = t.role; keep();
+      if (t.ok) { await pushNow().catch(() => { }); await pullNow(true); rerender(); }
+    }
+  }
+  function leave() {
+    const lead = ST.role === 'lead';
+    if (!lead) {
+      let b = null; try { b = JSON.parse(localStorage.getItem('imv-team-backup:' + myUid()) || 'null'); } catch (e) { }
+      if (b) { PER_USER.forEach(k => { if (DB[k] !== undefined) b[k] = DB[k]; }); DB = b; }
+      else { DB.students = []; DB.att = {}; DB.rb = {}; DB.asm = {}; }
+      saveLocal();
+    }
+    ST = { tid: '', seq: 0, base: {}, acc: '', role: '' }; keep();
+    toast('You are no longer in a shared team.'); rerender();
+  }
+  async function sync() {
+    if (syncing || !T || ST.tid !== T.id || !T.ok) return;
+    syncing = true;
+    try { await pushNow(); const n = await pullNow(false); lastErr = ''; lastSync = Date.now(); if (n) rerender(); }
+    catch (e) { lastErr = e.message; }
+    finally { syncing = false; if ((cur() || '') === 'team') rerender(); }
+  }
+  function rerender() {
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pendingRender = true; return; }
+    pendingRender = false; try { render(); } catch (e) { }
+  }
+  document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) rerender(); }, 400));
+
+  /* send changes a moment after each save */
+  const prevSave = save;
+  save = function () {
+    const r = prevSave.apply(this, arguments);
+    if (!applying && T && ST.tid === T.id && T.can_edit) { clearTimeout(pushT); pushT = setTimeout(() => sync(), 1500); }
+    return r;
+  };
+  let tick = 0;
+  setInterval(() => { if (document.hidden || !Cc().access) return; tick++; if (tick % 3 === 0) checkTeam().then(sync); else sync(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Cc().access) checkTeam().then(sync); });
+  setTimeout(() => { if (Cc().access) checkTeam().then(sync); }, 2500);
+
+  /* ---------- screen ---------- */
+  const money = n => { const v = Number(n || 0); return 'MVR ' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  const ago = t => { if (!t) return 'not yet'; const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
+  const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  function vTeam() {
+    if (!T) return `<div class="tm-hero"><div class="tm-k">Shared team</div><h2>Not in a team yet</h2><p>When two or more teachers look after the same students, the IncluMV owner can put you in one team. You then work on the same records, each with your own login. Nothing is copied twice.</p></div>
+      <div class="tm-card"><b>Price for a team</b><div class="tm-row"><span>First teacher</span><b>MVR 199 / month</b></div><div class="tm-row"><span>Each extra teacher</span><b>MVR 99.50 / month</b></div><div class="tm-row tot"><span>Two teachers together</span><b>MVR 298.50 / month</b></div></div>
+      <button class="tm-btn" data-a="tmCheck">Check again</button>
+      <a class="tm-btn g" style="display:grid;place-items:center;text-decoration:none" href="https://www.facebook.com/share/19j93jja8m/?mibextid=wwXIfr" target="_blank" rel="noopener">Ask the IncluMV owner</a>`;
+    const M = T.members || [], total = M.reduce((s, m) => s + Number(m.price || 0), 0);
+    const meRow = M.find(m => m.id === myUid()) || {};
+    return `<div class="tm-hero"><div class="tm-k">Shared team</div><h2>${E(T.name)}</h2>
+        <p>${M.length} teacher${M.length === 1 ? '' : 's'} work on the same records. Changes go to everyone in about 20 seconds.</p>
+        <div class="tm-pills"><span>${T.role === 'lead' ? 'Lead teacher' : 'Team teacher'}</span><span>${T.can_edit ? 'Can edit' : 'View only'}</span><span>${T.all_students ? 'All students' : (T.access || []).length + ((T.access || []).length === 1 ? ' student' : ' students')}</span></div></div>
+      ${T.ok ? '' : '<div class="tm-warn"><b>Your plan has ended</b>Shared records are safe. Renew your plan to open them again. Your team can keep working.</div>'}
+      <div class="tm-card"><div class="tm-h"><b>Sync</b><span class="${lastErr ? 'bad' : ''}">${lastErr ? 'Not sent: ' + E(lastErr) : 'Last synced ' + ago(lastSync)}</span></div>
+        <button class="tm-btn" data-a="tmSync">${syncing ? 'Syncing…' : 'Sync now'}</button></div>
+      <div class="tm-card"><b>Teachers in this team</b>${M.map(m => `<div class="tm-m"><span class="tm-av">${E(ini(m.name))}</span><div class="tm-t"><b>${E(m.name)}${m.id === myUid() ? ' · You' : ''}</b><small>${m.role === 'lead' ? 'Lead (first teacher)' : 'Team teacher'} · ${m.can_edit ? 'can edit' : 'view only'}${m.ok ? '' : ' · plan ended'}</small></div><em>${money(m.price)}</em></div>`).join('')}
+        <div class="tm-row tot"><span>Team total each month</span><b>${money(total)}</b></div>
+        <div class="tm-note">First teacher ${money(T.p_first)} · each extra teacher ${money(T.p_extra)}. You pay ${money(meRow.price)} a month for your own login.</div></div>
+      <div class="tm-note" style="margin:6px 4px">Only the IncluMV owner adds or removes teachers and chooses who can open which students.</div>`;
+  }
+  ACT.tmSync = () => { checkTeam().then(sync); rerender(); };
+  ACT.tmCheck = () => { checkTeam().then(() => { toast(T ? 'You are in ' + T.name : 'Not in a team yet'); rerender(); }); };
+  Object.assign(TOP_TITLE, { team: 'Shared team' });
+  const base = routeMain;
+  routeMain = function () {
+    const c = (typeof cur === 'function' && cur()) || '';
+    if (c === 'team') return vTeam();
+    const h = base.apply(this, arguments);
+    if (T && !T.can_edit && !c && (S.tab === 'students' || S.tab === 'attend')) return '<div class="tm-ro">👀 View only · your team lead can ask the owner to let you edit</div>' + h;
+    return h;
+  };
+  if (typeof vMore === 'function') {
+    const m0 = vMore;
+    vMore = function () {
+      const h = m0.apply(this, arguments);
+      const card = `<button class="fm-more" data-a="stack" data-v="team"><span class="fm-i">👥</span><span class="fm-x"><b>Shared team${T ? ' · ' + E(T.name) : ''}</b><small>${T ? (T.members || []).length + ' teachers on the same records' : 'Work on the same students with other teachers'}</small></span><span class="fm-c">›</span></button>`;
+      const i = h.indexOf('<button class="fm-more'); return i >= 0 ? h.slice(0, i) + card + h.slice(i) : card + h;
+    };
+  }
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.tm-hero{background:linear-gradient(150deg,#22409A,#13235B);color:#fff;border-radius:24px;padding:18px;margin-bottom:12px}
+.tm-hero .tm-k{font-size:12px;opacity:.75;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.tm-hero h2{margin:4px 0 6px;font-size:24px;color:#fff}.tm-hero p{margin:0;font-size:13.5px;opacity:.85;line-height:1.45}
+.tm-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tm-pills span{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);border-radius:99px;padding:5px 10px}
+.tm-card{background:#fff;border:1px solid #E7EAF0;border-radius:20px;padding:14px;margin-bottom:12px}.tm-card>b{display:block;font-size:15px;margin-bottom:6px;color:#0F172A}
+.tm-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.tm-h b{font-size:15px}.tm-h span{font-size:12.5px;color:#64748B}.tm-h span.bad{color:#B91C1C}
+.tm-m{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #F1F3F7}.tm-av{width:40px;height:40px;border-radius:50%;background:#E6EBF7;color:#1E3A8A;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.tm-t{flex:1;min-width:0}.tm-t b{display:block;font-size:14px;color:#0F172A}.tm-t small{font-size:12px;color:#64748B}.tm-m em{font-style:normal;font-weight:800;font-size:13px;color:#1E3A8A}
+.tm-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:13.5px;color:#334155}.tm-row.tot{border-top:1px solid #E7EAF0;margin-top:4px;padding-top:10px;font-size:14.5px}.tm-row.tot b{color:#1E3A8A}
+.tm-note{font-size:12.5px;color:#64748B;line-height:1.45;margin-top:6px}
+.tm-btn{width:100%;height:48px;border-radius:14px;border:0;background:#1E3A8A;color:#fff;font:inherit;font-weight:800;font-size:14.5px;margin-bottom:10px;cursor:pointer}.tm-btn.g{background:#fff;color:#1E3A8A;border:1px solid #E7EAF0}
+.tm-warn{background:#FFF7ED;color:#9A3412;border-radius:16px;padding:12px 14px;font-size:13px;margin-bottom:12px}.tm-warn b{display:block;font-size:14px}
+.tm-ro{background:#EEF2FF;color:#1E3A8A;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:12px}`;
+  window.IMVTEAM = { get T() { return T; }, get ST() { return ST; }, sync, checkTeam, explode };
 })();
 </script>
 </body>

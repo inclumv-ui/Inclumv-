@@ -210,6 +210,13 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 .fade{animation:fd .22s ease}
 @keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .mark.imv{background:none!important;padding:0!important;box-shadow:none!important;width:40px;height:40px;display:block}.mark.imv svg{display:block}
+.tcard .th{display:flex;gap:8px;align-items:center}.tcard .tname{margin:0;font-weight:800;font-size:17px;height:44px}
+.tstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}.tstat div{background:#F5F7FC;border-radius:14px;padding:10px 12px}.tstat span{display:block;font-size:11.5px;color:var(--mut)}.tstat b{font-size:16px}
+.tm{display:flex;gap:12px;padding:14px 2px;border-top:1px solid var(--line)}.tm .t{flex:1;min-width:0}.tm .t>b{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:15px}.tm .t>span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.tsw{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-top:10px}.tsw label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}.tsw .sw:disabled{opacity:.6}
+.tacc{margin-top:12px;background:#F8FAFF;border:1px solid var(--line);border-radius:14px;padding:12px;max-height:340px;overflow:auto}.tacc .chk{padding:6px 0}
+.tadd{margin-top:10px}.tadd select{margin:0;flex:1;min-width:0}.tadd .btn{flex:none}
+@media (max-width:640px){.tstat{grid-template-columns:1fr 1fr}}
 .delbox{background:#FEF2F2;border:1px solid #FECACA;border-radius:16px;padding:14px}.delbox p{font-size:13.5px;line-height:1.5;color:#7F1D1D;margin:6px 0 10px}.chk{display:flex;gap:10px;align-items:center;font-size:13.5px;margin:6px 0 8px}.chk input{width:20px;height:20px}
 </style>
 </head>
@@ -223,7 +230,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   const fmt = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   const fmtS = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—';
   const ago = d => { if (!d) return 'never'; const m = (Date.now() - new Date(d)) / 6e4; return m < 2 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; };
-  const money = n => 'MVR ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const money = n => { const v = Number(n || 0); return 'MVR ' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   const I = {
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5"/>',
     card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M7 15h4"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -304,7 +311,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   const ini = u => String(nm(u)).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const daysLeft = u => u.paid_until ? Math.ceil((new Date(u.paid_until) - Date.now()) / DAY) : null;
   const amt = () => Number((D && D.amount) || 0) || 0;
-  const pFirst = () => Number((D && D.p_first) || 199), pExtra = () => Number((D && D.p_extra) || 80);
+  const pFirst = () => Number((D && D.p_first) || 199), pExtra = () => Number((D && D.p_extra) || 99.5);
   const priceOf = u => Number(u && u.my_price) || pFirst();
   const monthKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const monthName = k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); };
@@ -432,14 +439,47 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="card"><h3>All notices</h3><div class="cap">${A.filter(a => a.active).length} showing now</div>${A.length ? A.map(a => `<div class="ann tone-${a.tone}"><div class="h"><b>${E(a.title)}</b><button class="sw ${a.active ? 'on' : ''}" data-ntog="${a.id}"></button></div>${a.body ? `<p>${E(a.body)}</p>` : ''}<div class="row" style="margin-top:10px"><span style="color:var(--mut2);font-size:12px;align-self:center">${fmt(a.updated_at)}</span><button class="btn sm" style="flex:none" data-nedit="${a.id}">Edit</button><button class="btn sm red" style="flex:none" data-ndel="${a.id}">Delete</button></div></div>`).join('') : `<div class="empty">No notices yet</div>`}</div>
       </div>`;
   }
+
+  function pTeams() {
+    const TM = D.teams || [], pf = pFirst(), pe = pExtra(), inTeam = new Set(); TM.forEach(t => (t.members || []).forEach(m => inTeam.add(m.id)));
+    const free = teachers().filter(u => !inTeam.has(u.id)).sort((a, b) => nm(a).localeCompare(nm(b)));
+    const opts = free.map(u => `<option value="${u.id}">${E(nm(u))} · ${E(u.email)}</option>`).join('');
+    const tot = n => n ? pf + (n - 1) * pe : 0;
+    const card = t => {
+      const M = t.members || [], S2 = t.students || [], ed = V.tacc && V.tacc.t === t.id ? V.tacc : null;
+      return `<div class="card tcard"><div class="th"><input class="in tname" id="tn_${t.id}" value="${E(t.name)}" maxlength="120"><button class="btn sm" data-tsave="${t.id}">Rename</button></div>
+        <div class="tstat"><div><span>Teachers</span><b>${M.length}</b></div><div><span>Students</span><b>${S2.length}</b></div><div><span>Each month</span><b>${money(tot(M.length))}</b></div><div><span>Last change</span><b>${t.last_change ? ago(t.last_change) : 'none yet'}</b></div></div>
+        <div class="list">${M.map(m => `<div class="tm"><div class="av">${E(String(m.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</div>
+          <div class="t"><b>${E(m.name)} ${m.role === 'lead' ? '<span class="pill p-act">Lead · first teacher</span>' : ''} ${m.ok ? '' : '<span class="pill p-end">Plan ended · locked</span>'}</b><span>${E(m.email)} · ${money(m.role === 'lead' ? pf : pe)} / month</span>
+            <div class="tsw"><label><button class="sw ${m.can_edit || m.role === 'lead' ? 'on' : ''}" data-tsw="edit|${t.id}|${m.id}" ${m.role === 'lead' ? 'disabled' : ''}></button>Can edit</label>
+              <label><button class="sw ${m.all_students || m.role === 'lead' ? 'on' : ''}" data-tsw="all|${t.id}|${m.id}" ${m.role === 'lead' ? 'disabled' : ''}></button>All students</label>
+              ${!m.all_students && m.role !== 'lead' ? `<button class="btn sm" data-tacc="${t.id}|${m.id}">Choose students · ${(m.access || []).length}</button>` : ''}
+              ${m.role !== 'lead' ? `<button class="btn sm" data-tm="lead|${t.id}|${m.id}">Make lead</button>` : ''}<button class="btn sm red" data-tm="remove|${t.id}|${m.id}">Remove</button></div>
+            ${ed && ed.u === m.id ? `<div class="tacc"><div class="cap">Tick the students ${E(m.name)} may open. Others stay hidden from them.</div>${S2.length ? S2.map(x => `<label class="chk"><input type="checkbox" class="taccx" value="${E(x.id)}" ${(m.access || []).includes(x.id) ? 'checked' : ''}> ${E(x.name || 'Student')}</label>`).join('') : '<div class="empty">No students in this team yet. They appear after the lead teacher opens the app.</div>'}
+              <div class="row" style="margin-top:10px"><button class="btn" data-taccx="1">Cancel</button><button class="btn pri" data-taccsave="${t.id}|${m.id}">Save students</button></div></div>` : ''}</div></div>`).join('')}</div>
+        <div class="row tadd"><select class="in" id="ta_${t.id}"><option value="">Add a teacher to this team…</option>${opts}</select><button class="btn pri" data-tadd="${t.id}">${ic('plus')}Add</button></div>
+        <div class="cap" style="margin-top:8px">A new teacher sees the shared records the next time their app syncs (within a minute). Their price changes to ${money(pe)} at their next payment.</div></div>`;
+    };
+    return `<div class="ph"><div><h1>Shared teams</h1><p>Teachers in one team work on the same students, ICPs and attendance with their own logins. Nothing is copied twice.</p></div></div>
+      <div class="grid two">
+        <div class="card"><h3>New team</h3><div class="cap">Start with the first teacher. Their records become the team's records.</div>
+          <label class="f">Team name<input id="tnNew" maxlength="120" placeholder="e.g. Milandhoo School SEN unit"></label>
+          <label class="f">First teacher (pays ${money(pf)})<select id="tlNew"><option value="">Choose a teacher…</option>${opts}</select></label>
+          <button class="btn pri" data-tsave="new">${ic('plus')}Create team</button></div>
+        <div class="card"><h3>How the price works</h3><div class="cap">Worked out from the number of teachers in each team.</div>
+          <div class="kv"><div><span>First teacher</span><b>${money(pf)} / month</b></div><div><span>Each extra teacher</span><b>${money(pe)} / month</b></div><div><span>2 teachers</span><b>${money(tot(2))} / month</b></div><div><span>3 teachers</span><b>${money(tot(3))} / month</b></div></div>
+          <p class="cap" style="margin-top:10px">Each teacher pays for their own login. When a plan ends, only that teacher is locked. The shared records and the other teachers keep working.</p></div>
+      </div>
+      <div class="grid" style="margin-top:14px">${TM.length ? TM.map(card).join('') : '<div class="card empty">No teams yet. Create one above.</div>'}</div>`;
+  }
   function pSettings() {
     const me = (D.me || '').toLowerCase();
     return `<div class="ph"><div><h1>Settings</h1><p>Plan details, payment info and who can open this portal.</p></div></div>
       <div class="grid two">
         <div class="card"><h3>Plan & payment</h3><div class="cap">Each teacher pays for themselves, every month. Teachers see their price and your bank details in the app.</div>
-          <div class="row"><label class="f">First teacher at a school (MVR / month)<input id="sFirst" type="number" min="0" step="1" value="${E(D.p_first || '199')}"></label><label class="f">Each extra teacher (MVR / month)<input id="sExtra" type="number" min="0" step="1" value="${E(D.p_extra || '80')}"></label></div>
+          <div class="row"><label class="f">First teacher in a team (MVR / month)<input id="sFirst" type="number" min="0" step="1" value="${E(D.p_first || '199')}"></label><label class="f">Each extra teacher (MVR / month)<input id="sExtra" type="number" min="0" step="0.5" value="${E(D.p_extra || '80')}"></label></div>
           <div class="row"><label class="f">Default months<select id="sMon">${[1, 3, 6, 12].map(m => `<option value="${m}"${String(D.months) === String(m) ? ' selected' : ''}>${m}</option>`).join('')}</select></label><div></div></div>
-          <p style="color:var(--mut);font-size:12.5px;margin:-4px 0 12px">The first teacher at a school pays the first price. Every other teacher at the same school pays the extra price. Schools are matched by the name teachers type when they sign up.</p>
+          <p style="color:var(--mut);font-size:12.5px;margin:-4px 0 12px">A teacher on their own, or the first (lead) teacher of a shared team, pays the first price. Every other teacher in the same team pays the extra price. Set up teams in the Teams tab.</p>
           <label class="f">Bank details<textarea id="sBank" placeholder="BML account 7730000000000&#10;Account name: IncluMV">${E(D.bank || '')}</textarea></label>
           <button class="btn pri" data-a="ssave">Save</button></div>
         <div class="card"><h3>Owners</h3><div class="cap">These emails can open the portal and are never locked in the app.</div>
@@ -464,7 +504,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       ${u.pay_new ? `<div class="sec note">${u.slip ? '🧾 <b>Transfer slip uploaded</b>' : '💳 <b>Payment note:</b> ' + E(u.pay_note)}${u.slip && u.pay_note && u.pay_note !== 'Transfer slip' ? ' · ' + E(u.pay_note) : ''}<br><span style="opacity:.8">Sent ${fmt(u.pay_at)}</span></div>` : ''}
       ${u.pay_new && u.slip ? `<div class="sec"><h4>Transfer slip</h4><div id="slipBox" data-slip="${E(u.slip)}" class="slipbox"><div class="skel" style="width:60%"></div></div></div>` : ''}
       ${u.is_owner ? '' : `<div class="sec"><h4>${live ? 'Add months' : 'Activate plan'}</h4>
-        <div class="note" style="background:#F1F5FD;border-color:#DCE4F7;color:#1E3A8A;margin-bottom:10px">Price for this teacher: <b>MVR ${priceOf(u)} / month</b><br><span style="opacity:.85">${u.school_paid ? `Extra teacher · ${u.school_paid} other teacher${u.school_paid === 1 ? '' : 's'} at ${E(u.school || 'this school')} already on a plan` : `First teacher at ${E(u.school || 'this school')}`}</span></div>
+        <div class="note" style="background:#F1F5FD;border-color:#DCE4F7;color:#1E3A8A;margin-bottom:10px">Price for this teacher: <b>MVR ${priceOf(u)} / month</b><br><span style="opacity:.85">${u.team ? (u.team_role === 'lead' ? `Lead (first) teacher of the team ${E(u.team)}` : `Extra teacher in the team ${E(u.team)} · shares records with ${u.school_paid} other teacher${u.school_paid === 1 ? '' : 's'}`) : 'Not in a shared team'}</span></div>
         <div class="seg" id="mseg">${[1, 3, 6, 12].map(m => `<button data-m="${m}" class="${m === m0 ? 'on' : ''}">${m} mo</button>`).join('')}</div>
         <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${priceOf(u) * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
         <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
@@ -479,11 +519,11 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="row" style="margin-top:10px"><button class="btn" data-delcancel="1">Cancel</button><button class="btn red" data-delgo="${u.id}">Delete account</button></div></div>`
         : `<div class="sec"><button class="btn red" style="width:100%" data-delask="${u.id}">Delete account…</button><div style="color:var(--mut);font-size:12.5px;margin-top:6px">For a teacher who asks to remove their account and data.</div></div>`)}`;
   }
-  const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
+  const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['teams', 'Teams', 'school'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
   function render() {
     if (!D) return;
     const s = stats(), y = window.scrollY, same = $app.dataset.cur === V.tab;
-    const page = { home: pOverview, teachers: pTeachers, payments: pPayments, notices: pNotices, settings: pSettings }[V.tab]();
+    const page = { home: pOverview, teachers: pTeachers, teams: pTeams, payments: pPayments, notices: pNotices, settings: pSettings }[V.tab]();
     const sc = document.querySelector('.sheet'), sy = sc ? sc.scrollTop : 0;
     $app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><div class="mark imv"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2747B8"/><g transform="translate(-4.6 -6.2) scale(.33)"><ellipse cx="81.0" cy="184" rx="38.5" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(-4 75.0 178)"><g><path d="M110.0 63.0L124.0 48.2L124.0 166.2L108.0 176.0Z" fill="#0A727E"/><path d="M47.0 58.0L61.0 48.2L124.0 48.2L110.0 58.0Z" fill="#51B9C6"/><rect x="40" y="58" width="70" height="120" rx="12" fill="#0E9FB0"/><rect x="48" y="66" width="54" height="36" rx="8" fill="#fff" fill-opacity=".1"/><path d="M80.68575 95.257V141.94H69.31425V95.257Z" fill="#fff"/></g></g><ellipse cx="145.0" cy="184" rx="38.5" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(4 139.0 178)"><g><path d="M174.0 91.0L188.0 76.2L188.0 166.2L172.0 176.0Z" fill="#AE4D29"/><path d="M111.0 86.0L125.0 76.2L188.0 76.2L174.0 86.0Z" fill="#F59471"/><rect x="104" y="86" width="70" height="92" rx="12" fill="#F26B3A"/><rect x="112" y="94" width="54" height="28" rx="8" fill="#fff" fill-opacity=".1"/><path d="M162.084 112.16399999999999V152.88H152.166V128.462L143.06 152.88H135.056L125.892 128.404V152.88H115.974V112.16399999999999H127.69L139.116 140.352L150.426 112.16399999999999Z" fill="#fff"/></g></g><path d="M150 22L155 37L170 42L155 47L150 62L145 47L130 42L145 37Z" fill="#F2A93B"/></g></svg></div><div><b>IncluMV</b><small>OWNER PORTAL</small></div></div>
       <nav class="nav">${TABS.map(([k, l, i]) => `<button class="${V.tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}${l}${k === 'teachers' && s.paidNew ? `<span class="cnt">${s.paidNew}</span>` : ''}</button>`).join('')}</nav>
@@ -551,6 +591,26 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       if (ok) { V.del = null; V.open = null; render(); } else dg.disabled = false; return;
     }
     const dp = t.closest('[data-delpay]'); if (dp) { e.stopPropagation(); if (!await ask('Delete this payment record?', "This only removes the record. The teacher's plan does not change.", 'Delete', true)) return; return call('imv_admin_payment_delete', { pid: +dp.dataset.delpay }, 'Record deleted'); }
+    const tsv = t.closest('[data-tsave]'); if (tsv) {
+      const id = tsv.dataset.tsave;
+      if (id === 'new') { const n = document.getElementById('tnNew').value.trim(), l = document.getElementById('tlNew').value; if (!n) return toast('Type a team name'); if (!l) return toast('Choose the first teacher'); return call('imv_admin_team_save', { tid: null, name: n, lead: l }, 'Team created'); }
+      return call('imv_admin_team_save', { tid: id, name: document.getElementById('tn_' + id).value, lead: null }, 'Team renamed');
+    }
+    const tad = t.closest('[data-tadd]'); if (tad) { const id = tad.dataset.tadd, u = document.getElementById('ta_' + id).value; if (!u) return toast('Choose a teacher'); return call('imv_admin_team_member', { tid: id, uid: u, act: 'add', can_edit: true, all_students: true }, 'Teacher added to the team'); }
+    const tmb = t.closest('[data-tm]'); if (tmb) {
+      const [act, tid, uid] = tmb.dataset.tm.split('|'), tm = (D.teams || []).find(x => x.id === tid), m = tm && tm.members.find(x => x.id === uid);
+      if (act === 'remove' && !await ask('Remove ' + (m ? m.name : 'teacher') + ' from the team?', 'They lose access to the shared records. The records stay safe for the rest of the team.', 'Remove', true)) return;
+      if (act === 'lead' && !await ask('Make ' + (m ? m.name : 'this teacher') + ' the lead?', 'The lead is the first teacher and pays the full price. The old lead pays the team price.', 'Make lead')) return;
+      return call('imv_admin_team_member', { tid, uid, act, can_edit: null, all_students: null }, act === 'remove' ? 'Removed from the team' : 'Lead changed');
+    }
+    const tsw = t.closest('[data-tsw]'); if (tsw) {
+      const [f, tid, uid] = tsw.dataset.tsw.split('|'), m = ((D.teams || []).find(x => x.id === tid) || { members: [] }).members.find(x => x.id === uid); if (!m) return;
+      if (f === 'all' && m.all_students) { V.tacc = { t: tid, u: uid }; }
+      return call('imv_admin_team_member', { tid, uid, act: 'set', can_edit: f === 'edit' ? !m.can_edit : null, all_students: f === 'all' ? !m.all_students : null }, 'Saved');
+    }
+    const tac = t.closest('[data-tacc]'); if (tac) { const [tid, uid] = tac.dataset.tacc.split('|'); V.tacc = { t: tid, u: uid }; return render(); }
+    if (t.closest('[data-taccx]')) { V.tacc = null; return render(); }
+    const tas = t.closest('[data-taccsave]'); if (tas) { const [tid, uid] = tas.dataset.taccsave.split('|'), sids = [...document.querySelectorAll('.taccx:checked')].map(x => x.value); const ok = await call('imv_admin_team_access', { tid, uid, sids }, 'Students saved'); if (ok) { V.tacc = null; render(); } return; }
     const op = t.closest('[data-open]'); if (op && op.dataset.open) { V.open = op.dataset.open; return render(); }
     const ntog = t.closest('[data-ntog]'); if (ntog) { const a = D.announce.find(x => x.id == ntog.dataset.ntog); return call('imv_admin_announce', { aid: a.id, title: a.title, body: a.body, tone: a.tone, active: !a.active, del: false }, a.active ? 'Notice hidden' : 'Notice showing'); }
     const ned = t.closest('[data-nedit]'); if (ned) { const a = D.announce.find(x => x.id == ned.dataset.nedit); V.edit = Object.assign({}, a); window.scrollTo(0, 0); return render(); }
@@ -571,7 +631,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (a === 'newNotice') { V.tab = 'notices'; V.edit = null; window.scrollTo(0, 0); return render(); }
     if (a === 'ncancel') { V.edit = null; return render(); }
     if (a === 'nsave') { const e2 = V.edit || { id: null, tone: 'info', active: true }; const ok = await call('imv_admin_announce', { aid: e2.id || null, title: document.getElementById('nt').value, body: document.getElementById('nb').value, tone: e2.tone || 'info', active: e2.active !== false, del: false }, e2.id ? 'Notice saved' : 'Notice published'); if (ok) { V.edit = null; render(); } return; }
-    if (a === 'ssave') return call('imv_admin_settings3', { bank: document.getElementById('sBank').value, p_first: String(document.getElementById('sFirst').value || '199'), p_extra: String(document.getElementById('sExtra').value || '80'), months: document.getElementById('sMon').value }, 'Settings saved');
+    if (a === 'ssave') return call('imv_admin_settings3', { bank: document.getElementById('sBank').value, p_first: String(document.getElementById('sFirst').value || '199'), p_extra: String(document.getElementById('sExtra').value || '99.5'), months: document.getElementById('sMon').value }, 'Settings saved');
     if (a === 'oadd') { const v = document.getElementById('oNew').value.trim(); if (!v) return toast('Type an email'); return call('imv_admin_owner', { email: v, add: true }, 'Co-owner added'); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.open) { V.open = null; render(); } });
