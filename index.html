@@ -2095,8 +2095,8 @@ function goalGroups(d, gradeText) {
   const body = (gr === 'all' ? gset : [gr]).map(g => { const list = cur.filter(c => String(c.g) === g); return list.length ? `<div class="gsub">${g === 'Foundation' ? 'Foundation' : 'Grade ' + g} · ${list.length} outcome${list.length === 1 ? '' : 's'}</div>${list.map(outcome).join('')}` : ''; }).join('');
   const other = [...IND, ...DB.custom].filter(x => x.subj === sub && !String(x.id).startsWith('c:'));
   const note = mx == null ? '' : `<div class="sub" style="margin:0 0 8px">Showing ${mx === 0 ? 'Foundation' : 'Foundation to Grade ' + mx} (the student’s grade).</div>`;
-  return `${note}<div class="chips" style="margin:2px 0 8px">${SUBS.map(s => chip('gSub', s, s, s === sub)).join('')}</div>
-  <div class="chips" style="margin:0 0 10px">${chip('gGr', 'all', 'All grades', gr === 'all')}${gset.map(g => chip('gGr', g, g === 'Foundation' ? 'Foundation' : 'Grade ' + g, gr === g)).join('')}</div>
+  return `${note}<div class="chips gp-sub" style="margin:2px 0 8px">${SUBS.map(s => chip('gSub', s, s === 'Mathematics' ? 'Maths' : s, s === sub)).join('')}</div>
+  <div class="chips gp-gr" style="margin:0 0 10px">${chip('gGr', 'all', 'All grades', gr === 'all')}${gset.map(g => chip('gGr', g, g === 'Foundation' ? 'Foundation' : 'Grade ' + g, gr === g)).join('')}</div>
   ${body || '<div class="sub" style="padding:8px 0">No curriculum outcomes for this subject and grade yet.</div>'}
   ${other.length ? `<details class="gout"><summary><b>Other indicators</b> <span>saved earlier or added by you · ${other.length}</span></summary>${other.map(row).join('')}</details>` : ''}`;
 }
@@ -2129,7 +2129,7 @@ function vStudentForm(id) {
   </div>
   <div class="card">
     <div class="between"><h2 style="margin:0">Learning goals (ICP): ${esc(d.name || s.name || '')}</h2><span class="tag">${d.goals.length} selected</span></div>
-    <div class="sub" style="margin-top:4px">Dhivehi: ${d.goals.map(gid => indById(gid)).filter(x => x && x.subj === 'Dhivehi').length} · app version 16 Nov 13:10</div>
+    <div class="sub" style="margin-top:4px">Dhivehi: ${d.goals.map(gid => indById(gid)).filter(x => x && x.subj === 'Dhivehi').length}</div>
     <div class="goalbox" style="margin-top:10px">${chosen.length ? chosen.map(x => `<button class="gchip" data-a="goalTog" data-v="${x.id}"><i></i>${esc(shortT(x.text))}<span>×</span></button>`).join('') : '<div class="sub">No goals yet.</div>'}</div>
     <details class="gp" ${S.gOpen ? 'open' : ''} ontoggle="S.gOpen=this.open"><summary>Choose goals from all indicators</summary><div class="gl">${groups}</div></details>
     <label class="f">Notes for these goals<textarea id="f_note">${esc(s.note)}</textarea></label>
@@ -18109,6 +18109,29 @@ html.hx-dark .in-ban{background:#121B2E;border-color:#1F2A40}html.hx-dark .in-bt
 .gx-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.gx-foot button{height:46px;border-radius:14px;border:1px solid var(--ln);background:#fff;font:inherit;font-weight:700;font-size:13.5px;color:var(--nv);cursor:pointer}
 .gx-at{display:grid;grid-template-areas:'side' 'list' 'save'}.gx-at>.gx-side{grid-area:side}.gx-at>.gx-card{grid-area:list;min-width:0}.gx-at>*,.gx-st>*{min-width:0}.gx-at>.gx-sv{grid-area:save}
 .gx-st{display:grid;grid-template-areas:'side' 'list' 'foot'}.gx-st>.gx-side{grid-area:side}.gx-st>.gx-main{grid-area:list}.gx-st>.gx-foot{grid-area:foot}
+
+/* goal picker: tidy subject tabs and grade chips */
+details.gp{border-radius:18px!important;background:#fff!important;border:1px solid #E7EAF0!important}
+details.gp>summary{padding:14px 16px!important;color:#1E3A8A!important;font-size:15px}
+details.gp .gl{padding:0 12px 12px}
+#main details.gp .chips.gp-sub{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#EEF1F7;border-radius:13px;padding:3px;flex-wrap:nowrap}
+#main details.gp .gp-sub .chip{width:auto!important;min-height:36px!important;padding:0 4px!important;border:0!important;background:none!important;border-radius:10px!important;font-size:12.5px;font-weight:700;color:#64748B!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main details.gp .gp-sub .chip.on{background:#fff!important;color:#1E3A8A!important;box-shadow:0 1px 3px rgba(15,23,42,.12)!important}
+#main details.gp .chips.gp-gr{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px}
+#main details.gp .chips.gp-gr::-webkit-scrollbar{display:none}
+#main details.gp .gp-gr .chip{width:auto!important;flex:none!important;min-height:34px!important;padding:0 13px!important;font-size:12.5px;white-space:nowrap}
+#main details.gp .gp-gr .chip.on,#main details.gp .gp-sub .chip.on{border-color:#1E3A8A!important}
+#main details.gp .gp-gr .chip.on{background:#1E3A8A!important;color:#fff!important}
+details.gp .gsub{margin:14px 2px 6px;color:#1E3A8A}
+details.gp .gout{border-color:#E7EAF0;border-radius:14px}
+#main details.gp .gout>summary{display:flex!important;align-items:flex-start;gap:8px;padding:11px 12px!important;font-weight:500!important;color:#0F172A!important;font-size:13.5px!important;line-height:1.45}
+#main details.gp .gout>summary span{flex:1;min-width:0}
+#main details.gp .gout>summary::after{content:"›"!important;font-size:20px;line-height:1;color:#94A3B8;transition:transform .2s;flex:none}
+#main details.gp .gout[open]>summary::after{transform:rotate(90deg)}
+#main details.gp .gout>summary b{flex:none;white-space:nowrap}
+details.gp .gout>summary b{display:inline-block;background:#EEF1F7;color:#1E3A8A;border-radius:7px;padding:1px 7px;font-size:11.5px;margin-right:4px}
+details.gp .gout>summary em{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#16A34A;border-radius:99px;padding:1px 7px;margin-left:4px}
+details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-color:#1E3A8A;width:18px;height:18px;flex:none;margin-top:2px}
 /* laptop and computer */
 @media (min-width:900px){
   .gx-at{grid-template-columns:minmax(330px,400px) 1fr;grid-template-areas:'side list' 'save list';grid-template-rows:auto 1fr;column-gap:20px;align-items:start}
