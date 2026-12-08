@@ -17916,5 +17916,121 @@ html.hx-dark .in-ban{background:#121B2E;border-color:#1F2A40}html.hx-dark .in-bt
   try { render(); } catch (e) { }
 })();
 </script>
+<script>
+/* ==================== Report book ↔ ICP: indicators chosen for a student can be added to the ICP, and ICP goals to the report book ==================== */
+(function () {
+  if (typeof routeMain !== 'function' || typeof ACT !== 'object' || typeof rbOf !== 'function') return;
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const norm = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const lib = () => [...IND, ...(DB.custom || [])];
+  const hash = s => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+  const stOf = id => (DB.students || []).find(s => s.id === id);
+  const curv = () => (typeof cur === 'function' && cur()) || '';
+  const subjects = () => (typeof RB_SUBJ !== 'undefined' ? RB_SUBJ : ['English', 'Mathematics', 'Dhivehi']);
+  function findId(text) { const n = norm(text); const x = lib().find(y => norm(y.text) === n); return x ? x.id : null; }
+  function idFor(subj, text) {
+    const f = findId(text); if (f) return f;
+    const id = 'rb_' + hash(norm(text)); DB.custom = DB.custom || [];
+    if (!DB.custom.some(x => x.id === id)) DB.custom.push({ id, subj, text: String(text).trim(), ks: [], added: true, from: 'report book' });
+    return id;
+  }
+  const isGoal = (st, text) => { const id = findId(text); return !!(id && (st.goals || []).includes(id)); };
+  function syncSt(st) {
+    st.updated = new Date().toISOString(); save();
+    try { if (typeof sbUpsert === 'function' && typeof sbBase === 'function' && sbBase() && typeof sbStudentRow === 'function') sbUpsert('gems_students', [sbStudentRow(st)], 'id').catch(() => { }); } catch (e) { }
+  }
+  function rbItems(sid) { const r = rbOf(sid), out = []; subjects().forEach(sb => ((r.list && r.list[sb]) || []).forEach((t, i) => out.push({ sb, i, t }))); return out; }
+  function goalItems(st) { const L = lib(); return (st.goals || []).map(id => L.find(x => x.id === id)).filter(Boolean); }
+  const keepY = fn => { const y = window.scrollY; fn(); render(); requestAnimationFrame(() => window.scrollTo(0, y)); };
+
+  /* ---- actions ---- */
+  ACT.rbIcp = d => {
+    const st = stOf(S.rbId); if (!st) return; const sb = subjects()[+d.s], t = ((rbOf(st.id).list || {})[sb] || [])[+d.i]; if (!t) return;
+    keepY(() => {
+      st.goals = st.goals || []; const id = idFor(sb, t), k = st.goals.indexOf(id);
+      if (k >= 0) { st.goals.splice(k, 1); toast('Removed from the ICP'); } else { st.goals.push(id); toast('Added to the ICP'); }
+      syncSt(st);
+    });
+  };
+  ACT.rbIcpAll = () => {
+    const st = stOf(S.rbId); if (!st) return; st.goals = st.goals || []; let n = 0;
+    keepY(() => { rbItems(st.id).forEach(x => { const id = idFor(x.sb, x.t); if (!st.goals.includes(id)) { st.goals.push(id); n++; } }); syncSt(st); });
+    toast(n ? `${n} indicator${n === 1 ? '' : 's'} added to the ICP` : 'All are already in the ICP');
+  };
+  ACT.icpToRb = d => {
+    const sid = d.v || S.rbId, st = stOf(sid); if (!st) return; const r = rbOf(sid); r.list = r.list || {}; let n = 0;
+    keepY(() => { goalItems(st).forEach(x => { if (!subjects().includes(x.subj)) return; const L = r.list[x.subj] = r.list[x.subj] || []; if (!L.some(t => norm(t) === norm(x.text))) { L.push(x.text); n++; } }); save(); });
+    toast(n ? `${n} ICP goal${n === 1 ? '' : 's'} added to the report book` : 'All ICP goals are already in the report book');
+  };
+  ACT.rbToIcpOne = d => {
+    const st = stOf(d.sid || S.hxIcpSid); if (!st) return; const sb = d.s, t = ((rbOf(st.id).list || {})[sb] || [])[+d.i]; if (!t) return;
+    keepY(() => { st.goals = st.goals || []; const id = idFor(sb, t); if (!st.goals.includes(id)) st.goals.push(id); syncSt(st); }); toast('Goal added');
+  };
+  ACT.rbToIcpAll = d => {
+    const st = stOf(d.v); if (!st) return; st.goals = st.goals || []; let n = 0;
+    keepY(() => { rbItems(st.id).forEach(x => { const id = idFor(x.sb, x.t); if (!st.goals.includes(id)) { st.goals.push(id); n++; } }); syncSt(st); });
+    toast(`${n} goal${n === 1 ? '' : 's'} added from the report book`);
+  };
+
+  /* ---- screens ---- */
+  function rbCard(sid) {
+    const st = stOf(sid); if (!st) return '';
+    const items = rbItems(sid), inIcp = items.filter(x => isGoal(st, x.t)).length, goals = goalItems(st);
+    const notInRb = goals.filter(g => subjects().includes(g.subj) && !items.some(x => norm(x.t) === norm(g.text))).length;
+    return `<div class="card rbx-card"><div class="rbx-h"><b>ICP link</b><span>${inIcp} of ${items.length} indicator${items.length === 1 ? '' : 's'} are ICP goals</span></div>
+      <div class="rbx-bar"><i style="width:${items.length ? Math.round(inIcp * 100 / items.length) : 0}%"></i></div>
+      <p class="rbx-p">Tap <b>＋ ICP</b> on an indicator to make it an ICP goal, or add them all at once.</p>
+      <div class="rbx-btns"><button class="btn sm" data-a="rbIcpAll" ${items.length && inIcp < items.length ? '' : 'disabled'}>＋ Add all to ICP</button>
+      <button class="btn ghost sm" data-a="icpToRb" data-v="${E(sid)}" ${notInRb ? '' : 'disabled'}>Add ${notInRb || ''} ICP goal${notInRb === 1 ? '' : 's'} here</button>
+      <button class="btn ghost sm" data-a="stack" data-v="hxIcpOne:${E(sid)}">Open ICP</button></div></div>`;
+  }
+  function icpCard(sid) {
+    const st = stOf(sid); if (!st) return '';
+    const items = rbItems(sid).filter(x => !isGoal(st, x.t)); if (!items.length && !rbItems(sid).length) return '';
+    return `<div class="hx-sh" style="margin-top:22px">From the report book${items.length ? ' · ' + items.length : ''}</div>
+      <div class="hx-card hx-nopat rbx-icp">${items.length ? `<p class="rbx-p" style="margin:6px 0 8px">Indicators chosen for this student in the report book. Tap ＋ to add one as an ICP goal.</p>
+        ${items.slice(0, 40).map(x => `<div class="rbx-it"><span class="rbx-sb">${E(x.sb)}</span><span class="rbx-tx" ${/[ހ-޿]/.test(x.t) ? 'dir="rtl"' : ''}>${E(x.t)}</span><button class="rbx-add" data-a="rbToIcpOne" data-sid="${E(sid)}" data-s="${E(x.sb)}" data-i="${x.i}" aria-label="Add to ICP">＋</button></div>`).join('')}
+        <button class="hx-btn" style="width:100%;margin:10px 0 6px" data-a="rbToIcpAll" data-v="${E(sid)}">＋ Add all ${items.length} to the ICP</button>`
+        : '<p class="rbx-p" style="margin:8px 0">✓ Every report book indicator is already an ICP goal.</p>'}
+      <button class="hx-btn g" style="width:100%;margin:0 0 8px" data-a="stack" data-v="reportbook:${E(sid)}">Open report book</button></div>`;
+  }
+  const base = routeMain;
+  routeMain = function () {
+    const c = curv(); let h = base.apply(this, arguments);
+    try {
+      if (c.startsWith('reportbook:')) { const sid = c.slice(11), card = rbCard(sid); const k = h.indexOf('<div class="card">', h.indexOf('rb-head')); h = k > 0 ? h.slice(0, k) + card + h.slice(k) : card + h; }
+      else if (c.startsWith('hxIcpOne:') || c.startsWith('hxIcpGoals:')) { const sid = c.slice(c.indexOf(':') + 1), card = icpCard(sid); const m = '<div class="hx-sh" style="margin-top:22px">Notes for this ICP</div>', k = h.indexOf(m); if (card) h = k > 0 ? h.slice(0, k) + card + h.slice(k) : h + card; }
+    } catch (e) { console.error(e); }
+    return h;
+  };
+  /* per-indicator "＋ ICP" toggle in the report book */
+  const r0 = render;
+  render = function () {
+    const out = r0.apply(this, arguments);
+    try {
+      const c = curv(); if (!c.startsWith('reportbook:')) return out;
+      const st = stOf(c.slice(11)); if (!st) return out; const r = rbOf(st.id), subs = subjects();
+      document.querySelectorAll('#main .rb-row').forEach(row => {
+        if (row.querySelector('.rbx-t')) return;
+        const b = row.querySelector('[data-a="rbRate"]'); if (!b) return;
+        const sb = subs[+b.dataset.s], t = ((r.list || {})[sb] || [])[+b.dataset.i]; if (!t) return;
+        const on = isGoal(st, t), host = row.firstElementChild || row;
+        host.insertAdjacentHTML('beforeend', `<button class="rbx-t ${on ? 'on' : ''}" data-a="rbIcp" data-s="${b.dataset.s}" data-i="${b.dataset.i}">${on ? '✓ In ICP' : '＋ ICP'}</button>`);
+      });
+    } catch (e) { console.error(e); }
+    return out;
+  };
+  const st = document.getElementById('hx-fixed') || document.head.appendChild(document.createElement('style'));
+  st.textContent += `
+.rbx-card{border:1px solid #DCE4F7!important;background:#F7F9FE!important}.rbx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.rbx-h b{font-size:16px;color:#0F172A}.rbx-h span{font-size:13px;color:#475569;font-weight:600}
+.rbx-bar{height:7px;border-radius:9px;background:#E2E8F0;margin:10px 0 8px;overflow:hidden}.rbx-bar i{display:block;height:100%;background:linear-gradient(90deg,#2747B8,#0E9FB0);border-radius:9px}
+.rbx-p{font-size:13px;color:#64748B;line-height:1.45;margin:0 0 10px}.rbx-btns{display:flex;flex-wrap:wrap;gap:8px}.rbx-btns .btn[disabled]{opacity:.45}
+.rbx-t{display:inline-flex;align-items:center;margin:8px 8px 0 0;height:32px;padding:0 12px;border-radius:999px;border:1px solid #C7D2FE;background:#EEF2FF!important;color:#1E3A8A!important;font-weight:700;font-size:12.5px}
+.rbx-t.on{background:#1E3A8A!important;color:#fff!important;border-color:#1E3A8A}
+.rbx-it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF1F6}.rbx-it:first-of-type{border-top:0}
+.rbx-sb{flex:none;font-size:11px;font-weight:800;color:#0E7C86;background:#E6F6F7;border-radius:8px;padding:3px 7px}.rbx-tx{flex:1;min-width:0;font-size:14px;line-height:1.4;color:#0F2B2E}
+.rbx-add{flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#0E7C86!important;color:#fff!important;font-size:20px;font-weight:700}`;
+})();
+</script>
 </body>
 </html>
