@@ -18032,5 +18032,194 @@ html.hx-dark .in-ban{background:#121B2E;border-color:#1F2A40}html.hx-dark .in-bt
 .rbx-add{flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#0E7C86!important;color:#fff!important;font-size:20px;font-weight:700}`;
 })();
 </script>
+<script>
+/* ==================== GEMS look: Attendance + Students (navy cards, teacher circles, rings) and laptop layout ==================== */
+(function () {
+  const NV = '#1E3A8A', NV2 = '#13235B', RED = '#DC2626';
+  const css = `
+.gx{--nv:${NV};--nv2:${NV2};--ink:#0F172A;--mu:#64748B;--ln:#E7EAF0}
+.gx-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 2px 14px}
+.gx-hd small{display:block;font-size:13px;color:var(--mu);font-weight:500}.gx-hd h1{font-size:30px;letter-spacing:-.8px;margin:2px 0 0;color:var(--ink);font-weight:800;line-height:1.1}
+.gx-hb{display:flex;gap:8px}
+.gx-ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--ln);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.gx-ib svg,.gx-bt svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.gx-ib.p{background:var(--nv);border-color:var(--nv);color:#fff}
+.gx-bt{height:42px;padding:0 14px;border-radius:13px;border:1px solid var(--ln);background:#fff;color:var(--nv);display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.gx-seg{display:flex;gap:4px;background:#EEF1F7;border-radius:13px;padding:3px;margin:0 0 12px;width:max-content}
+.gx-seg button{border:0;background:none;border-radius:10px;height:34px;padding:0 14px;font:inherit;font-size:13px;font-weight:700;color:var(--mu);cursor:pointer}.gx-seg button.on{background:#fff;color:var(--nv);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+/* teacher circles */
+.gx-tch{display:flex;gap:14px;overflow-x:auto;padding:6px 4px 4px;scrollbar-width:none}.gx-tch::-webkit-scrollbar{display:none}
+.gx-t{width:64px;flex:none;text-align:center;border:0;background:none;padding:0;cursor:pointer;font:inherit}
+.gx-t .c{width:56px;height:56px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:800;font-size:15px;background:#E6EBF7;color:var(--nv);position:relative}
+.gx-t.on .c{background:var(--nv);color:#fff;box-shadow:0 0 0 3px #F5F6FA,0 0 0 5px var(--nv)}
+.gx-t .c em{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#16A34A;border:2.5px solid #F5F6FA;display:grid;place-items:center}
+.gx-t .c em svg{width:10px;height:10px;stroke-width:3.4;stroke:#fff;fill:none;stroke-linecap:round;stroke-linejoin:round}.gx-t .c em.no{background:#F59E0B}
+.gx-t small{display:block;margin-top:8px;font-size:12px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-t span{display:block;font-size:11px;color:#94A3B8;font-weight:600}
+/* week strip */
+.gx-wk{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--ln);border-radius:20px;padding:8px 6px;margin-top:12px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.gx-ar{width:28px;height:46px;border:0;background:none;color:#94A3B8;font-size:22px;flex:none;padding:0;cursor:pointer}
+.gx-days{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.gx-d{text-align:center;padding:7px 0;border-radius:14px;border:0;background:none;color:var(--ink);cursor:pointer;font:inherit}.gx-d span{display:block;font-size:11px;color:#94A3B8;font-weight:600}.gx-d b{font-size:17px;font-weight:800}
+.gx-d i{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}.gx-d i.y{background:var(--nv)}
+.gx-d.on{background:var(--nv);color:#fff}.gx-d.on span{color:#C7D2FE}.gx-d.on i.y{background:#fff}.gx-d.off{opacity:.4}
+.gx-today{display:block;margin:8px auto 0;border:0;background:none;color:var(--nv);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+/* navy summary */
+.gx-sum{margin-top:14px;background:linear-gradient(150deg,#22409A,var(--nv2));color:#fff;border-radius:24px;padding:18px;position:relative;overflow:hidden;box-shadow:0 18px 34px -22px rgba(19,35,91,.9)}
+.gx-sum:before{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 65%)}.gx-sum>*{position:relative}
+.gx-sr{display:flex;justify-content:space-between;align-items:center;gap:10px}.gx-sr small{font-size:12.5px;opacity:.75}.gx-sr b{display:block;font-size:26px;letter-spacing:-.6px;font-weight:800;margin-top:2px}
+.gx-all{font:inherit;font-size:13.5px;font-weight:700;background:#fff;color:var(--nv);border:0;padding:10px 14px;border-radius:12px;flex:none;cursor:pointer}.gx-all:disabled{opacity:.5}
+.gx-bar{display:flex;height:9px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.16);margin:14px 0 12px;gap:2px}.gx-bar i{display:block;height:100%}
+.gx-lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px}.gx-lg span{display:flex;align-items:center;gap:6px;opacity:.9}.gx-lg i{width:8px;height:8px;border-radius:50%;display:block}.gx-lg b{font-weight:800}
+.gx-off{margin-top:12px;background:#FFF7ED;color:#9A3412;border-radius:16px;padding:12px 14px;font-size:13px}.gx-off b{display:block;font-size:14px}
+/* rows */
+.gx-card{margin-top:14px;background:#fff;border-radius:22px;border:1px solid var(--ln);overflow:hidden}
+.gx-r{display:flex;align-items:center;gap:11px;padding:12px 14px;border-top:1px solid #F1F3F7}.gx-r:first-child{border:0}
+.gx-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13.5px;flex:none}
+.gx-n{flex:1;min-width:0}.gx-n b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}.gx-n span{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gx-n span.lo{color:${RED}}
+.gx-sg{display:flex;background:#F1F4F9;border-radius:13px;padding:3px;gap:2px;flex:none}
+.gx-sg button{width:32px;height:34px;min-height:0;border-radius:10px;border:0;background:none;display:grid;place-items:center;font:inherit;font-size:13px;font-weight:800;color:#94A3B8;padding:0;cursor:pointer;transition:transform .12s}
+.gx-sg button:active{transform:scale(.9)}.gx-sg button:disabled{opacity:.4;cursor:not-allowed}
+.gx-sg .P{background:var(--nv);color:#fff}.gx-sg .A{background:${RED};color:#fff}.gx-sg .L{background:#F59E0B;color:#fff}.gx-sg .M{background:#0EA5E9;color:#fff}
+.gx-save{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;padding-top:10px;background:linear-gradient(rgba(245,246,250,0),#F5F6FA 35%)}
+.gx-save button{flex:1;height:52px;border-radius:16px;font:inherit;font-weight:800;font-size:15px;border:0;cursor:pointer}
+.gx-save .g{flex:.8;background:#fff;border:1px solid #E2E8F0;color:var(--nv)}.gx-save .p{background:var(--nv);color:#fff}.gx-save button:disabled{opacity:.5}
+.gx-clr{display:block;margin:10px auto 0;border:0;background:none;color:var(--mu);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.gx-empty{padding:26px 16px;text-align:center;color:var(--mu);font-size:14px}.gx-empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.gx-empty button{margin-top:12px;height:44px;padding:0 18px;border-radius:13px;border:0;background:var(--nv);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+/* students hero */
+.gx-hero{background:linear-gradient(150deg,#22409A,var(--nv2));color:#fff;border-radius:26px;padding:18px;position:relative;overflow:hidden;box-shadow:0 18px 34px -22px rgba(19,35,91,.9)}
+.gx-hero:before{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 65%)}.gx-hero>*{position:relative}
+.gx-ht{display:flex;align-items:center;gap:16px}.gx-rg{position:relative;width:92px;height:92px;flex:none}.gx-rg span{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800}
+.gx-ht .k{font-size:12.5px;opacity:.75}.gx-ht .m{font-size:22px;font-weight:800;letter-spacing:-.4px;margin-top:2px}.gx-ht .d{font-size:12.5px;color:#FDE68A;margin-top:3px;font-weight:600}
+.gx-hc{display:flex;gap:6px;margin-top:16px}.gx-hc button{flex:1;border:0;font:inherit;color:rgba(255,255,255,.8);font-size:12px;background:rgba(255,255,255,.12);border-radius:999px;padding:9px 4px;white-space:nowrap;cursor:pointer}.gx-hc b{color:#fff;font-weight:800}.gx-hc b.r{color:#FCA5A5}
+.gx-lbl{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 8px}.gx-lbl span{font-size:15px;font-weight:800;color:var(--ink)}.gx-lbl button{border:0;background:none;color:var(--nv);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.gx-tp{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.gx-tp::-webkit-scrollbar{display:none}
+.gx-p{flex:none;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--ln);border-radius:999px;padding:5px 14px 5px 5px;font:inherit;cursor:pointer;text-align:left}
+.gx-p b{display:block;font-size:13px;color:var(--ink);font-weight:700}.gx-p small{display:block;font-size:11px;color:var(--mu)}
+.gx-p.on{background:var(--nv);border-color:var(--nv)}.gx-p.on b{color:#fff}.gx-p.on small{color:#C7D2FE}
+.gx-chips{display:flex;gap:8px;margin:14px 0 12px;overflow-x:auto;scrollbar-width:none}.gx-chips::-webkit-scrollbar{display:none}
+.gx-chip{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:#fff;font:inherit;font-size:13px;font-weight:700;color:#334155;display:flex;align-items:center;gap:7px;cursor:pointer}
+.gx-chip b{font-size:11.5px;background:#EEF1F7;color:var(--mu);border-radius:99px;padding:1px 7px}.gx-chip.on{background:var(--ink);border-color:var(--ink);color:#fff}.gx-chip.on b{background:rgba(255,255,255,.18);color:#fff}
+.gx-q{width:100%;height:48px;border:1px solid var(--ln);border-radius:14px;padding:0 14px;font:inherit;font-size:16px;background:#fff;margin:0 0 12px;outline:0;color:var(--ink)}
+.gx-list{display:grid;gap:10px}
+.gx-sc{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:20px;padding:12px 14px;cursor:pointer;transition:box-shadow .15s,transform .15s}
+.gx-sc:hover{box-shadow:0 10px 24px -16px rgba(15,23,42,.35)}
+.gx-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.gx-tag{font-size:11px;font-weight:700;background:#EEF1F7;color:#334155;border-radius:8px;padding:3px 8px}.gx-tag.w{background:#FEF2F2;color:${RED}}
+.gx-do{position:relative;width:48px;height:48px;flex:none}.gx-do span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--ink)}
+.gx-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.gx-foot button{height:46px;border-radius:14px;border:1px solid var(--ln);background:#fff;font:inherit;font-weight:700;font-size:13.5px;color:var(--nv);cursor:pointer}
+.gx-at{display:grid;grid-template-areas:'side' 'list' 'save'}.gx-at>.gx-side{grid-area:side}.gx-at>.gx-card{grid-area:list;min-width:0}.gx-at>*,.gx-st>*{min-width:0}.gx-at>.gx-sv{grid-area:save}
+.gx-st{display:grid;grid-template-areas:'side' 'list' 'foot'}.gx-st>.gx-side{grid-area:side}.gx-st>.gx-main{grid-area:list}.gx-st>.gx-foot{grid-area:foot}
+/* laptop and computer */
+@media (min-width:900px){
+  .gx-at{grid-template-columns:minmax(330px,400px) 1fr;grid-template-areas:'side list' 'save list';grid-template-rows:auto 1fr;column-gap:20px;align-items:start}
+  .gx-st{grid-template-columns:minmax(330px,420px) 1fr;grid-template-areas:'side list' 'foot list';grid-template-rows:auto 1fr;column-gap:20px;align-items:start}
+  .gx-at .gx-card{margin-top:0}
+  .gx-at .gx-save{position:static;background:none}
+  .gx-at .gx-r{padding:13px 18px}
+  .gx-at .gx-sg button{width:42px;height:38px}
+  .gx-st .gx-lbl:first-child{margin-top:0}
+  .gx-st .gx-tp{flex-wrap:wrap;overflow:visible}
+  .gx-st .gx-chips{margin-top:0}
+  .gx-list{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .gx-hd h1{font-size:34px}
+}
+@media (min-width:1500px){ .gx-at .gx-card{display:grid;grid-template-columns:1fr 1fr}.gx-at .gx-r:nth-child(2){border-top:0}.gx-at .gx-r:nth-child(even){border-left:1px solid #F1F3F7} }
+`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  const E = v => esc(v == null ? '' : String(v));
+  const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  const first = n => String(n || '').trim().split(/\s+/)[0];
+  const TINT = [['#E6EBF7', '#1E3A8A'], ['#FDECE6', '#B4441F'], ['#E3F4EE', '#0F6B4F'], ['#FBF1DC', '#8A5B07'], ['#EDE7F8', '#5A3F96'], ['#E3F0F7', '#1F5E80']];
+  const tint = id => TINT[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % TINT.length];
+  const av = (id, name) => { const t = tint(id); return `<span class="gx-av" style="background:${t[0]};color:${t[1]}">${E(ini(name))}</span>`; };
+  const num = sid => { const v = parseInt(String(rateOf(sid)), 10); return isNaN(v) ? null : v; };
+  const off = ds => { try { return offDay(ds); } catch (e) { return ''; } };
+  const ring = (v, size, sw, track, col) => { const r = (size - sw) / 2, c = 2 * Math.PI * r;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/>${v ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} 999" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}</svg>`; };
+  const tick = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
+  const IC = { find: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', plus: '<path d="M12 5v14M5 12h14"/>', rep: '<path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>' };
+  const ic = k => `<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
+
+  /* ---------- Attendance ---------- */
+  function gxMark() {
+    const withS = DB.teachers.filter(t => teacherStudents(t.id).length);
+    const tl = withS.length ? withS : DB.teachers;
+    if (!S.attT || !tl.some(t => t.id === S.attT)) S.attT = (tl[0] || {}).id || '';
+    const tid = S.attT, list = teacherStudents(tid), rec = DB.att[S.date + '|T:' + tid] || {};
+    const c = { P: 0, L: 0, A: 0, M: 0 }; list.forEach(s => { if (c[rec[s.id]] != null) c[rec[s.id]]++; });
+    const marked = c.P + c.L + c.A + c.M, me = tchOf(tid), shut = off(S.date);
+    const why = shut ? (typeof offDayWhy === 'function' ? offDayWhy(S.date) : 'Closed') : '';
+    const tch = tl.map(t => { const l = teacherStudents(t.id), r = DB.att[S.date + '|T:' + t.id] || {}, m = l.filter(s => r[s.id]).length, done = l.length && m >= l.length;
+      return `<button class="gx-t ${t.id === tid ? 'on' : ''}" data-a="pickTch" data-v="${t.id}"><div class="c">${E(ini(t.name))}${l.length ? (done ? `<em>${tick}</em>` : m ? '<em class="no"></em>' : '') : ''}</div><small>${E(first(t.name))}</small><span>${m}/${l.length}</span></button>`; }).join('');
+    const d0 = dOf(S.date), sun = new Date(d0); sun.setDate(d0.getDate() - d0.getDay());
+    const days = [0, 1, 2, 3, 4, 6].map(i => { const x = new Date(sun); x.setDate(sun.getDate() + i); const ds = ld(x); const has = Object.keys(DB.att[ds + '|T:' + tid] || {}).length;
+      return `<button class="gx-d ${ds === S.date ? 'on' : ''} ${off(ds) ? 'off' : ''}" data-a="atDay" data-v="${ds}"><span>${x.toLocaleDateString('en', { weekday: 'short' })}</span><b>${x.getDate()}</b><i class="${has ? 'y' : ''}"></i></button>`; }).join('');
+    const w = v => list.length ? (v / list.length * 100).toFixed(1) : 0;
+    const rows = list.length ? list.map(s => { const r = num(s.id), cn = clsName(s.cls);
+      return `<div class="gx-r">${av(s.id, s.name)}<div class="gx-n"><b>${E(s.name)}</b><span class="${r !== null && r < 75 ? 'lo' : ''}">${r === null ? 'New' : r + '%'}${cn ? ' · ' + E(cn) : ''}</span></div><div class="gx-sg">${['P', 'L', 'A', 'M'].map(v => `<button class="${rec[s.id] === v ? v : ''}" data-a="mark" data-id="${s.id}" data-v="${v}" title="${{ P: 'Present', L: 'Late', A: 'Absent', M: 'Mainstream' }[v]}" ${shut ? 'disabled' : ''}>${v}</button>`).join('')}</div></div>`; }).join('')
+      : `<div class="gx-empty"><b>${DB.teachers.length ? 'No students for this teacher' : 'Add teachers first'}</b>Give each student a teacher, then mark attendance here.<br><button data-a="stack" data-v="${DB.teachers.length ? 'assignTch' : 'settings'}">${DB.teachers.length ? 'Assign teachers' : 'Open Settings'}</button></div>`;
+    const side = `${tl.length > 1 ? `<div class="gx-tch">${tch}</div>` : ''}
+      <div class="gx-wk"><button class="gx-ar" data-a="dayStep" data-v="-7" aria-label="Previous week">‹</button><div class="gx-days">${days}</div><button class="gx-ar" data-a="dayStep" data-v="7" aria-label="Next week">›</button></div>
+      ${S.date !== today() ? `<button class="gx-today" data-a="atDay" data-v="${today()}">Go to today</button>` : ''}
+      ${shut ? `<div class="gx-off"><b>Attendance closed${why ? ' · ' + E(why) : ''}</b>Fridays, Saturdays, holidays and breaks are not counted.</div>` : ''}
+      <div class="gx-sum"><div class="gx-sr"><div><small>${E(me ? first(me.name) : '')} · ${list.length} student${list.length === 1 ? '' : 's'}</small><b>${marked} of ${list.length} marked</b></div><button class="gx-all" data-a="markAll" ${list.length && !shut ? '' : 'disabled'}>All present</button></div>
+        <div class="gx-bar"><i style="width:${w(c.P)}%;background:#fff"></i><i style="width:${w(c.L)}%;background:#FBBF24"></i><i style="width:${w(c.A)}%;background:#F87171"></i><i style="width:${w(c.M)}%;background:#7DD3FC"></i></div>
+        <div class="gx-lg"><span><i style="background:#fff"></i>Present <b>${c.P}</b></span><span><i style="background:#FBBF24"></i>Late <b>${c.L}</b></span><span><i style="background:#F87171"></i>Absent <b>${c.A}</b></span><span><i style="background:#7DD3FC"></i>Mainstream <b>${c.M}</b></span></div></div>
+      `;
+    const sv = `${list.length && !shut ? `<div class="gx-save"><button class="g" data-a="atRest" ${marked < list.length ? '' : 'disabled'}>Rest present</button><button class="p" data-a="attSave">Save · ${marked} of ${list.length}</button></div>${marked ? '<button class="gx-clr" data-a="attClear">Clear marks for this day</button>' : ''}` : ''}`;
+    return `<div class="gx"><div class="gx-hd"><div><small>${E(fmtD(S.date, { weekday: 'long', month: 'long', day: 'numeric' }))}</small><h1>Attendance</h1></div><button class="gx-bt" data-a="attPdf">${ic('rep')}Report</button></div>
+      <div class="gx-at"><div class="gx-side">${side}</div><div class="gx-card">${rows}</div><div class="gx-sv">${sv}</div></div></div>`;
+  }
+  const prevAtt = vAttend;
+  vAttend = function () {
+    const seg = `<div class="gx-seg"><button class="${S.hxAt === 'dash' ? '' : 'on'}" data-a="hxAtView" data-v="mark">Mark</button><button class="${S.hxAt === 'dash' ? 'on' : ''}" data-a="hxAtView" data-v="dash">Dashboard</button></div>`;
+    if (S.hxAt === 'dash') return prevAtt.apply(this, arguments);
+    return seg + gxMark();
+  };
+
+  /* ---------- Students ---------- */
+  const needs = s => { const v = num(s.id); return (v !== null && v < 75) || !(s.goals || []).length; };
+  const hasT = s => DB.teachers.some(t => t.id === s.tch);
+  function gxList() {
+    const q = (S.gxQ || '').toLowerCase().trim(); let list = DB.students.slice();
+    if (S.gxT) list = list.filter(s => s.tch === S.gxT);
+    if (S.gxF === 'att') list = list.filter(needs);
+    if (S.gxF === 'un') list = list.filter(s => !hasT(s));
+    if (q) list = list.filter(s => (s.name + ' ' + (clsName(s.cls) || '') + ' ' + ((tchOf(s.tch) || {}).name || '')).toLowerCase().includes(q));
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) return `<div class="gx-card gx-empty" style="margin-top:0"><b>${DB.students.length ? 'No students here' : 'No students yet'}</b>${DB.students.length ? 'Try another filter or search.' : 'Add your first student to get started.'}${DB.students.length ? '' : '<br><button data-a="stack" data-v="studentNew">Add a student</button>'}</div>`;
+    return '<div class="gx-list">' + list.map(s => { const v = num(s.id), t = tchOf(s.tch), cn = clsName(s.cls), lo = v !== null && v < 75;
+      const tags = (cn ? `<span class="gx-tag">${E(cn)}</span>` : '') + (t ? `<span class="gx-tag">${E(first(t.name))}</span>` : '<span class="gx-tag w">No teacher</span>') + (!(s.goals || []).length ? '<span class="gx-tag w">No ICP</span>' : '');
+      return `<div class="gx-sc" data-a="stack" data-v="student:${s.id}">${av(s.id, s.name)}<div class="gx-n"><b>${E(s.name)}</b><div class="gx-tags">${tags}</div></div><div class="gx-do">${ring(v, 48, 5, '#EEF1F7', lo ? RED : NV)}<span style="${lo ? 'color:' + RED : ''}">${v === null ? '—' : v}</span></div></div>`; }).join('') + '</div>';
+  }
+  vStudents = function () {
+    const T = DB.teachers, all = DB.students, f = S.gxF || 'all';
+    let n = 0, ac = 0, pr = 0;
+    if (window.spGoalStats) all.forEach(s => { try { Object.values(window.spGoalStats(s) || {}).forEach(x => { if (x && typeof x.n === 'number') { n += x.n; ac += x.a || 0; pr += x.p || 0; } }); } catch (e) { } });
+    const gp = n ? Math.round(ac / n * 100) : 0, un = all.filter(s => !hasT(s)).length, att = all.filter(needs).length;
+    const avg = l => { const r = l.map(s => num(s.id)).filter(v => v !== null); return r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length) : null; };
+    const pill = (on, label, sub, pct, v) => `<button class="gx-p ${on ? 'on' : ''}" data-a="gxT" data-v="${v}">${ring(pct || 0, 34, 4, on ? 'rgba(255,255,255,.25)' : '#EEF1F7', on ? '#fff' : (pct !== null && pct < 75 ? RED : NV))}<div><b>${E(label)}</b><small>${sub}</small></div></button>`;
+    const a0 = avg(all);
+    const tp = pill(!S.gxT, 'Everyone', all.length + (a0 === null ? '' : ' · ' + a0 + '%'), a0, '') + T.map(t => { const mine = all.filter(s => s.tch === t.id), a = avg(mine); return pill(S.gxT === t.id, first(t.name), mine.length + (a === null ? '' : ' · ' + a + '%'), a, t.id); }).join('');
+    const hero = `<div class="gx-hero"><div class="gx-ht"><div class="gx-rg">${ring(gp, 92, 9, 'rgba(255,255,255,.16)', '#FDE68A')}<span>${gp}%</span></div>
+      <div><div class="k">ICP goals achieved · ${E(typeof yView === 'function' ? yView() : new Date().getFullYear())}</div><div class="m">${n ? ac + ' of ' + n + ' goals' : 'No ICP goals yet'}</div>${n ? `<div class="d">${pr} in progress (MA / FA)</div>` : '<div class="d">Add goals in each student\'s ICP</div>'}</div></div>
+      <div class="gx-hc"><button data-a="gxF" data-v="all"><b>${all.length}</b> Students</button><button data-a="gxT" data-v=""><b>${T.length}</b> Teachers</button><button data-a="stack" data-v="assignTch"><b class="${un ? 'r' : ''}">${un}</b> Need a teacher</button></div></div>`;
+    return `<div class="gx"><div class="gx-hd"><div><small>${E(SCH())}</small><h1>Students</h1></div><div class="gx-hb"><button class="gx-ib" data-a="gxSearch" aria-label="Search">${ic('find')}</button><button class="gx-ib p" data-a="stack" data-v="studentNew" aria-label="Add student">${ic('plus')}</button></div></div>
+      <div class="gx-st"><div class="gx-side">${hero}
+        <div class="gx-lbl"><span>Teachers</span><button data-a="stack" data-v="assignTch">Assign</button></div>
+        <div class="gx-tp">${tp}</div>
+        </div>${all.length ? `<div class="gx-foot"><button data-a="stack" data-v="import">Import students</button><button data-a="stack" data-v="profileReport">Profile report</button></div>` : ''}
+      <div class="gx-main">${S.gxS || S.gxQ ? `<input id="gxQ" class="gx-q" placeholder="Search name, class or teacher" value="${E(S.gxQ || '')}" autocomplete="off">` : ''}
+        <div class="gx-chips"><button class="gx-chip ${f === 'all' ? 'on' : ''}" data-a="gxF" data-v="all">All<b>${all.length}</b></button><button class="gx-chip ${f === 'att' ? 'on' : ''}" data-a="gxF" data-v="att">Needs attention<b>${att}</b></button><button class="gx-chip ${f === 'un' ? 'on' : ''}" data-a="gxF" data-v="un">Unassigned<b>${un}</b></button></div>
+        <div id="gxList">${gxList()}</div></div></div></div>`;
+  };
+  ACT.gxT = d => { S.gxT = d.v || ''; render(); };
+  ACT.gxF = d => { S.gxF = d.v; render(); };
+  ACT.gxSearch = () => { S.gxS = !S.gxS; if (!S.gxS) S.gxQ = ''; render(); setTimeout(() => { const e = document.getElementById('gxQ'); if (e) e.focus(); }, 30); };
+  document.addEventListener('input', e => { if (!e.target || e.target.id !== 'gxQ') return; S.gxQ = e.target.value; const l = document.getElementById('gxList'); if (l) l.innerHTML = gxList(); });
+  try { render(); } catch (e) { }
+})();
+</script>
 </body>
 </html>
