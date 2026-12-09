@@ -160,6 +160,14 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 @media(min-width:960px){.sheet{left:auto;top:0;bottom:0;width:480px;max-height:none;border-radius:28px 0 0 28px;transform:translateX(105%);padding:24px}.sheet.on{transform:none}.sheet .grab{display:none}}
 .sec{margin-top:18px}
 .sec h4{margin:0 0 10px;font-size:12px;color:var(--mut2);letter-spacing:.8px;text-transform:uppercase}
+.act-day{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;margin:16px 4px 4px}
+.ev{display:flex;gap:12px;padding:11px 4px;border-top:1px solid var(--line);align-items:flex-start}
+.ev:first-child{border-top:0}
+.ev .dt{width:44px;flex:none;color:var(--mut);font-size:12px;padding-top:2px}
+.ev .bd{flex:1;min-width:0}.ev .bd b{font-size:14px;font-weight:700}.ev .bd span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.ev .who{color:var(--navy);font-weight:750;cursor:pointer}
+.ev .tg{flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--tint);color:var(--navy);text-transform:capitalize}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#CBD5E1}.live.on{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.18)}.live.mid{background:#F59E0B}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv div{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:11px 13px;min-width:0}
 .kv span{display:block;color:var(--mut);font-size:11.5px}.kv b{font-size:14px}
@@ -179,8 +187,8 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 .row>*{flex:1}
 .empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:14px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:space-around;padding:10px 6px calc(env(safe-area-inset-bottom) + 10px);border-radius:28px 28px 0 0;background:#fff;box-shadow:0 -8px 28px rgba(15,23,42,.08)}
-.tabs button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--mut);font-size:11px;font-weight:650;padding:6px 0 10px;cursor:pointer}
-.tabs button svg{width:24px;height:24px}
+.tabs button{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--mut);font-size:10.5px;font-weight:650;padding:6px 0 10px;cursor:pointer}
+.tabs button svg{width:22px;height:22px}
 .tabs button.on{color:var(--navy);font-weight:800}
 .tabs button.on:after{content:'';position:absolute;bottom:0;left:50%;width:30px;height:4px;margin-left:-15px;border-radius:3px;background:var(--navy)}
 .tabs .dot{position:absolute;top:2px;right:26%;width:9px;height:9px;border-radius:50%;background:var(--coral);border:2px solid #fff}
@@ -237,12 +245,12 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M7 15h4"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>', out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', dl: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', plus: '<path d="M12 5v14M5 12h14"/>', school: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', dl: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', plus: '<path d="M12 5v14M5 12h14"/>', school: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
     money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 
-  let S = load(), D = null, V = { tab: 'home', f: 'all', q: '', sort: 'new', sel: new Set(), pm: 'all', open: null, edit: null }, busy = false;
+  let S = load(), D = null, A = null, AU = {}, V = { ad: 7, au: '', aa: '', tab: 'home', f: 'all', q: '', sort: 'new', sel: new Set(), pm: 'all', open: null, edit: null }, busy = false;
   function load() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
   function keep(d) { S = { access: d.access_token, refresh: d.refresh_token || (S && S.refresh), email: (d.user && d.user.email) || (S && S.email), exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000 }; localStorage.setItem(SK, JSON.stringify(S)); }
   function out() { localStorage.removeItem(SK); S = null; D = null; login(); }
@@ -490,6 +498,71 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
           <button class="btn red" data-a="out" style="margin-top:12px">${ic('out')}Sign out</button></div></div>
       </div>`;
   }
+
+  /* ---------- Activity: what teachers are doing in the app ---------- */
+  const tAgo = d => { const m = (Date.now() - new Date(d)) / 6e4; return m < 1 ? 'now' : m < 60 ? Math.round(m) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+  const dayLbl = d => { const x = new Date(d), t = new Date(); const k = z => z.toDateString(); const y = new Date(Date.now() - DAY); return k(x) === k(t) ? 'Today' : k(x) === k(y) ? 'Yesterday' : x.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); };
+  const hm = d => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const uname = id => { const u = users().find(x => x.id === id); return u ? nm(u) : 'Deleted teacher'; };
+  async function loadAct(force) {
+    if (A && !force && A.key === V.ad + '|' + V.au && Date.now() - A.t < 60000) return;
+    const key = V.ad + '|' + V.au;
+    try { const r = await rpc('imv_admin_activity', { uid: V.au || null, days: V.ad, lim: 1500 }); A = Object.assign({ key, t: Date.now() }, r); }
+    catch (e) { A = { key, t: Date.now(), err: /imv_admin_activity|schema cache|could not find/i.test(e.message) ? 'The activity log is not set up in the database yet.' : e.message, events: [], summary: [] }; }
+    if (V.tab === 'activity') render();
+  }
+  function evList(L, showWho) {
+    if (!L.length) return '';
+    let out = '', last = '';
+    L.forEach(e => {
+      const dl = dayLbl(e.at); if (dl !== last) { out += (last ? '</div></div>' : '') + `<div class="act-day">${E(dl)}</div><div class="card" style="padding:4px 14px"><div class="list">`; last = dl; }
+      out += `<div class="ev"><div class="dt">${hm(e.at)}</div><div class="bd">${showWho ? `<span class="who" data-open="${E(e.user_id)}" style="display:inline;color:var(--navy);font-size:13px">${E(uname(e.user_id))}</span><br>` : ''}<b>${E(e.action)}</b>${e.detail ? `<span>${E(e.detail)}</span>` : ''}</div><span class="tg">${E(e.area)}</span></div>`;
+    });
+    return out + '</div></div>';
+  }
+  function pActivity() {
+    if (!A || A.key !== V.ad + '|' + V.au) { loadAct(); return `<div class="ph"><div><h1>Activity</h1><p>What teachers are doing in IncluMV</p></div></div><div class="card"><div class="skel" style="width:60%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:80%"></div></div>`; }
+    const ev = (A.events || []).filter(e => !V.aa || e.area === V.aa), sum = A.summary || [], T = teachers();
+    const areas = {}; (A.events || []).forEach(e => areas[e.area] = (areas[e.area] || 0) + 1);
+    const work = (A.events || []).filter(e => e.area !== 'screens' && e.area !== 'app');
+    const sm = {}; sum.forEach(x => sm[x.user_id] = x);
+    const activeToday = sum.filter(x => x.today > 0).length, activeWeek = sum.filter(x => x.week > 0).length;
+    const quiet = T.filter(u => ['act', 'soon', 'trial'].includes(kind(u)) && !(sm[u.id] && sm[u.id].week > 0));
+    const ranked = T.filter(u => sm[u.id]).sort((a, b) => new Date(sm[b.id].last_at) - new Date(sm[a.id].last_at));
+    const dot = x => { const m = (Date.now() - new Date(x.last_at)) / 6e4; return m < 30 ? 'on' : m < 1440 ? 'mid' : ''; };
+    const who = V.au ? users().find(x => x.id === V.au) : null;
+    return `<div class="ph"><div><h1>Activity</h1><p>${who ? E(nm(who)) + ' · ' : ''}What teachers did in IncluMV</p></div><div class="sp"></div><button class="btn" data-a="actReload">${ic('refresh')}Refresh</button></div>
+      ${A.err ? `<div class="alert" style="margin-bottom:14px"><div><b>Could not load activity</b><span>${E(A.err)}</span></div></div>` : ''}
+      <div class="bar"><select id="aU" style="flex:1;min-width:180px"><option value="">All teachers</option>${T.slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(u => `<option value="${u.id}"${V.au === u.id ? ' selected' : ''}>${E(nm(u))}${u.school ? ' · ' + E(u.school) : ''}</option>`).join('')}</select>
+        <div class="seg" id="aD" style="flex:none;white-space:nowrap">${[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([d, l]) => `<button data-ad="${d}" class="${V.ad === d ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      ${V.au ? '' : `<div class="grid kpis">
+        <div class="card kpi"><div class="ic g">${ic('pulse')}</div><div class="lb">TODAY</div><div class="v">${activeToday}</div><div class="d">teachers active</div></div>
+        <div class="card kpi"><div class="ic b">${ic('users')}</div><div class="lb">THIS WEEK</div><div class="v">${activeWeek}</div><div class="d">of ${T.length} active</div></div>
+        <div class="card kpi"><div class="ic y">${ic('check')}</div><div class="lb">DONE</div><div class="v">${work.reduce((s, e) => s + (e.n || 1), 0)}</div><div class="d">${V.ad === 1 ? 'today' : 'last ' + V.ad + ' days'}</div></div>
+        <div class="card kpi"><div class="ic c">${ic('clock')}</div><div class="lb">QUIET</div><div class="v">${quiet.length}</div><div class="d">on a plan, no use 7 days</div></div>
+      </div>
+      <div class="grid twoe" style="margin-top:14px">
+        <div class="card"><h3>Teachers</h3><div class="cap">Most recently active first</div><div class="list">${ranked.length ? ranked.slice(0, 30).map(u => { const x = sm[u.id]; return `<div class="li" data-au="${u.id}"><div class="av">${E(ini(u))}</div><div class="t"><b><i class="live ${dot(x)}"></i>${E(nm(u))}</b><span>${E(u.school || u.email)} · ${x.days_active} day${x.days_active === 1 ? '' : 's'} active this month</span></div><div class="r"><span class="rv"><b>${ago(x.last_at)}</b>${x.week} actions this week</span></div></div>`; }).join('') : '<div class="empty">No activity yet. It appears here as soon as teachers open the updated app.</div>'}</div></div>
+        <div class="card"><h3>Quiet teachers</h3><div class="cap">On a plan or free day, but no activity in 7 days</div><div class="list">${quiet.length ? quiet.slice(0, 30).map(u => row(u, `<b>${sm[u.id] ? ago(sm[u.id].last_at) : 'never'}</b>last active`)).join('') : '<div class="empty">Everyone on a plan used the app this week ✨</div>'}</div></div>
+      </div>`}
+      ${who ? `<div class="card" style="margin-bottom:6px"><div class="li" data-open="${who.id}" style="border:0"><div class="av">${E(ini(who))}</div><div class="t"><b>${E(nm(who))}</b><span>${E(who.school || who.email)}</span></div><div class="r"><span class="rv">${sm[who.id] ? `<b>${ago(sm[who.id].last_at)}</b>${sm[who.id].days_active} days active this month` : 'No activity yet'}</span></div></div></div>` : ''}
+      <div class="sec"><h3 style="margin:0 4px 8px">Timeline</h3>
+      <div class="chips"><button class="chip ${!V.aa ? 'on' : ''}" data-aa="">All<i>${(A.events || []).length}</i></button>${Object.entries(areas).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button class="chip ${V.aa === k ? 'on' : ''}" data-aa="${E(k)}" style="text-transform:capitalize">${E(k)}<i>${n}</i></button>`).join('')}</div>
+      ${ev.length ? evList(ev.slice(0, 600), !V.au) : '<div class="card"><div class="empty">Nothing in this period.</div></div>'}</div>`;
+  }
+  async function teacherAct(uid) {
+    if (AU[uid] && Date.now() - AU[uid].t < 60000) return;
+    AU[uid] = { t: Date.now(), ev: null };
+    try { const r = await rpc('imv_admin_activity', { uid, days: 30, lim: 15 }); AU[uid] = { t: Date.now(), ev: r.events || [], s: (r.summary || [])[0] }; }
+    catch (e) { AU[uid] = { t: Date.now(), ev: [], err: e.message }; }
+    const box = document.getElementById('actBox'); if (box && V.open === uid) box.innerHTML = actBox(uid);
+  }
+  function actBox(uid) {
+    const a = AU[uid]; if (!a || !a.ev) return '<div class="skel" style="width:70%"></div>';
+    if (a.err) return `<div style="color:var(--mut);font-size:13px">${E(a.err)}</div>`;
+    if (!a.ev.length) return '<div style="color:var(--mut);font-size:13px">No activity in the last 30 days.</div>';
+    return `<div style="color:var(--mut);font-size:12.5px;margin-bottom:6px">${a.s ? `${a.s.days_active} day${a.s.days_active === 1 ? '' : 's'} active this month · ${a.s.week} actions this week` : ''}</div><div class="list">${a.ev.map(e => `<div class="ev"><div class="dt">${tAgo(e.at)}</div><div class="bd"><b>${E(e.action)}</b>${e.detail ? `<span>${E(e.detail)}</span>` : ''}</div><span class="tg">${E(e.area)}</span></div>`).join('')}</div><button class="btn sm" style="margin-top:8px" data-au="${uid}">See all activity</button>`;
+  }
   function sheet() {
     if (V.open === 'new') return `<div class="grab"></div><div style="display:flex;align-items:center"><h2 style="margin:0;flex:1">Record payment</h2><button class="ib" data-a="close">${ic('x')}</button></div><p style="color:var(--mut);margin:6px 0 14px">Choose the teacher who paid.</p>
       <div class="list">${teachers().sort((a, b) => (b.pay_new ? 1 : 0) - (a.pay_new ? 1 : 0)).map(u => row(u, u.pay_new ? `<span class="paid">💳 paid</span>` : null)).join('') || '<div class="empty">No teachers yet</div>'}</div>`;
@@ -510,6 +583,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${priceOf(u) * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
         <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
         <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
+      ${u.is_owner ? '' : `<div class="sec"><h4>Recent activity</h4><div id="actBox">${actBox(u.id)}</div></div>`}
       <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
       <div class="sec"><h4>Payment history</h4>${pays.length ? `<div class="list">${pays.map(p => `<div class="li" style="cursor:default"><div class="t"><b>${money(p.amount)} · ${p.months} mo</b><span>${fmt(p.created_at)}${p.ref ? ' · ' + E(p.ref) : ''}</span></div></div>`).join('')}</div>` : '<div style="color:var(--mut);font-size:13.5px">No payments yet</div>'}</div>
       <div class="sec row"><a class="btn" href="mailto:${E(u.email)}">${ic('mail')}Email</a><button class="btn" data-copy="${E(u.email)}">Copy email</button></div>
@@ -520,11 +594,11 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="row" style="margin-top:10px"><button class="btn" data-delcancel="1">Cancel</button><button class="btn red" data-delgo="${u.id}">Delete account</button></div></div>`
         : `<div class="sec"><button class="btn red" style="width:100%" data-delask="${u.id}">Delete account…</button><div style="color:var(--mut);font-size:12.5px;margin-top:6px">For a teacher who asks to remove their account and data.</div></div>`)}`;
   }
-  const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['teams', 'Teams', 'school'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
+  const TABS = [['home', 'Overview', 'home'], ['teachers', 'Teachers', 'users'], ['activity', 'Activity', 'pulse'], ['teams', 'Teams', 'school'], ['payments', 'Payments', 'card'], ['notices', 'Notices', 'bell'], ['settings', 'Settings', 'gear']];
   function render() {
     if (!D) return;
     const s = stats(), y = window.scrollY, same = $app.dataset.cur === V.tab;
-    const page = { home: pOverview, teachers: pTeachers, teams: pTeams, payments: pPayments, notices: pNotices, settings: pSettings }[V.tab]();
+    const page = { home: pOverview, teachers: pTeachers, activity: pActivity, teams: pTeams, payments: pPayments, notices: pNotices, settings: pSettings }[V.tab]();
     const sc = document.querySelector('.sheet'), sy = sc ? sc.scrollTop : 0;
     $app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><div class="pwm"><svg class="imv-word" width="168" height="59" style="display:block" viewBox="0 0 685 240" role="img" aria-label="IncluMV"><ellipse cx="65.0" cy="226" rx="42.9" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(-3 59.0 220)"><g class="ib" style="--i:0;transform-origin:59px 220px"><path d="M98.0 75.0L112.0 60.2L112.0 208.2L96.0 218.0Z" fill="#1C3384"/><path d="M27.0 70.0L41.0 60.2L112.0 60.2L98.0 70.0Z" fill="#637ACB"/><rect x="20" y="70" width="78" height="150" rx="12" fill="#2747B8"/><rect x="28" y="78" width="62" height="45" rx="8" fill="#fff" fill-opacity=".1"/><path d="M65.33555 119.65779999999998V171.676H52.66445V119.65779999999998Z" fill="#fff"/></g></g><ellipse cx="160.0" cy="226" rx="42.9" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(0 154.0 220)"><g class="ib" style="--i:1;transform-origin:154px 220px"><path d="M193.0 107.0L207.0 92.2L207.0 208.2L191.0 218.0Z" fill="#0A727E"/><path d="M122.0 102.0L136.0 92.2L207.0 92.2L193.0 102.0Z" fill="#51B9C6"/><rect x="115" y="102" width="78" height="118" rx="12" fill="#0E9FB0"/><rect x="123" y="110" width="62" height="35" rx="8" fill="#fff" fill-opacity=".1"/><path d="M174.748 163.5194V187.676H162.151V165.22369999999998Q162.151 161.0741 160.0021 158.777Q157.85320000000002 156.4799 154.2223 156.4799Q150.5914 156.4799 148.4425 158.777Q146.2936 161.0741 146.2936 165.22369999999998V187.676H133.6225V146.32819999999998H146.2936V151.8116Q148.2202 149.0699 151.48059999999998 147.47674999999998Q154.74099999999999 145.8836 158.8165 145.8836Q166.0783 145.8836 170.41315 150.58895Q174.748 155.2943 174.748 163.5194Z" fill="#fff"/></g></g><ellipse cx="255.0" cy="226" rx="42.9" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(3 249.0 220)"><g class="ib" style="--i:2;transform-origin:249px 220px"><path d="M288.0 93.0L302.0 78.2L302.0 208.2L286.0 218.0Z" fill="#AE792A"/><path d="M217.0 88.0L231.0 78.2L302.0 78.2L288.0 88.0Z" fill="#F5C171"/><rect x="210" y="88" width="78" height="132" rx="12" fill="#F2A93B"/><rect x="218" y="96" width="62" height="40" rx="8" fill="#fff" fill-opacity=".1"/><path d="M249.40755 138.7354Q257.18805 138.7354 262.4121 142.8109Q267.63615 146.88639999999998 269.26635 154.29639999999998H255.78015Q254.07584999999997 149.55399999999997 249.18525 149.55399999999997Q245.70254999999997 149.55399999999997 243.62775 152.25865Q241.55294999999998 154.9633 241.55294999999998 160.00209999999998Q241.55294999999998 165.0409 243.62775 167.74554999999998Q245.70254999999997 170.4502 249.18525 170.4502Q254.07584999999997 170.4502 255.78015 165.7078H269.26635Q267.63615 172.96959999999999 262.37505 177.11919999999998Q257.11395 181.2688 249.40755 181.2688Q243.33135 181.2688 238.62599999999998 178.6753Q233.92065 176.0818 231.2901 171.26529999999997Q228.65955 166.44879999999998 228.65955 160.00209999999998Q228.65955 153.5554 231.2901 148.7389Q233.92065 143.92239999999998 238.62599999999998 141.32889999999998Q243.33135 138.7354 249.40755 138.7354Z" fill="#fff"/></g></g><ellipse cx="350.0" cy="226" rx="42.9" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(-2 344.0 220)"><g class="ib" style="--i:3;transform-origin:344px 220px"><path d="M383.0 57.0L397.0 42.2L397.0 208.2L381.0 218.0Z" fill="#5942A1"/><path d="M312.0 52.0L326.0 42.2L397.0 42.2L383.0 52.0Z" fill="#A089E8"/><rect x="305" y="52" width="78" height="168" rx="12" fill="#7C5CE0"/><rect x="313" y="60" width="62" height="50" rx="8" fill="#fff" fill-opacity=".1"/><path d="M350.33555 107.84199999999998V162.676H337.66445V107.84199999999998Z" fill="#fff"/></g></g><ellipse cx="445.0" cy="226" rx="42.9" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(2 439.0 220)"><g class="ib" style="--i:4;transform-origin:439px 220px"><path d="M478.0 101.0L492.0 86.2L492.0 208.2L476.0 218.0Z" fill="#187E5A"/><path d="M407.0 96.0L421.0 86.2L492.0 86.2L478.0 96.0Z" fill="#5FC6A1"/><rect x="400" y="96" width="78" height="124" rx="12" fill="#22B07D"/><rect x="408" y="104" width="62" height="37" rx="8" fill="#fff" fill-opacity=".1"/><path d="M459.4516 143.32819999999998V184.676H446.7805V179.0444Q444.8539 181.78609999999998 441.55645000000004 183.45335Q438.259 185.1206 434.2576 185.1206Q429.5152 185.1206 425.8843 183.00875Q422.2534 180.8969 420.2527 176.89549999999997Q418.252 172.89409999999998 418.252 167.48479999999998V143.32819999999998H430.849V165.7805Q430.849 169.93009999999998 432.99789999999996 172.22719999999998Q435.1468 174.52429999999998 438.7777 174.52429999999998Q442.4827 174.52429999999998 444.63160000000005 172.22719999999998Q446.7805 169.93009999999998 446.7805 165.7805V143.32819999999998Z" fill="#fff"/></g></g><ellipse cx="586.0" cy="226" rx="82.5" ry="5" fill="#0B1638" fill-opacity=".12"/><g transform="rotate(0 580.0 220)"><g class="ib" style="--i:5;transform-origin:580px 220px"><path d="M655.0 85.0L669.0 70.2L669.0 208.2L653.0 218.0Z" fill="#AE4D29"/><path d="M512.0 80.0L526.0 70.2L669.0 70.2L655.0 80.0Z" fill="#F59471"/><rect x="505" y="80" width="150" height="140" rx="12" fill="#F26B3A"/><rect x="513" y="88" width="134" height="42" rx="8" fill="#fff" fill-opacity=".1"/><path d="M582.376 125.37599999999999V175.92H570.0640000000001V145.608L558.76 175.92H548.8240000000001L537.448 145.536V175.92H525.1360000000001V125.37599999999999H539.6800000000001L553.864 160.368L567.904 125.37599999999999ZM638.6800000000001 125.37599999999999 620.7520000000001 175.92H605.344L587.416 125.37599999999999H600.52L613.048 163.536L625.648 125.37599999999999Z" fill="#fff"/></g></g><g class="is" style="transform-origin:60px 40px"><path d="M60 22L64.5 35.5L78 40L64.5 44.5L60 58L55.5 44.5L42 40L55.5 35.5Z" fill="#F2A93B"/><circle cx="86" cy="24" r="5" fill="#F26B3A"/></g></svg><small>OWNER PORTAL</small></div></div>
       <nav class="nav">${TABS.map(([k, l, i]) => `<button class="${V.tab === k ? 'on' : ''}" data-tab="${k}">${ic(i)}${l}${k === 'teachers' && s.paidNew ? `<span class="cnt">${s.paidNew}</span>` : ''}</button>`).join('')}</nav>
@@ -537,6 +611,8 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (same) window.scrollTo(0, y);
     const ns = document.querySelector('.sheet'); if (ns && V.open) ns.scrollTop = sy;
     const sb = document.getElementById('slipBox'); if (sb) loadSlip(sb);
+    if (V.open && V.open !== 'new' && document.getElementById('actBox')) teacherAct(V.open);
+    const aU = document.getElementById('aU'); if (aU) aU.onchange = () => { V.au = aU.value; V.aa = ''; render(); };
     const q = document.getElementById('q'); if (q) q.oninput = () => { V.q = q.value; const p = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); };
     const so = document.getElementById('sort'); if (so) so.onchange = () => { V.sort = so.value; render(); };
     const nt = document.getElementById('nt'), nb = document.getElementById('nb');
@@ -612,6 +688,10 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const tac = t.closest('[data-tacc]'); if (tac) { const [tid, uid] = tac.dataset.tacc.split('|'); V.tacc = { t: tid, u: uid }; return render(); }
     if (t.closest('[data-taccx]')) { V.tacc = null; return render(); }
     const tas = t.closest('[data-taccsave]'); if (tas) { const [tid, uid] = tas.dataset.taccsave.split('|'), sids = [...document.querySelectorAll('.taccx:checked')].map(x => x.value); const ok = await call('imv_admin_team_access', { tid, uid, sids }, 'Students saved'); if (ok) { V.tacc = null; render(); } return; }
+    const ad = t.closest('[data-ad]'); if (ad) { V.ad = +ad.dataset.ad; return render(); }
+    const aa = t.closest('[data-aa]'); if (aa) { V.aa = aa.dataset.aa; return render(); }
+    const au = t.closest('[data-au]'); if (au) { V.au = au.dataset.au; V.aa = ''; V.open = null; V.tab = 'activity'; window.scrollTo(0, 0); return render(); }
+    if (t.closest('[data-a="actReload"]')) { A = null; return render(); }
     const op = t.closest('[data-open]'); if (op && op.dataset.open) { V.open = op.dataset.open; return render(); }
     const ntog = t.closest('[data-ntog]'); if (ntog) { const a = D.announce.find(x => x.id == ntog.dataset.ntog); return call('imv_admin_announce', { aid: a.id, title: a.title, body: a.body, tone: a.tone, active: !a.active, del: false }, a.active ? 'Notice hidden' : 'Notice showing'); }
     const ned = t.closest('[data-nedit]'); if (ned) { const a = D.announce.find(x => x.id == ned.dataset.nedit); V.edit = Object.assign({}, a); window.scrollTo(0, 0); return render(); }

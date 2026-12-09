@@ -129,3 +129,8 @@ revoke all on function public.imv_sub_me(), public.imv_sub_request(text), public
   public.imv_admin_set(uuid, text, int, text), public.imv_admin_settings(text, text) from public, anon;
 grant execute on function public.imv_sub_me(), public.imv_sub_request(text), public.imv_admin_list(),
   public.imv_admin_set(uuid, text, int, text), public.imv_admin_settings(text, text) to authenticated;
+
+-- ===== Teacher activity log (owner portal → Activity) =====
+-- Applied as migration "teacher_activity_log": table public.imv_activity (RLS on, no direct access),
+-- imv_private.log_activity / public.imv_log (teacher app sends events for itself),
+-- imv_private.admin_activity / public.imv_admin_activity (owners only), index on imv_payments(user_id).

@@ -16724,7 +16724,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   /* on opening the app: refresh status and take newer records saved from another phone */
   setTimeout(() => { if (C.access) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && on() && C.dirty) upload(); });
-  window.IMVC = { get C() { return C; }, upload, pull, settle, status, rq };
+  window.IMVC = { get C() { return C; }, get view() { return VIEW; }, upload, pull, settle, status, rq };
 })();
 
 </script>
@@ -18561,6 +18561,141 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
 (function () {
   const r0 = render;
   render = function () { const out = r0.apply(this, arguments); try { document.querySelectorAll('.ig-grs').forEach(row => { const on = row.querySelector('.on'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }); } catch (e) { } return out; };
+})();
+</script>
+<script>
+/* IncluMV activity log: tells the owner what each teacher does (adds, edits, attendance, exports, screens).
+   Student names and personal details are never sent, only what kind of thing changed and how many. */
+(function () {
+  const QK = 'imv-act-q', MAXQ = 400;
+  const SKIP = /^(v|ui|theme|cloud|me|created|school|yearCur|aplSeed|aplMore|smpPurged|planSync|delLog|rbLib|ttPhoto|aprFile|iedFiles|.*Done|fix.*|dv.*|.*Removed|removedStudents|rdSetDel|indEdited|indTxtOut|indOut)$/;
+  const NAMES = { students: ['students', 'student'], classes: ['classes', 'class'], teachers: ['settings', 'teacher'], plans: ['lesson plans', 'lesson plan'],
+    events: ['calendar', 'calendar event'], reading: ['reading', 'reading file'], docs: ['documents', 'document'], marks: ['mark work', 'marked work'],
+    meetings: ['meetings', 'meeting record'], referrals: ['referrals', 'referral'], forms: ['forms', 'form'], custom: ['curriculum', 'custom indicator'],
+    curCustom: ['curriculum', 'custom indicator'], periods: ['timetable', 'period'], subjects: ['settings', 'subject'], levels: ['settings', 'level'],
+    apl: ['assessments', 'assessment'], wsRes: ['worksheets', 'worksheet result'] };
+  const OBJ = { att: ['attendance', 'attendance mark'], tt: ['timetable', 'timetable lesson'], asm: ['assessments', 'assessment entry'], iy: ['progress', 'indicator progress entry'],
+    sy: ['students', 'student year entry'], budget: ['budget', 'budget entry'], rb: ['reports', 'report book entry'], icpf: ['ICP', 'ICP entry'], ied: ['ICP', 'IEP entry'],
+    indIcp: ['ICP', 'ICP indicator'], support: ['settings', 'support level'], subjDv: ['settings', 'subject name'] };
+  const SAFE_TITLE = { plans: 1, events: 1, docs: 1, meetings: 0, classes: 1, subjects: 1, levels: 1, custom: 0, periods: 1 };
+  const h = v => { const t = JSON.stringify(v == null ? null : v); let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return x; };
+  const plural = (n, w) => n + ' ' + (n === 1 ? w : (/(s|sh|ch)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'));
+  const titleOf = (k, o) => SAFE_TITLE[k] && o && typeof o === 'object' ? String(o.title || o.name || o.label || '').slice(0, 60) : (typeof o === 'string' && SAFE_TITLE[k] ? o.slice(0, 60) : '');
+
+  function snap() {
+    const out = {};
+    try {
+      for (const k of Object.keys(DB || {})) {
+        if (SKIP.test(k)) continue;
+        const v = DB[k];
+        if (Array.isArray(v)) {
+          const m = {}; v.forEach((o, i) => { const id = o && typeof o === 'object' && o.id != null ? 'i' + o.id : typeof o === 'string' ? 's' + o : 'x' + i; m[id] = { h: h(o), g: k === 'students' && o ? h(o.goals || []) : 0, t: titleOf(k, o) }; });
+          out[k] = { a: 1, m };
+        } else if (v && typeof v === 'object') {
+          const m = {}; for (const kk of Object.keys(v)) m[kk] = h(v[kk]); out[k] = { a: 0, m };
+        } else out[k] = { a: 2, h: h(v) };
+      }
+    } catch (e) { }
+    return out;
+  }
+  function diff(A, B) {
+    const ev = [];
+    for (const k of Object.keys(B)) {
+      const a = A[k], b = B[k];
+      if (!a) continue;                                 /* a new kind of data: the app set it up, not the teacher */
+      const nm = NAMES[k] || OBJ[k] || [k, k];
+      if (b.a === 1 && a.a === 1) {
+        const add = [], del = [], ed = []; let icp = 0;
+        for (const id in b.m) { if (!a.m[id]) add.push(b.m[id]); else if (a.m[id].h !== b.m[id].h) { if (k === 'students' && a.m[id].g !== b.m[id].g) icp++; else ed.push(b.m[id]); } }
+        for (const id in a.m) if (!b.m[id]) del.push(a.m[id]);
+        const one = (L, verb) => { if (!L.length) return; const t = L.length === 1 && L[0].t ? L[0].t : ''; ev.push({ area: nm[0], action: verb + ' ' + (L.length === 1 ? 'a ' + nm[1] : plural(L.length, nm[1])), detail: t, n: L.length }); };
+        one(add, 'Added'); one(ed, 'Edited'); one(del, 'Deleted');
+        if (icp) ev.push({ area: 'ICP', action: 'Updated ICP goals for ' + plural(icp, 'student'), n: icp });
+      } else if (b.a === 0 && a.a === 0) {
+        let add = 0, ed = 0, del = 0; const days = new Set();
+        for (const kk in b.m) { if (!(kk in a.m)) { add++; if (k === 'att') days.add(kk.split('|')[0]); } else if (a.m[kk] !== b.m[kk]) { ed++; if (k === 'att') days.add(kk.split('|')[0]); } }
+        for (const kk in a.m) if (!(kk in b.m)) del++;
+        const tot = add + ed + del; if (!tot) continue;
+        if (k === 'att') { const d = [...days].filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).sort(); ev.push({ area: 'attendance', action: 'Marked attendance (' + plural(add + ed, 'entry') + ')' + (del ? ', cleared ' + del : ''), detail: d.length ? (d.length === 1 ? 'for ' + d[0] : d[0] + ' to ' + d[d.length - 1]) : '', n: tot }); }
+        else ev.push({ area: nm[0], action: 'Updated ' + plural(tot, nm[1]), n: tot });
+      } else if (a.h !== b.h) ev.push({ area: nm[0], action: 'Changed ' + nm[1], n: 1 });
+    }
+    return ev;
+  }
+
+  const rq = () => { try { return JSON.parse(localStorage.getItem(QK) || '[]'); } catch (e) { return []; } };
+  const wq = q => { try { localStorage.setItem(QK, JSON.stringify(q.slice(-MAXQ))); } catch (e) { } };
+  const can = () => !!(window.IMVC && IMVC.C && IMVC.C.access && IMVC.C.uid && !IMVC.view);
+  function add(ev) {
+    if (!ev.length || (window.IMVC && IMVC.view)) return;
+    const at = new Date().toISOString(), uid = (window.IMVC && IMVC.C && IMVC.C.uid) || '';
+    wq(rq().concat(ev.map(e => Object.assign({ at, u: uid }, e)))); later(8000);
+  }
+  let busy = false, T = null;
+  function later(ms) { clearTimeout(T); T = setTimeout(flush, ms); }
+  async function flush() {
+    if (busy || !can() || !navigator.onLine) return;
+    let q = rq(); const uid = IMVC.C.uid;
+    q = q.filter(e => !e.u || e.u === uid);             /* events from another account on this phone are dropped */
+    if (!q.length) { wq([]); return; }
+    busy = true;
+    try {
+      const part = q.slice(0, 50);
+      await IMVC.rq('rpc/imv_log', { method: 'POST', body: { ev: part.map(({ u, ...e }) => e) } });
+      wq(rq().filter(e => !part.some(p => p.at === e.at && p.action === e.action && p.area === e.area)));
+      if (rq().length) later(1500);
+    } catch (e) { later(60000); }
+    finally { busy = false; }
+  }
+
+  /* data changes: compare a fingerprint of the data a few seconds after each save */
+  let base = null, baseRef = null, dT = null;
+  function check() {
+    try {
+      if (window.IMVC && IMVC.view) { base = null; return; }
+      const now = snap();
+      if (base && baseRef === DB) add(diff(base, now));
+      base = now; baseRef = DB;
+    } catch (e) { }
+  }
+  if (typeof save === 'function') {
+    const s0 = save;
+    save = function () { const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); return r; };
+  }
+  setTimeout(() => { base = snap(); baseRef = DB; }, 1500);
+
+  /* exports (PDF, Word and other files) */
+  if (typeof exportFile === 'function') {
+    const e0 = exportFile;
+    exportFile = function (name) { try { add([{ area: 'exports', action: 'Exported a file', detail: String(name || '').replace(/\s+/g, ' ').slice(0, 80) }]); } catch (e) { } return e0.apply(this, arguments); };
+  }
+
+  /* screens: which part of the app the teacher opened (once per screen every 10 minutes) */
+  const seen = {};
+  if (typeof render === 'function') {
+    const r0 = render;
+    render = function () {
+      const out = r0.apply(this, arguments);
+      try {
+        const c = (typeof cur === 'function' && cur()) || '', key = c ? c.split(':')[0] : 'tab:' + S.tab;
+        if (key === 'signin' || (window.IMVC && IMVC.view)) return out;
+        if (!seen[key] || Date.now() - seen[key] > 6e5) {
+          seen[key] = Date.now();
+          let t = c ? ((typeof TOP_TITLE !== 'undefined' && TOP_TITLE[key]) || (typeof TOP_TITLE3 !== 'undefined' && TOP_TITLE3[key]) || '') : (S.tab === 'home' ? 'Home' : (TAB_TITLE[S.tab] || S.tab));
+          if (!t) { const hh = document.querySelector('#top .pt, #app h1'); t = hh ? hh.textContent.trim().slice(0, 50) : key; }
+          add([{ area: 'screens', action: 'Opened ' + (t || key) }]);
+        }
+      } catch (e) { }
+      return out;
+    };
+  }
+
+  /* app opened */
+  setTimeout(() => add([{ area: 'app', action: 'Opened IncluMV', detail: (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Browser' }]), 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { check(); flush(); } });
+  addEventListener('online', () => later(2000));
+  setInterval(flush, 45000);
+  window.IMVACT = { add, flush, snap, diff, queue: rq };
 })();
 </script>
 </body>
