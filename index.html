@@ -8894,6 +8894,12 @@ Object.assign(TAB_TITLE, { budget: 'Budget', meetings: 'Meetings' });
 .mpar-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .mpar-row:last-child{border-bottom:0}
 .mpar-row small{color:var(--muted)}
+.wsi-q{width:100%;height:46px;border:1px solid #E2E8F0;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;margin:4px 0 10px;background:#fff}
+.wsi-list{display:grid;gap:8px}.wsi-row{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1px solid #E7EAF0;border-radius:16px;padding:12px;font:inherit;cursor:pointer;width:100%}
+.wsi-c{flex:none;min-width:46px;text-align:center;font-size:11.5px;font-weight:800;color:#1E3A8A;background:#EEF1F7;border-radius:9px;padding:5px 6px}.wsi-x{flex:1;min-width:0;font-size:14px;color:#0F172A;line-height:1.35}.wsi-m{flex:none;font-size:12px;font-weight:700;color:#64748B}
+.wsi-sel{margin:6px 0 10px}.wsi-back{border:0;background:none;color:#1E3A8A;font:inherit;font-weight:800;font-size:13.5px;padding:0;margin-bottom:8px;cursor:pointer}.wsi-k{font-size:12px;color:#64748B;display:flex;gap:8px;align-items:center}.wsi-k b{background:#1E3A8A;color:#fff;border-radius:7px;padding:2px 8px}.wsi-t{font-size:17px;font-weight:800;margin-top:6px;line-height:1.35}.wsi-n{font-size:12.5px;color:#64748B;margin-top:6px}
+@media (min-width:900px){.wsi-list{grid-template-columns:1fr 1fr}}
+#main .ws-tab{grid-template-columns:repeat(3,minmax(0,1fr))}#main .ws-tab button{font-size:13px;line-height:1.25}#main .ws-tab em{display:block}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -14421,7 +14427,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
   W.forEach(w => { if (!w.topic) w.topic = w.title.replace(/ \d+$/, ''); });
 
   /* ==================== Assessment papers: Subject → Grade (LKG–6) → Level 1–3, full A4 papers built from syllabus indicators ==================== */
-  const PAP = [];
+  const PAP = [], SKL = [];
   const PGR = ['LKG', 'UKG', '1', '2', '3', '4', '5', '6'];
   const PLV = { 1: ['Level 1', 'Support · skills from the grade before'], 2: ['Level 2', 'Core · grade skills with support'], 3: ['Level 3', 'Full grade · syllabus level'] };
   const PSEC = [];
@@ -14842,8 +14848,26 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
           return built;
         };
         const titles = chosen.map(s => s.key);
-        PAP.push({ id, subj, lvl, grade: g, gi, paper: true, k: k + 1, title: `Paper ${k + 1}`, topic: 'Paper', secs: titles, build, get max() { return build().max; }, body: () => build().html });
+        PAP.push({ id, subj, lvl, grade: g, gi, paper: true, k: k + 1, of: PER, title: `Paper ${k + 1}`, topic: 'Paper', secs: titles, build, get max() { return build().max; }, body: () => build().html });
       }
+      /* ---------- indicator sheets: one syllabus indicator per page, the same skill practised with new numbers and words each time ---------- */
+      pool.forEach(s => {
+        const h = hOf(s) + 8, reps = Math.max(1, Math.min(4, Math.floor(854 / h))), code = (s.code && s.code(e)) || '', text = s.ind(e);
+        const NSK = reps >= 3 ? 4 : reps === 2 ? 5 : 6;
+        for (let k = 0; k < NSK; k++) {
+          const id = `K-${subj}-${g}-${lvl}-${s.key}-${k + 1}`, seed = hsh(id);
+          let built = null;
+          const build = () => {
+            if (built) return built;
+            const dv = subj === 'D', t0 = typeof s.title(P) === 'function' ? s.title(P)(P) : s.title(P);
+            const parts = [...Array(reps)].map((_, j) => ({ o: s.f(rng(seed + j * 7919), P), L: (dv ? LETTERS.dv : LETTERS.en)[j] }));
+            const max = parts.reduce((a, p) => a + p.o.m, 0);
+            built = { html: parts.map(p => SECH(p.L, t0, p.o)).join(''), max, inds: [{ code, text }] };
+            return built;
+          };
+          SKL.push({ id, subj, lvl, grade: g, gi, paper: true, skill: true, key: s.key, ind: text, code, k: k + 1, of: NSK, title: `Indicator sheet ${k + 1}`, topic: text, build, get max() { return build().max; }, body: () => build().html });
+        }
+      });
     })));
   }
 
@@ -14877,10 +14901,10 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
       ? `<div class="wsnd"><span>ނަން:</span><span class="ln">${E(o.name || '')}</span><span>ތާރީޚް:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">ދިވެހި &#160;|&#160; ${E(gl)} &#160;|&#160; ލެވެލް <span class="num">${w.lvl}</span></div><div class="wsc"><span>މާކްސް:</span><span dir="ltr">/ ${b.max}</span></div></div>`
       : `<div class="wsnd"><span>Name:</span><span class="ln">${E(o.name || '')}</span><span>Date:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">${SUBJ[w.subj][1]} &#160;|&#160; ${E(gl)} &#160;|&#160; LEVEL ${w.lvl}</div><div class="wsc"><span>Score:</span><span>/ ${b.max}</span></div></div>`;
     const L = dv ? ['ހ', 'ށ', 'ނ', 'ރ', 'ބ', 'ޅ'] : 'ABCDEF'.split('');
-    const pi = `<div class="qi"><b>Syllabus indicators assessed:</b> ${b.inds.map((x, i) => `<b${dv ? ' class="hx-dv" style="font-size:12px"' : ''}>${L[i]}</b> ${x.code ? E(x.code) + ' · ' : ''}${E(x.text)}`).join(' &#160;|&#160; ')}</div>`;
-    return xml(`<div class="wsp pap ${dv ? 'dv' : ''}">${head}<div class="body">${nd}<div class="qpb">${b.html}</div></div>${pi}<div class="wsf"><span>${SUBJ[w.subj][0]} · ${/^\d/.test(g) ? 'Grade ' + g : g} · Level ${w.lvl} · Paper ${w.k} of 20</span><span>${E(SCH())}</span></div></div>`);
+    const pi = `<div class="qi"><b>${w.skill ? 'Syllabus indicator practised:' : 'Syllabus indicators assessed:'}</b> ${b.inds.map((x, i) => `<b${dv ? ' class="hx-dv" style="font-size:12px"' : ''}>${L[i]}</b> ${x.code ? E(x.code) + ' · ' : ''}${E(x.text)}`).join(' &#160;|&#160; ')}</div>`;
+    return xml(`<div class="wsp pap ${dv ? 'dv' : ''}">${head}<div class="body">${nd}<div class="qpb">${b.html}</div></div>${pi}<div class="wsf"><span>${SUBJ[w.subj][0]} · ${/^\d/.test(g) ? 'Grade ' + g : g} · Level ${w.lvl} · ${w.skill ? 'Indicator sheet' : 'Paper'} ${w.k} of ${w.of || 20}</span><span>${E(SCH())}</span></div></div>`);
   }
-  const FND = id => W.find(x => x.id === id) || PAP.find(x => x.id === id);
+  const FND = id => W.find(x => x.id === id) || PAP.find(x => x.id === id) || SKL.find(x => x.id === id);
   /* A4 image for the PDF: fonts are embedded, so Thaana prints the same on every device */
   function wsJpeg(html) {
     return new Promise((resolve, reject) => {
@@ -14965,9 +14989,32 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
 
   const GTXT = g => /^\d/.test(g) ? 'Grade ' + g : g;
   const KS = g => g === 'LKG' || g === 'UKG' ? 'Foundation' : +g <= 3 ? 'Key Stage 1' : 'Key Stage 2';
-  const wsHead = () => `<div class="hx-hd"><small>${E(SCH())}</small><h1>Worksheets</h1><p>Full assessment papers from the Maldives national curriculum indicators · Foundation, Key Stage 1 and 2 · 3 levels in every grade · your logo and school name on every page.</p></div>
-    <div class="ws-tab"><button class="${S.wsTab !== 'prac' ? 'on' : ''}" data-a="wsTab" data-v="pap">Assessment papers <em>${PAP.length}</em></button><button class="${S.wsTab === 'prac' ? 'on' : ''}" data-a="wsTab" data-v="prac">Practice sheets <em>${W.length}</em></button></div>`;
-  function vWs() { return S.wsTab === 'prac' ? vWsPrac() : vWsPap(); }
+  const wsHead = () => `<div class="hx-hd"><small>${E(SCH())}</small><h1>Worksheets</h1><p>${PAP.length + SKL.length + W.length} papers and sheets from the Maldives national curriculum indicators · Foundation, Key Stage 1 and 2 · 3 levels in every grade · your logo and school name on every page.</p></div>
+    <div class="ws-tab"><button class="${!S.wsTab || S.wsTab === 'pap' ? 'on' : ''}" data-a="wsTab" data-v="pap">Assessment papers <em>${PAP.length}</em></button><button class="${S.wsTab === 'prac' ? 'on' : ''}" data-a="wsTab" data-v="prac">Practice sheets <em>${W.length}</em></button><button class="${S.wsTab === 'ind' ? 'on' : ''}" data-a="wsTab" data-v="ind">By indicator <em>${SKL.length}</em></button></div>`;
+  function vWs() { return S.wsTab === 'prac' ? vWsPrac() : S.wsTab === 'ind' ? vWsInd() : vWsPap(); }
+  function vWsInd() {
+    const sj = S.wsSubj || 'M', g = S.wsG || '1', lv = S.wsL || 2, o = opts(), dv = sj === 'D';
+    const all = SKL.filter(w => w.subj === sj && w.grade === g && w.lvl === lv);
+    const keys = []; all.forEach(w => { if (!keys.includes(w.key)) keys.push(w.key); });
+    const ik = S.wsInd && keys.includes(S.wsInd) ? S.wsInd : '';
+    const list = ik ? all.filter(w => w.key === ik) : [];
+    const shown = list; S._wsShown = shown.map(w => w.id); S._wsTopicIds = list.map(w => w.id);
+    const q = (S.wsIq || '').toLowerCase();
+    const rows = keys.map(k => { const f = all.find(w => w.key === k); return { k, f, n: all.filter(w => w.key === k).length }; }).filter(x => !q || (x.f.ind + ' ' + x.f.code).toLowerCase().includes(q));
+    return `${wsHead()}
+    <div class="ws-sub">${Object.entries(SUBJ).map(([k, [n, , c, ic]]) => `<button class="ws-sb ${sj === k ? 'on' : ''}" style="background:linear-gradient(140deg,${c},${c}CC)" data-a="wsSubj" data-v="${k}">${I(ic, 22)}<span><b>${n}</b><small>${SKL.filter(w => w.subj === k).length} sheets</small></span></button>`).join('')}</div>
+    <div class="hx-sh" style="margin-top:4px">Grade</div>
+    <div class="ws-gr">${PGR.map(x => `<button class="${g === x ? 'on' : ''}" data-a="wsG" data-v="${x}"><b>${x}</b><small>${/^\d/.test(x) ? 'Grade' : 'KG'}</small></button>`).join('')}</div>
+    <div class="ws-lv">${[1, 2, 3].map(l => `<button class="${lv === l ? 'on' : ''}" data-a="wsL" data-v="${l}"><b>${PLV[l][0]}</b><small>${PLV[l][1]}</small></button>`).join('')}</div>
+    ${ik ? (() => { const f = list[0]; return `<div class="hx-card hx-nopat wsi-sel"><button class="wsi-back" data-a="wsInd" data-v="">‹ All indicators</button><div class="wsi-k">${f.code ? `<b>${E(f.code)}</b>` : ''}${SUBJ[sj][0]} · ${GTXT(g)} · ${PLV[lv][0]}</div><div class="wsi-t">${E(f.ind)}</div><div class="wsi-n">${list.length} sheets · the same skill with new numbers and words on each sheet</div></div>
+      <div class="ws-opts"><label>Title<select id="wsMode"><option value="WORKSHEET" ${o.mode !== 'ASSESSMENT' ? 'selected' : ''}>Worksheet</option><option value="ASSESSMENT" ${o.mode === 'ASSESSMENT' ? 'selected' : ''}>Assessment</option></select></label>
+        <label>Student name (optional)<select id="wsStu"><option value="">Leave blank</option>${DB.students.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => `<option value="${s.id}" ${S.wsStu === s.id ? 'selected' : ''}>${E(s.name)}</option>`).join('')}</select></label></div>
+      <div class="ws-grid">${list.map(w => { const r = S.wsStu && lastRes(S.wsStu, w.id); return `<div class="ws-c" data-a="stack" data-v="wsOne:${w.id}">${prev(w, o)}<div class="t"><b>Sheet ${w.k} of ${w.of}</b><span>${w.max} marks${r ? ` · last score ${r.score}/${r.max}` : ''}</span></div></div>`; }).join('')}</div>
+      <button class="hx-btn" style="min-height:50px;width:100%;margin-top:14px" data-a="wsAll">${I('pdf', 18)}All ${list.length} sheets (PDF)</button>`; })()
+    : `<div class="hx-sh" style="margin-top:6px">${keys.length} indicators · ${all.length} sheets</div>
+      <input class="wsi-q" id="wsIq" placeholder="Search indicators" value="${E(S.wsIq || '')}" autocomplete="off">
+      <div class="wsi-list">${rows.map(x => `<button class="wsi-row" data-a="wsInd" data-v="${x.k}"><span class="wsi-c">${x.f.code ? E(x.f.code) : (dv ? 'ދ' : sj)}</span><span class="wsi-x">${E(x.f.ind)}</span><span class="wsi-m">${x.n} sheets ›</span></button>`).join('') || '<div class="empty">No indicator matches.</div>'}</div>`}`;
+  }
   function vWsPap() {
     const sj = S.wsSubj || 'M', g = S.wsG || '1', lv = S.wsL || 2, o = opts();
     const list = PAP.filter(w => w.subj === sj && w.grade === g && w.lvl === lv);
@@ -15017,7 +15064,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
     const w = FND(id); if (!w) return '<div class="empty">Worksheet not found.</div>';
     const o = opts(), sid = S.wsRecStu || S.wsStu || '', past = sid ? ((res()[sid] || {})[w.id] || []) : [];
     const stus = DB.students.slice().sort((a, b) => a.name.localeCompare(b.name));
-    return `<div class="hx-hd"><small>${SUBJ[w.subj][0]} · ${w.paper ? GTXT(w.grade) + ' · ' + PLV[w.lvl][0] + ' · ' + PLV[w.lvl][1] : LVL[w.lvl][0] + ' · ' + LVL[w.lvl][1]}</small><h1>${E(w.paper ? 'Assessment paper ' + w.k : w.title)}</h1>${w.dvTitle ? `<div class="hx-dv" style="text-align:left;font-size:17px;margin-top:4px">${E(w.dvTitle)}</div>` : ''}</div>
+    return `<div class="hx-hd"><small>${SUBJ[w.subj][0]} · ${w.paper ? GTXT(w.grade) + ' · ' + PLV[w.lvl][0] + ' · ' + PLV[w.lvl][1] : LVL[w.lvl][0] + ' · ' + LVL[w.lvl][1]}</small><h1>${E(w.skill ? 'Indicator sheet ' + w.k + ' of ' + w.of : w.paper ? 'Assessment paper ' + w.k : w.title)}</h1>${w.skill ? `<p style="margin-top:4px">${w.code ? '<b>' + E(w.code) + '</b> · ' : ''}${E(w.ind)}</p>` : ''}${w.dvTitle ? `<div class="hx-dv" style="text-align:left;font-size:17px;margin-top:4px">${E(w.dvTitle)}</div>` : ''}</div>
     <div class="ws-big">${prev(w, o)}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0"><button class="hx-btn" data-a="wsPdf" data-v="${w.id}">${I('pdf', 18)}Download PDF</button><button class="hx-btn g" data-a="wsPrint" data-v="${w.id}">${I('doc', 18)}Print</button></div>
     <div class="hx-sh">Record the score</div>
@@ -15028,9 +15075,11 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
   ACT.wsLvl = d => { S.wsLvl = +d.v; S.wsGrade = null; S.wsTopic = ''; S.wsPage = 0; render(); };
   ACT.wsTopic = d => { S.wsTopic = d.v; S.wsPage = 0; render(); };
   ACT.wsPg = d => { S.wsPage = Math.max(0, +d.v); render(); window.scrollTo(0, 0); };
-  ACT.wsTopicAll = () => { const ids = S._wsTopicIds || []; const l = W.concat(PAP).filter(w => ids.includes(w.id)); if (l.length) makePdf(l, S.wsTab === 'prac' ? (S.wsTopic || 'Worksheets') : `${SUBJ[S.wsSubj || 'M'][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
-  ACT.wsPdf = d => { const w = FND(d.v); if (w) makePdf([w], w.paper ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} Paper ${w.k}` : (SUBJ[w.subj][0] + ' L' + w.lvl + ' ' + w.title)); };
-  ACT.wsAll = () => { const sj = S.wsSubj || 'M', ids = S._wsShown || []; const l = W.concat(PAP).filter(w => ids.includes(w.id)); makePdf(l, S.wsTab === 'prac' ? SUBJ[sj][0] + ' Level ' + (S.wsLvl || 1) + ' worksheets' : `${SUBJ[sj][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
+  ACT.wsTopicAll = () => { const ids = S._wsTopicIds || []; const l = W.concat(PAP, SKL).filter(w => ids.includes(w.id)); if (l.length) makePdf(l, S.wsTab === 'prac' ? (S.wsTopic || 'Worksheets') : `${SUBJ[S.wsSubj || 'M'][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
+  ACT.wsPdf = d => { const w = FND(d.v); if (w) makePdf([w], w.skill ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} ${w.code || w.key} sheet ${w.k}` : w.paper ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} Paper ${w.k}` : (SUBJ[w.subj][0] + ' L' + w.lvl + ' ' + w.title)); };
+  ACT.wsAll = () => { const sj = S.wsSubj || 'M', ids = S._wsShown || []; const l = W.concat(PAP, SKL).filter(w => ids.includes(w.id)); makePdf(l, S.wsTab === 'prac' ? SUBJ[sj][0] + ' Level ' + (S.wsLvl || 1) + ' worksheets' : `${SUBJ[sj][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
+  ACT.wsInd = d => { S.wsInd = d.v; render(); window.scrollTo(0, 0); };
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'wsIq') { S.wsIq = e.target.value; const p = e.target.selectionStart; render(); const n = document.getElementById('wsIq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } } });
   ACT.wsTab = d => { S.wsTab = d.v; S.wsPage = 0; render(); window.scrollTo(0, 0); };
   ACT.wsG = d => { S.wsG = d.v; S.wsPage = 0; render(); };
   ACT.wsL = d => { S.wsL = +d.v; S.wsPage = 0; render(); };
@@ -15079,7 +15128,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
   };
   const renderBase = render;
   render = function () { renderBase.apply(this, arguments); requestAnimationFrame(fit); };
-  window.HXWS = { W, PAP, PSEC, SECH, PGR, rng, pageHtml, wsJpeg, a4Pdf };
+  window.HXWS = { W, PAP, SKL, PSEC, SECH, PGR, rng, pageHtml, wsJpeg, a4Pdf };
   try { render(); } catch (e) { }
 })();
 
