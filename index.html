@@ -15730,8 +15730,15 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
         <div class="pk-ob"><button class="hx-btn g sm" data-a="icpPkAllO" data-v="${x.id}">${n === x.ind.length ? 'Clear all' : 'Select all'}</button>${x.own ? `<button class="hx-btn g sm" style="color:#C2412D" data-a="icpPkDelOwn" data-v="${x.id}">Delete</button>` : ''}</div></div>` : ''}</div>`;
     }).join('');
   }
+  /* the student's grade: outcomes above it are locked, the same grade and lower can be added */
+  function pkMax() { const p = S.icpPk || {}; if (p.mode === 'st') return p.max == null ? null : p.max; const oo = curIcp(); if (!oo) return null; const st = DB.students.find(x => x.id === S.icpSid); const t = ((oo.info || {}).grade) || (st && typeof clsName === 'function' ? clsName(st.cls) : ''); return gradeNum(t); }
+  ACT.icpPkLock = d => { const mx = pkMax(); toast((d.v === 'Foundation' ? 'KG' : 'Grade ' + d.v) + ' is above this student\'s grade (' + (mx === 0 ? 'KG' : 'Grade ' + mx) + '). Only ' + (mx === 0 ? 'KG' : 'Grade ' + mx + ' and lower') + ' can be added.'); };
+  { const g0 = ACT.icpPkG; ACT.icpPkG = d => { const mx = pkMax(); if (mx != null && (d.v === 'Foundation' ? 0 : +d.v) > mx) return ACT.icpPkLock(d); return g0(d); }; }
+  { const t0 = ACT.icpPkTog; ACT.icpPkTog = d => { const p = S.icpPk, mx = pkMax(); if (p && mx != null && !String(d.v).startsWith('G:') && !p.sel.includes(d.v)) { const x = curAll().find(c => c.id === String(d.v).split('#')[0]); if (x && (x.g === 'Foundation' ? 0 : +x.g) > mx) return ACT.icpPkLock({ v: x.g }); } return t0(d); }; }
+  { const a0 = ACT.icpPkAllO; ACT.icpPkAllO = d => { const mx = pkMax(), x = curAll().find(c => c.id === d.v); if (x && mx != null && (x.g === 'Foundation' ? 0 : +x.g) > mx) return ACT.icpPkLock({ v: x.g }); return a0(d); }; }
   function vPicker() {
     const p = S.icpPk;
+    { const mx = pkMax(); if (mx != null && (p.g === 'Foundation' ? 0 : +p.g) > mx) p.g = mx === 0 ? 'Foundation' : String(Math.min(6, mx)); }
     const body = p.tab === 'new' ? `<div class="hx-card hx-nopat"><div class="hx-b">Add an outcome from your syllabus</div><div class="hx-sub" style="margin:4px 0 6px">${E(p.subj)} · ${p.g === 'Foundation' ? 'Foundation' : 'Grade ' + p.g}. It stays in your library for every ICP.</div>
         <label class="icp-f"><span class="icp-lb">Outcome code (optional)</span><input id="pkC" placeholder="e.g. RVC111"></label>
         <label class="icp-f"><span class="icp-lb">Outcome</span><textarea id="pkO" dir="auto" rows="2"></textarea></label>
@@ -15740,7 +15747,9 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       : `<div class="hx-qw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input class="hx-in-q" id="icpPkQ" placeholder="Search outcomes and indicators" value="${E(p.q || '')}" autocomplete="off"></div><div id="icpPkList">${pkList()}</div>`;
     return `<div class="pk-top"><button class="hx-btn g sm" data-a="icpPkClose">‹ Back to ICP</button><b>Choose outcomes</b></div>
       <div class="pk-seg">${['English', 'Dhivehi', 'Mathematics', 'Science'].map(s => `<button class="${p.subj === s ? 'on' : ''}" data-a="icpPkSubj" data-v="${s}">${s === 'Mathematics' ? 'Maths' : s}</button>`).join('')}</div>
-      <div class="pk-gr">${GR.filter(g => { const oo = curIcp(), mx = gradeNum(((oo || {}).info || {}).grade); return mx == null || (g === 'Foundation' ? 0 : +g) <= mx || p.g === g; }).map(g => `<button class="${p.g === g ? 'on' : ''}" data-a="icpPkG" data-v="${g}">${g === 'Foundation' ? 'KG' : 'G' + g}</button>`).join('')}</div>
+      <div class="pk-gr">${GR.map(g => { const mx = pkMax(), lock = mx != null && (g === 'Foundation' ? 0 : +g) > mx, lb = g === 'Foundation' ? 'KG' : 'G' + g;
+        return lock ? `<button class="pk-lock" data-a="icpPkLock" data-v="${g}" aria-disabled="true" title="Above the student's grade">${lb}<i>🔒</i></button>` : `<button class="${p.g === g ? 'on' : ''}" data-a="icpPkG" data-v="${g}">${lb}</button>`; }).join('')}</div>
+      ${pkMax() != null ? `<div class="pk-lockn">Grades above ${pkMax() === 0 ? 'KG' : 'Grade ' + pkMax()} (the student's grade) are locked. Lower grades can be added.</div>` : ''}
       <div class="pk-tabs"><button class="${p.tab === 'cur' ? 'on' : ''}" data-a="icpPkTab" data-v="cur">Curriculum</button><button class="${p.tab === 'gems' ? 'on' : ''}" data-a="icpPkTab" data-v="gems">Most used</button><button class="${p.tab === 'new' ? 'on' : ''}" data-a="icpPkNew">+ Add outcome</button></div>
       ${body}
       <div class="pk-bar"><span><b>${p.sel.length}</b> selected</span><button class="hx-btn" data-a="icpPkUse" ${p.sel.length ? '' : 'disabled'}>Add to ICP</button></div>`;
@@ -19158,6 +19167,9 @@ body{overflow-anchor:none}
 })();
 </script>
 <style id="imv-stpick">
+.pk-gr .pk-lock{background:#F1F5F9!important;color:#94A3B8!important;border-color:#E2E8F0!important;cursor:not-allowed;position:relative}
+.pk-gr .pk-lock i{font-style:normal;font-size:10px;margin-left:3px}
+.pk-lockn{font-size:12.5px;color:#64748B;margin:4px 2px 10px;display:flex;align-items:center;gap:6px}
 .ig-open{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px dashed #9DB2E0;background:#F5F8FF;border-radius:18px;padding:16px;margin:12px 0;font:inherit;color:#0F172A;cursor:pointer}
 .ig-open:hover{background:#EDF3FF;border-color:#1E3A8A}
 .ig-open-i{width:44px;height:44px;border-radius:14px;background:#1E3A8A;color:#fff;display:grid;place-items:center;font-size:22px;flex:none}
@@ -19177,7 +19189,7 @@ body{overflow-anchor:none}
     const gn = typeof gradeNum === 'function' ? gradeNum(F.cls != null ? F.cls : (st && typeof clsName === 'function' ? clsName(st.cls) : '')) : null;
     const g = gn == null ? '1' : gn === 0 ? 'Foundation' : String(Math.min(6, gn));
     const subj = ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(S.igSub) ? S.igSub : 'English';
-    S.icpPk = { mode: 'st', blk: 0, subj, g, q: '', sel: (d.goals || []).map(toKey), tab: 'cur', open: {} };
+    S.icpPk = { mode: 'st', blk: 0, subj, g, max: gn == null ? null : gn, q: '', sel: (d.goals || []).map(toKey), tab: 'cur', open: {} };
     S.stPkY = window.scrollY; render(); window.scrollTo(0, 0);
   };
   const close = () => { S.icpPk = null; render(); const y = S.stPkY || 0; setTimeout(() => { const box = document.querySelector('.ig-sel'); if (box) box.scrollIntoView({ block: 'start' }); else window.scrollTo(0, y); window.scrollBy(0, -80); }, 30); };
