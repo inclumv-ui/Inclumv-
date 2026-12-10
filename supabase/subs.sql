@@ -147,3 +147,7 @@ grant execute on function public.imv_sub_me(), public.imv_sub_request(text), pub
 -- Anonymous (no account): public.imv_share_open(code, pin) · imv_share_get(token) · imv_share_submit(token, kind, author, payload)
 -- SEN teacher (signed in, paid plan): imv_share_create · imv_share_list · imv_share_revoke · imv_share_items · imv_share_review · imv_share_log
 -- The ICP is read live from the SEN teacher's own saved records (imv_backup); no copy of the student is made.
+
+-- mainstream_share_subject: shares.subject (English/Dhivehi/Mathematics/Islam/Quran/Others or null = all).
+-- imv_share_set_subject(share_id, subject) for the owner; share_payload returns only that subject's
+-- present level and no skills section; share_submit refuses icp_info for other subjects.

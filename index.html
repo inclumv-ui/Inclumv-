@@ -19542,17 +19542,21 @@ body{overflow-anchor:none}
   const egPh = a => a.length ? 'e.g. ' + a[0] : '';
   const egChips = () => '';
   const fv = (id, def) => M.fill[id] != null ? M.fill[id] : (def || '');
+  const SUBJ = ['English', 'Dhivehi', 'Mathematics', 'Islam', 'Quran', 'Others'];
+  const msLines = t => String(t || '').split('\n').map(l => l.replace(/^\s*[•●\-*]\s*/, '').trim()).filter(Boolean);
   function vFill(d) {
     const o = d.icp || {}, pres = o.pres || {}, comp = o.comp || {}, today = new Date().toISOString().slice(0, 10);
+    const K = SUBJ.indexOf(d.subject || ''), PI = K >= 0 ? [K] : PRES_L.map((_, i) => i), had = msLines(msPart(o.medical));
     const nm = fv('msSN', myName() || d.teacher_label || ''), me = String(nm).trim().toLowerCase();
     const signed = (o.team || []).find(r => r && r.sig && String(r.n || '').trim().toLowerCase() === me && me);
     const pendingSig = (d.items || []).find(i => i.kind === 'signature' && i.status === 'new');
-    return `<div class="m-card"><h2>Medical alerts, background and history</h2><div class="m-sub">Your part: <b>According to the Mainstream teacher</b>. One point per line — each line becomes a bullet in the ICP.</div>
-        <label class="m-f">According to the Mainstream teacher<textarea id="msMed" data-mf="msMed" dir="auto" style="min-height:96px" placeholder="${E(egPh(MED_EG))}">${E(fv('msMed', msPart(o.medical)))}</textarea></label>${egChips('msMed', MED_EG)}</div>
-      <div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">What the student can do now in your lessons. Add to what is already written.</div>
-        ${PRES_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:96px" placeholder="${E(egPh(PRES_EG[i] || []))}">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>${PRES_EG[i] ? egChips('msPres' + i, PRES_EG[i]) : ''}`).join('')}
-        <details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
-        ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:84px" placeholder="${E(egPh(COMP_EG[i] || []))}">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>${COMP_EG[i] ? egChips('msComp' + i, COMP_EG[i]) : ''}`).join('')}</details>
+    return `${K >= 0 ? `<div class="m-sub" style="margin:0 0 10px">Your subject: <b>${E(PRES_L[K])}</b></div>` : ''}<div class="m-card"><h2>Medical alerts, background and history</h2><div class="m-sub">Your part: <b>According to the Mainstream teacher</b>. One point per line — each line becomes a bullet in the ICP.</div>
+        ${had.length ? `<div class="m-sub" style="margin-top:10px">Already in the ICP:</div><ul style="margin:6px 0 0;padding-left:20px;color:#334155;font-size:14px;line-height:1.5">${had.map(l => `<li dir="auto">${E(l)}</li>`).join('')}</ul>` : ''}
+        <label class="m-f">${had.length ? 'Add your points' : 'According to the Mainstream teacher'}<textarea id="msMed" data-mf="msMed" dir="auto" style="min-height:96px" placeholder="${E(egPh(MED_EG))}">${E(fv('msMed', ''))}</textarea></label></div>
+      <div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">${K >= 0 ? 'What the student can do now in ' + E(PRES_L[K]) + '.' : 'What the student can do now in your lessons.'} Add to what is already written.</div>
+        ${PI.map(i => [PRES_L[i], i]).map(([l, i]) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:96px" placeholder="${E(egPh(PRES_EG[i] || []))}">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>${PRES_EG[i] ? egChips('msPres' + i, PRES_EG[i]) : ''}`).join('')}
+        ${K >= 0 ? '' : `<details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
+        ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:84px" placeholder="${E(egPh(COMP_EG[i] || []))}">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>${COMP_EG[i] ? egChips('msComp' + i, COMP_EG[i]) : ''}`).join('')}</details>`}
         ${M.msg && M.msgAt === 'fill' ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err && M.errAt === 'fill' ? `<div class="m-err">${E(M.err)}</div>` : ''}
         <button class="m-btn" data-m="sendFill" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button>
         <div class="m-sub" style="margin-top:8px">The SEN teacher adds it to the ICP with one tap.</div></div>
@@ -19602,7 +19606,7 @@ body{overflow-anchor:none}
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
     if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `${g.subject} · ${g.code || 'own'} · ${g.text}`).join('\n');
     if (i.kind === 'signature') return `Signed as ${p.name || ''}${p.des ? ' · ' + p.des : ''}${p.date ? ' · ' + fmt(p.date) : ''}`;
-    if (i.kind === 'icp_info') return [...(p.med != null ? ['According to the Mainstream teacher: ' + (p.med || '(cleared)')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `${PRES_L[k] || 'Present level'}: ${v}`), ...Object.entries(p.comp || {}).map(([k, v]) => `${COMP_L[k] || 'Skills'}: ${v}`)].join('\n');
+    if (i.kind === 'icp_info') return [...(p.med != null ? ['According to the Mainstream teacher: ' + p.med.split('\n').join('; ')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `${PRES_L[k] || 'Present level'}: ${v}`), ...Object.entries(p.comp || {}).map(([k, v]) => `${COMP_L[k] || 'Skills'}: ${v}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19678,13 +19682,13 @@ body{overflow-anchor:none}
     if (m === 'rate') { const k = b.dataset.k; if (M.rate[k] === b.dataset.v) delete M.rate[k]; else M.rate[k] = b.dataset.v; M.msg = ''; return draw(); }
     if (m === 'sendFill') {
       const o = M.d.icp || {}, pres = {}, comp = {}; let n = 0;
-      PRES_L.forEach((_, i) => { const v = ((document.getElementById('msPres' + i) || {}).value || '').trim(); if (v !== String((o.pres || {})[i] || '').trim()) { pres[i] = v.slice(0, 1500); n++; } });
-      COMP_L.forEach((_, i) => { const v = ((document.getElementById('msComp' + i) || {}).value || '').trim(); if (v !== String((o.comp || {})[i] || '').trim()) { comp[i] = v.slice(0, 1500); n++; } });
-      const med = ((document.getElementById('msMed') || {}).value || '').trim(); let medP = null; if (med !== msPart(o.medical)) { medP = med.slice(0, 3000); n++; }
+      PRES_L.forEach((_, i) => { const el = document.getElementById('msPres' + i); if (!el) return; const v = el.value.trim(); if (v !== String((o.pres || {})[i] || '').trim()) { pres[i] = v.slice(0, 1500); n++; } });
+      COMP_L.forEach((_, i) => { const el = document.getElementById('msComp' + i); if (!el) return; const v = el.value.trim(); if (v !== String((o.comp || {})[i] || '').trim()) { comp[i] = v.slice(0, 1500); n++; } });
+      const had0 = msLines(msPart(o.medical)).map(x => x.toLowerCase()), medNew = msLines((document.getElementById('msMed') || {}).value).filter(x => !had0.includes(x.toLowerCase())); let medP = null; if (medNew.length) { medP = medNew.join('\n').slice(0, 3000); n++; }
       M.msgAt = M.errAt = 'fill';
       if (!n) { M.err = 'Nothing changed yet. Write in a box first.'; return draw(); }
       const author = myName() || M.d.teacher_label || 'Mainstream teacher';
-      if (await submit('icp_info', medP != null ? { pres, comp, med: medP } : { pres, comp }, author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp|Med)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
+      if (await submit('icp_info', Object.assign({ pres }, Object.keys(comp).length ? { comp } : {}, medP != null ? { med: medP } : {}), author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp|Med)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
       return;
     }
     if (m === 'egAdd') {
@@ -19818,7 +19822,7 @@ body{overflow-anchor:none}
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
     if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `• ${g.subject} · ${g.code || 'own indicator'}: ${g.text}`).join('\n');
     if (i.kind === 'signature') return `${p.name || ''}${p.des ? ' · ' + p.des : ''} · ${fmt(p.date || i.created_at)} — added to ICP team participants`;
-    if (i.kind === 'icp_info') return [...(p.med != null ? ['Medical alerts & background · According to the Mainstream teacher: ' + (p.med || '(cleared)')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `Present level · ${PRES_L[k] || ''}: ${v || '(cleared)'}`), ...Object.entries(p.comp || {}).map(([k, v]) => `Skills & strengths · ${COMP_L[k] || ''}: ${v || '(cleared)'}`)].join('\n');
+    if (i.kind === 'icp_info') return [...(p.med != null ? ['Medical alerts & background · According to the Mainstream teacher: ' + p.med.split('\n').join('; ')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `Present level · ${PRES_L[k] || ''}: ${v || '(cleared)'}`), ...Object.entries(p.comp || {}).map(([k, v]) => `Skills & strengths · ${COMP_L[k] || ''}: ${v || '(cleared)'}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19833,7 +19837,7 @@ body{overflow-anchor:none}
         <div class="sh-kk"><div><small>ICP sharing code</small><b>${E(NEW.code)}</b></div><div><small>Teacher PIN</small><b>${E(NEW.pin)}</b></div></div>
         <div style="font-size:12.5px;opacity:.85;margin-bottom:10px">Works until ${E(fmt(NEW.expires_at))}. Open IncluMV → Mainstream Teacher – Access Shared ICP.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sh-btn sm" data-a="shCopy" data-v="code">Copy code</button><button class="sh-btn sm" data-a="shCopy" data-v="pin">Copy PIN</button><button class="sh-btn sm" data-a="shSend">Share link</button><button class="sh-btn sm g" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" data-a="shDone">Done</button></div></div>` : '';
-    const rows = L.length ? L.map(s => `<div class="sh-row"><div class="sh-x"><b>${E(s.teacher_label || 'Mainstream teacher')}</b><span class="sh-st ${E(s.status)}">${E(s.status === 'locked' ? 'locked (wrong PINs)' : s.status)}</span>
+    const rows = L.length ? L.map(s => `<div class="sh-row"><div class="sh-x"><b>${E(s.teacher_label || 'Mainstream teacher')}</b>${s.subject ? `<span class="sh-k">${E(s.subject)}</span>` : ''}<span class="sh-st ${E(s.status)}">${E(s.status === 'locked' ? 'locked (wrong PINs)' : s.status)}</span>
         <small>Made ${E(fmt(s.created_at))} · ${s.status === 'revoked' ? 'removed ' + E(fmt(s.revoked_at)) : (s.status === 'expired' ? 'expired ' : 'until ') + E(fmt(s.expires_at))} · opened ${s.uses || 0} time${s.uses === 1 ? '' : 's'}${s.last_used_at ? ', last ' + E(fmtT(s.last_used_at)) : ''}</small>
         ${(x.log || {})[s.id] ? `<div class="sh-log">${(x.log[s.id] || []).map(l => `${E(fmtT(l.at))} · ${E(l.event)}${l.detail && !/^\d+\.\d+|unknown|:/.test(l.detail) ? ' · ' + E(l.detail) : ''}`).join('<br>') || 'No activity yet.'}</div>` : ''}</div>
         <div style="display:flex;flex-direction:column;gap:6px">${s.status === 'active' || s.status === 'locked' ? `<button class="sh-btn sm r" data-a="shRevoke" data-v="${E(s.id)}">Remove access</button><button class="sh-btn sm g" data-a="shRenew" data-v="${E(s.id)}">New code</button>` : ''}<button class="sh-btn sm g" data-a="shLog" data-v="${E(s.id)}">${(x.log || {})[s.id] ? 'Hide activity' : 'Activity'}</button></div></div>`).join('') : '<div class="sh-s">Nobody has access yet.</div>';
@@ -19849,6 +19853,8 @@ body{overflow-anchor:none}
       ${newCard}
       <div class="sh-card"><h3>Give access</h3><div class="sh-s">Makes a new sharing code and a separate PIN for one mainstream teacher.</div>
         <label>Mainstream teacher<input id="shL" placeholder="e.g. Ms Aishath · Grade 3 English" value="${E(S.shLabel || '')}"></label>
+        <label>Subject they teach<select id="shSj">${[['', 'All subjects (class teacher)'], ['English', 'English'], ['Dhivehi', 'Dhivehi'], ['Mathematics', 'Mathematics'], ['Islam', 'Islam'], ['Quran', 'Quran'], ['Others', 'Others']].map(([v, l]) => `<option value="${v}" ${v === (S.shSubj || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <div class="sh-s" style="margin-top:6px">They fill Present levels only for this subject, plus their part of Medical alerts.</div>
         <div class="sh-g2"><label>Access for<select id="shD">${[[7, '1 week'], [30, '1 month'], [90, '3 months'], [180, '6 months']].map(([v, l]) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>PIN (optional)<input id="shP" inputmode="numeric" maxlength="8" placeholder="Make one for me"></label></div>
         <button class="sh-btn" style="width:100%;margin-top:14px" data-a="shCreate" ${x.mk ? 'disabled' : ''}>${x.mk ? 'Making…' : 'Make sharing code and PIN'}</button></div>
@@ -19870,7 +19876,7 @@ body{overflow-anchor:none}
   };
   ACT.shCreate = async () => {
     const sid = sidNow(), st = stOf(sid); if (!st) return;
-    const label = ((document.getElementById('shL') || {}).value || '').trim(), pin = ((document.getElementById('shP') || {}).value || '').trim(), days = +((document.getElementById('shD') || {}).value || 30);
+    const subj = ((document.getElementById('shSj') || {}).value || S.shSubj || ''), label = ((document.getElementById('shL') || {}).value || '').trim(), pin = ((document.getElementById('shP') || {}).value || '').trim(), days = +((document.getElementById('shD') || {}).value || 30);
     if (!label) return toast('Type the mainstream teacher\'s name.');
     if (pin && !/^\d{4,8}$/.test(pin)) return toast('The PIN must be 4 to 8 numbers.');
     const x = SH[sid] = SH[sid] || {}; x.mk = true; S.shLabel = label; keepY();
@@ -19878,7 +19884,8 @@ body{overflow-anchor:none}
       try { if (window.IMVACT && IMVACT.backup) await IMVACT.backup(); } catch (e) { }
       let r; try { r = await rpc('imv_share_create', { student_id: sid, student_name: st.name, teacher_label: label, days, pin: pin || null }); }
       catch (e) { if (/not saved to the cloud/i.test(e.message)) { try { localStorage.removeItem('imv-bk:' + IMVC.C.uid); } catch (z) { } await IMVACT.backup(); await new Promise(r => setTimeout(r, 1500)); r = await rpc('imv_share_create', { student_id: sid, student_name: st.name, teacher_label: label, days, pin: pin || null }); } else throw e; }
-      NEW = Object.assign({ sid, label }, r); S.shLabel = ''; x.at = 0; await load(sid, true); window.scrollTo(0, 0);
+      if (subj && r && r.id) { try { await rpc('imv_share_set_subject', { share_id: r.id, subject: subj }); } catch (e) { toast(e.message); } }
+      NEW = Object.assign({ sid, label }, r); S.shLabel = ''; S.shSubj = ''; x.at = 0; await load(sid, true); window.scrollTo(0, 0);
     } catch (e) { toast(e.message); }
     finally { x.mk = false; keepY(); }
   };
@@ -19891,7 +19898,7 @@ body{overflow-anchor:none}
     const sid = sidNow(), s = ((SH[sid] || {}).list || []).find(x => x.id === d.v); if (!s) return;
     if (!confirm('Make a new code and PIN for ' + (s.teacher_label || 'this teacher') + '? The old code stops working.')) return;
     try { await rpc('imv_share_revoke', { share_id: d.v }); } catch (e) { return toast(e.message); }
-    S.shLabel = s.teacher_label || ''; keepY(); setTimeout(() => ACT.shCreate(), 50);
+    S.shLabel = s.teacher_label || ''; S.shSubj = s.subject || ''; keepY(); setTimeout(() => ACT.shCreate(), 50);
   };
   ACT.shLog = async d => {
     const sid = sidNow(), x = SH[sid] = SH[sid] || {}; x.log = x.log || {};
@@ -19909,7 +19916,7 @@ body{overflow-anchor:none}
     if (i.kind === 'icp_info') {
       const o = (DB.icpf || {})[st.id] || (window.IHS && IHS.icps ? (IHS.icps()[st.id]) : null); if (!o) return toast('Open this student\'s ICP once first.');
       const p = i.payload || {}; o.pres = o.pres || {}; o.comp = o.comp || {};
-      if (p.med != null) o.medical = setMsPart(o.medical, p.med);
+      if (p.med) { const ex = String(msPart(o.medical) || '').split('\n').map(l => l.replace(/^\s*[•●\-*]\s*/, '').trim()).filter(Boolean), lo = ex.map(x => x.toLowerCase()); const add = String(p.med).split('\n').map(l => l.replace(/^\s*[•●\-*]\s*/, '').trim()).filter(l => l && !lo.includes(l.toLowerCase())); if (add.length) o.medical = setMsPart(o.medical, ex.concat(add).join('\n')); }
       Object.entries(p.pres || {}).forEach(([k, v]) => { o.pres[k] = String(v || ''); });
       Object.entries(p.comp || {}).forEach(([k, v]) => { o.comp[k] = String(v || ''); });
       o.updated = new Date().toISOString(); save(); toast('Added to the ICP');
