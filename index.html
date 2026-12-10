@@ -18924,5 +18924,96 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   window.IMVACT = { add, flush, snap, diff, queue: rq, backup: bkPush, summary: bkSummary };
 })();
 </script>
+<style id="imv-desktop">
+/* ==================== Laptop and computer: sidebar layout (phones and tablets are unchanged) ==================== */
+#nav .sb-x{display:none}
+@media (min-width:1100px){
+  html,body{background:#F3F5FA!important}
+  body{--sbw:264px}
+  .app{max-width:none!important;width:auto!important;margin:0 0 0 var(--sbw)!important;padding:0 clamp(28px,3.2vw,56px) 48px!important;min-height:100vh}
+  #main{max-width:1280px;margin:0 auto!important;padding-top:6px}
+  /* top bar: slim, sticky, glassy */
+  .top{position:sticky!important;top:0;z-index:30;max-width:none!important;margin:0 calc(-1 * clamp(28px,3.2vw,56px)) 18px!important;width:auto!important;border-radius:0!important;
+    background:rgba(243,245,250,.82)!important;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
+    box-shadow:none!important;border-bottom:1px solid rgba(15,27,45,.06);padding:14px clamp(28px,3.2vw,56px)!important}
+  .top::before{display:none!important}
+  .top .gt-row{max-width:1280px;margin:0 auto;min-height:44px}
+  body:not(.imv-sub) .top .gt-br{visibility:hidden}
+  .top .gt-me{width:40px;height:40px;border-radius:14px}
+  /* sidebar */
+  html body nav#nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;right:auto!important;width:var(--sbw)!important;height:100vh!important;max-width:none!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:2px;grid-template-columns:none!important;
+    padding:22px 0 18px!important;margin:0!important;border-radius:0!important;transform:none!important;background:#fff!important;
+    border-top:0!important;border-right:1px solid #E6EAF2;box-shadow:none!important;overflow-y:auto;z-index:40}
+  #nav .sb-x{display:block}
+  html body nav#nav > *{margin-left:16px!important;margin-right:16px!important;width:auto!important}
+  #nav button.on span,#nav button.on svg{color:#fff!important}
+  #nav button:not(.on) span{color:inherit!important}
+  #main .h3-top{display:none!important}
+  #nav .sb-brand{display:flex;align-items:center;gap:10px;padding:2px 10px 18px;cursor:pointer}
+  #nav .sb-brand .imv-word{display:block}
+  #nav .sb-school{font-size:12px;color:#64748B;font-weight:600;padding:0 12px 14px;margin-top:-10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #nav .sb-h{font-size:11px;font-weight:800;letter-spacing:.09em;color:#94A3B8;text-transform:uppercase;padding:16px 12px 6px}
+  #nav button{flex:none!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+    width:100%!important;height:44px!important;min-height:0!important;padding:0 12px!important;margin:0!important;border:0!important;border-radius:12px!important;background:none!important;
+    color:#475569!important;font-size:14.5px!important;font-weight:600!important;letter-spacing:0!important;text-align:left!important;cursor:pointer;position:relative;transition:background .15s,color .15s}
+  #nav button span{font-size:14.5px!important;max-width:none!important;overflow:visible!important}
+  #nav button svg{width:21px!important;height:21px!important;flex:none;margin:0!important}
+  #nav button:hover{background:#F1F5F9!important;color:#0F172A!important}
+  #nav button.on{background:linear-gradient(135deg,#0A4F56,#1B4E95)!important;color:#fff!important;box-shadow:0 6px 16px rgba(18,63,126,.22)}
+  #nav button.on::after,#nav button.on::before{display:none!important}
+  #nav .sb-sp{flex:1;min-height:12px}
+  #nav .sb-me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#F6F8FC;cursor:pointer;margin-top:8px}
+  #nav .sb-me i{width:36px;height:36px;border-radius:11px;background:#0F172A;color:#fff;font-size:12px;font-weight:700;font-style:normal;display:grid;place-items:center;flex:none}
+  #nav .sb-me b{display:block;font-size:13.5px;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #nav .sb-me small{display:block;font-size:12px;color:#64748B}
+  /* calmer, roomier content */
+  #main .card{border-radius:18px;transition:box-shadow .18s,transform .18s}
+  #main .card:hover{box-shadow:0 2px 4px rgba(15,27,45,.04),0 14px 30px rgba(15,27,45,.08)}
+  #main h1{font-size:30px}
+  .toast{left:calc(50% + var(--sbw) / 2)!important}
+  #imvBan{left:var(--sbw)!important}
+}
+@media (min-width:1500px){ body{--sbw:280px} }
+</style>
+<script>
+/* laptop sidebar: logo, the main pages, tools and the signed-in teacher (shown only on wide screens) */
+(function () {
+  if (typeof renderNav !== 'function') return;
+  const P = {
+    icp: '<path d="M9 4h6v3H9z"/><path d="M7 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1"/><path d="M8 13l2.5 2.5L16 10"/>',
+    prog: '<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>', mark: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8 6l1.5-2h5L16 6"/>',
+    budget: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h18"/>', rep: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    plans: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>'
+  };
+  const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
+  const TOOLS = [['stack', 'hxIcp', 'Create ICP', 'icp'], ['stack', 'hxProg', 'Progress', 'prog'], ['stack', 'mark', 'Mark work', 'mark'], ['stack', 'plans', 'Lesson plans', 'plans'],
+    ['tab', 'budget', 'Budget', 'budget'], ['stack', 'reports', 'Reports', 'rep'], ['stack', 'calendar', 'Calendar', 'cal'], ['stack', 'settings', 'Settings', 'set']];
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const r0 = renderNav;
+  renderNav = function () {
+    const out = r0.apply(this, arguments);
+    try {
+      const nav = document.getElementById('nav'); if (!nav) return out;
+      const c = (typeof cur === 'function' && cur()) || '', k = c.split(':')[0];
+      const isOn = (a, v) => a === 'stack' ? !!c && (k === v || (v === 'plans' && /^plan/.test(k)) || (v === 'settings' && /^settings/.test(k))) : S.tab === v && !c;
+      const toolOn = TOOLS.some(([a, v]) => isOn(a, v));
+      if (toolOn) nav.querySelectorAll('button.on').forEach(b => b.classList.remove('on'));
+      const me = (window.IHS && IHS.me && IHS.me()) || {}, t = (typeof tchOf === 'function' && tchOf(DB.me)) || {}, name = me.name || t.name || 'Teacher';
+      const school = (typeof DB.school === 'string' ? DB.school : (DB.school && DB.school.name)) || '';
+      const ini = String(name).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+      nav.insertAdjacentHTML('afterbegin', `<div class="sb-x sb-brand" data-a="tab" data-v="home">${window.imvWord ? imvWord(132) : '<b>IncluMV</b>'}</div>${school ? `<div class="sb-x sb-school">${esc2(school)}</div>` : ''}<div class="sb-x sb-h">Menu</div>`);
+      nav.insertAdjacentHTML('beforeend', `<div class="sb-x sb-h">Tools</div>${TOOLS.map(([a, v, l, i]) => `<button class="sb-x${isOn(a, v) ? ' on' : ''}" data-a="${a}" data-v="${v}" aria-label="${l}">${ico(i)}<span>${l}</span></button>`).join('')}
+        <div class="sb-x sb-sp"></div><div class="sb-x sb-me" data-a="tab" data-v="more"><i>${esc2(ini)}</i><div style="min-width:0"><b>${esc2(name)}</b><small>${esc2(t.role || 'Teacher')}</small></div></div>`);
+    } catch (e) { }
+    return out;
+  };
+  /* sub pages: let the top bar keep its back button and title */
+  const rr = render;
+  render = function () { const o = rr.apply(this, arguments); try { document.body.classList.toggle('imv-sub', !!(typeof cur === 'function' && cur())); } catch (e) { } return o; };
+  try { render(); } catch (e) { }
+})();
+</script>
 </body>
 </html>
