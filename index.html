@@ -15428,7 +15428,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     const outs = o.outs.map((x, i) => `<div class="icp-out"><div class="hx-row" style="align-items:center"><b class="hx-grow">Goal ${i + 1} · ${E(x.subj || '')}<small style="display:block;font-weight:400;color:#5C7377;font-size:12px;line-height:1.35;margin-top:2px">${E(String(x.o1 || 'No outcome yet').slice(0, 80))}</small></b><button class="hx-btn g sm ${S.icpDelArm === 'd' + i ? 'icp-arm' : ''}" data-a="icpOutDel" data-v="${i}">${S.icpDelArm === 'd' + i ? 'Tap again to remove' : 'Remove goal'}</button></div>
       <button class="icp-pick" data-a="icpPick" data-v="${i}"><b>＋</b><span><b>Choose outcomes from curriculum</b><small>Tick indicators · the outcome fills in by itself</small></span></button>
       <div class="icp-g3"><label class="icp-f"><span class="icp-lb">Subject <i class="hx-dv">މާއްދާ</i></span><select data-icp="outs.${i}.subj">${OSUBJ.map(s => `<option ${x.subj === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${F(o, `outs.${i}.grade`, 'Outcome derived grade')}${F(o, `outs.${i}.person`, 'Responsible person')}</div>
-      ${OF.filter(([k]) => !(x.no2 && (k === 'o2' || k === 'i2'))).map(([k, l, d]) => F(o, `outs.${i}.${k}`, l, d, 'ta') + (k === 'i1' ? (x.no2 ? `<button class="hx-btn g" style="width:100%;margin:8px 0" data-a="icpO2Add" data-v="${i}">+ Add outcome 2 and indicators</button>` : `<button class="hx-btn g sm" style="margin:8px 0" data-a="icpO2Del" data-v="${i}">Remove outcome 2</button>`) : '')).join('')}
+      ${OF.filter(([k]) => !(x.no2 && (k === 'o2' || k === 'i2'))).map(([k, l, d]) => F(o, `outs.${i}.${k}`, l, d, 'ta') + ((k === 'i1' || k === 'i2') && window.icpIndChips ? icpIndChips(x, i, k) : '') + (k === 'i1' ? (x.no2 ? `<button class="hx-btn g" style="width:100%;margin:8px 0" data-a="icpO2Add" data-v="${i}">+ Add outcome 2 and indicators</button>` : `<button class="hx-btn g sm" style="margin:8px 0" data-a="icpO2Del" data-v="${i}">Remove outcome 2</button>`) : '')).join('')}
       ${goals ? `<button class="hx-btn g" style="width:100%" data-a="icpUseGoals" data-v="${i}">Use this student's saved ${E(x.subj)} goals</button>` : ''}</div>`).join('');
     const rows = (key, cols, min) => { const L = o[key]; return `<div class="icp-rows">${L.map((r, i) => `<div class="icp-row"><div class="icp-g${cols.length > 3 ? 3 : cols.length}">${cols.map(([k, l, kind]) => F(o, `${key}.${i}.${k}`, l, '', kind)).join('')}</div>${L.length > min ? `<button class="icp-x" data-a="icpRowDel" data-v="${key}|${i}" aria-label="Remove">×</button>` : ''}</div>`).join('')}</div><button class="hx-btn g" style="width:100%" data-a="icpRowAdd" data-v="${key}">+ Add a row</button>`; };
     return `<div class="hx-hero"><div class="hx-row" style="align-items:center;gap:14px"><span class="hx-av" style="background:rgba(255,255,255,.18);width:56px;height:56px;border-radius:18px;font-size:18px">${E(initials(st.name))}</span><div class="hx-grow"><div style="font-size:12px;opacity:.85">Individualized Curriculum Plan · ${E(o.term)}, ${E(o.year)}</div><div style="font-size:19px;font-weight:800;line-height:1.25">${E(st.name)}</div><div style="font-size:12.5px;opacity:.85;margin-top:2px">${E(SCH())}</div></div>
@@ -15475,9 +15475,10 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       /* an automatic goal comes from the student's chosen indicators: take those indicators off too, so it does not come back */
       const st = DB.students.find(s => s.id === S.icpSid);
       if (b && b.auto && st && Array.isArray(st.goals)) {
-        const txt = new Set([...String(b.i1 || '').split('\n'), ...String(b.i2 || '').split('\n')].map(t => t.replace(/^[•\-\s]+/, '').trim()).filter(Boolean));
+        const stripL = t => String(t).replace(/^[•\-\s]+/, '').replace(/^[a-z\u0780-\u07a5][.)]\s*/i, '').trim();
+        const txt = new Set([...String(b.i1 || '').split('\n'), ...String(b.i2 || '').split('\n')].map(stripL).filter(Boolean));
         const all = window.HX_ALLIND ? HX_ALLIND() : [...IND, ...(DB.custom || [])];
-        if (txt.size) st.goals = st.goals.filter(gid => { const x = all.find(y => y.id === gid) || IND.find(y => y.id === gid); return !(x && txt.has(String(x.text).trim())); });
+        if (txt.size) st.goals = st.goals.filter(gid => { const x = all.find(y => y.id === gid) || IND.find(y => y.id === gid); return !(x && (txt.has(String(x.text).trim()) || txt.has(stripL(x.text)))); });
       }
       if (o.outs.length > 1) o.outs.splice(+d.v, 1); else o.outs[0] = { subj: (o.outs[0] && o.outs[0].subj) || 'English', grade: '', person: (o.outs[0] && o.outs[0].person) || '' };
       o.updated = new Date().toISOString();
@@ -15886,7 +15887,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   /* ---------- Student goals → ICP part 7 (and so → Scheme of work), kept in step automatically ---------- */
   const SYNC_SJ = ['Mathematics', 'English', 'Dhivehi', 'Science'];
   const SYNC_DV = { crit: 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.', proc: '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.', meth: 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި' };
-  const lines = v => String(v || '').split('\n').map(l => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
+  const lines = v => String(v || '').split('\n').map(l => l.replace(/^[•\-\s]+/, '').replace(/^[a-z\u0780-\u07a5][.)]\s*/i, '').trim()).filter(Boolean);
   function ensureSowRow(st) {
     // a teacher who is not in the timetable yet gets a row with their students, so the Scheme of work can be made for them
     try {
@@ -15904,8 +15905,9 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     const person = (tchOf(st.tch) || tchOf(DB.me) || {}).name || '';
     const xs = []; const seen = new Set();
     (st.goals || []).forEach(gid => { const x = all.find(y => y.id === gid) || IND.find(y => y.id === gid); if (!x || seen.has(x.text)) return; seen.add(x.text); xs.push(x); });
-    const goalTexts = new Set(xs.map(x => x.text.trim()));
-    const prev = {}; o.outs.forEach(b => { if (b.auto || b.o1) prev[(b.subj || '') + '|' + (b.o1 || '')] = b; });
+    const goalTexts = new Set(xs.flatMap(x => [x.text.trim(), x.text.trim().replace(/^[a-z\u0780-\u07a5][.)]\s*/i, '').trim()]));
+    const oKey = t => String(t || '').replace(/^(Strand:[^\n]*\n)?(Sub-strand:[^\n]*\n)?(ދާއިރާ:[^\n]*\n)?/, '').replace(/^([^\s:]+): /, '$1 ').trim();
+    const prev = {}; o.outs.forEach(b => { if (b.auto || b.o1) prev[(b.subj || '') + '|' + oKey(b.o1)] = b; });
     // keep blocks the teacher wrote by hand; drop old automatic ones and hand-made ones that only repeat the goals
     const keep = o.outs.filter(b => { if (b.auto) return false; const ls = [...lines(b.i1), ...lines(b.i2)]; const any = ls.length || String(b.o1 || '').trim() || String(b.o2 || '').trim(); if (!any) return false; return !(ls.length && ls.every(l => goalTexts.has(l))); });
     const blocks = [];
@@ -15924,10 +15926,11 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       const per = sj === 'Dhivehi' ? 1 : 2;
       for (let i = 0; i < groups.length; i += per) {
         const A = groups[i], B = per === 2 ? groups[i + 1] : null;
-        const p = prev[sj + '|' + A.o] || {};
+        const p = prev[sj + '|' + oKey(A.o)] || {};
         const dv = sj === 'Dhivehi';
         const b = { auto: 1, subj: sj, grade: A.gl, person: p.person || person, o1: A.o, i1: dv ? A.ind.join('\n') : A.ind.map(t => '• ' + t).join('\n'), o2: B ? B.o : '', i2: B ? B.ind.map(t => '• ' + t).join('\n') : '', no2: !B };
         ['crit', 'proc', 'meth'].forEach(k => { b[k] = (p[k] || '').trim() ? p[k] : (dv ? SYNC_DV[k] : DEF[k]); });
+        if (p._auto) { b._auto = Object.assign({}, p._auto); b._autoV = p._autoV; }
         blocks.push(b);
       }
     });
@@ -16188,7 +16191,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   // where an indicator comes from (grade + outcome) for c: ids
   const srcOf = id => { const m = String(id).match(/^c:(.+):(\d+)$/); if (!m) return null; return cur().find(c => c.id === m[1]) || null; };
   const rating = (st, sb, text) => {
-    try { if (typeof rbOf !== 'function') return ''; const r = rbOf(st.id); if (!r) return ''; const i = rbList(r, sb).indexOf(text); return i >= 0 ? (((r.ratings || {})[sb] || {})[i] || '') : ''; } catch (e) { return ''; }
+    try { if (typeof rbOf !== 'function' || !st || st.id === 'new' || !(DB.rb || {})[st.id]) return ''; const r = rbOf(st.id); if (!r) return ''; const i = rbList(r, sb).indexOf(text); return i >= 0 ? (((r.ratings || {})[sb] || {})[i] || '') : ''; } catch (e) { return ''; }
   };
 
   ACT.igSub = d => { keepStudent(); S.igSub = d.v; S.igGr = null; render(); };
@@ -16246,7 +16249,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     const head = `<div class="ig-card"><div class="ig-head"><div><h2>ICP learning goals</h2><small>${E(stu.name)}${grTxt ? ' · ' + E(grTxt) : ''}</small></div><div class="ig-total"><b>${total}</b><span>goals</span></div></div>
       <div class="ig-subs" style="margin-top:12px"><button class="ig-sub ${ALL ? 'on' : ''}" data-a="igSub" data-v="All"><b>${total}</b><span>All</span><i><em style="width:0"></em></i></button>${tiles}</div>
       <div class="ig-exp"><button class="p" data-a="goalsPdf" data-v="${E(stu.id)}">Export PDF</button><button data-a="goalsXlsx" data-v="${E(stu.id)}">Export Excel</button></div>
-      <div class="ig-link"><span>✓ Goals go straight into the <b>ICP</b> (part 7) and the <b>Scheme of work</b></span><div><button data-a="stack" data-v="hxIcpOne:${E(stu.id)}">Open ICP</button><button data-a="stack" data-v="sow">Scheme of work</button></div></div></div>`;
+      <div class="ig-link"><span>✓ Goals go straight into the <b>ICP</b> (part 7), the <b>Report book</b> and the <b>Scheme of work</b>${stu.id === 'new' ? ' when you tap <b>Add student</b>' : ''}</span>${stu.id === 'new' ? '' : `<div><button data-a="stack" data-v="hxIcpOne:${E(stu.id)}">Open ICP</button><button data-a="stack" data-v="sow">Scheme of work</button></div>`}</div></div>`;
 
     // 2. chosen goals: each shows its subject, grade and outcome
     const lab = ALL ? 'All' : SUBS.find(s => s[0] === sub)[1];
@@ -16285,8 +16288,9 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
       const other = all.filter(x => x.subj === sub && !String(x.id).startsWith('c:'));
       const otherBox = other.length ? `<div class="ig-str">Most used and your own</div><details class="ig-out"><summary><span class="c">★</span><span class="o">Other ${lab} indicators</span><span class="k ${other.some(x => goals.includes(x.id)) ? 'on' : ''}">${other.filter(x => goals.includes(x.id)).length}/${other.length}</span><span class="ch">›</span></summary><div class="b">${other.map(x => { const dv = isDv(x.text); return `<label class="ig-i ${dv ? 'dv' : ''}"><input type="checkbox" data-a="goalTog" data-v="${E(x.id)}" ${goals.includes(x.id) ? 'checked' : ''}><span>${E(x.text)}</span></label>`; }).join('')}</div></details>` : '';
       const libN = lib.filter(c => String(c.g) === gr).reduce((s, c) => s + (c.ind || []).length, 0);
-      pick = `<div class="ig-card"><div class="ig-h3">Choose ${lab} indicators</div>
-        <div class="ig-grs">${chips}</div>
+      const subBar = SUBS.map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-a="igSub" data-v="${k}">${l}${by[k].length ? `<em>${by[k].length}</em>` : ''}</button>`).join('');
+      pick = `<div class="ig-card ig-pick"><div class="ig-stick"><div class="ig-h3" style="margin-bottom:8px">Choose ${lab} indicators</div><div class="ig-sbar">${subBar}</div>
+        <div class="ig-grs">${chips}</div></div>
         <div class="ig-note">${E(gl(gr || ''))} · ${outs.length} outcomes · ${libN} indicators${myG ? ` · dot = student’s grade (${E(gl(myG))})` : ''}</div>
         <input class="ig-search" type="search" placeholder="Search ${lab} indicators" oninput="igFilter(this)">
         ${body || '<div class="ig-empty">No outcomes for this grade yet.</div>'}${otherBox}
@@ -16299,8 +16303,8 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   const prev = vStudentForm;
   vStudentForm = function (id) {
     const h = prev.apply(this, arguments);
-    if (id === 'new' || (S.sdTab || 'profile') !== 'goals') return h;
-    const stu = DB.students.find(x => x.id === id); if (!stu) return h;
+    if (id !== 'new' && (S.sdTab || 'profile') !== 'goals') return h;
+    const stu = id === 'new' ? { id: 'new', name: ((S.draft && S.draft.f && S.draft.f.name) || 'New student'), cls: S.cls, goals: (S.draft && S.draft.goals) || [] } : DB.students.find(x => x.id === id); if (!stu) return h;
     const box = document.createElement('div'); box.innerHTML = h;
     const note = box.querySelector('#f_note'); if (!note) return h;
     // the visible goals card (not inside a hidden wrapper)
@@ -19068,6 +19072,88 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   const rr = render;
   render = function () { const o = rr.apply(this, arguments); try { const c = !!(typeof cur === 'function' && cur()); document.body.classList.toggle('imv-sub', c); document.body.classList.toggle('imv-more', !c && S.tab === 'more'); } catch (e) { } return o; };
   try { render(); } catch (e) { }
+})();
+</script>
+<style id="imv-goals-ui">
+/* subject and grade stay next to the indicators while scrolling */
+html,body{overflow-x:clip!important}
+body{overflow-anchor:none}
+.ig-card.ig-pick{overflow:visible!important}
+.ig-pick .ig-stick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:6;background:#fff;margin:-4px -4px 10px;padding:6px 4px 8px;border-bottom:1px solid #EEF1F6}
+@media (min-width:1100px){.ig-pick .ig-stick{top:74px}}
+.ig-sbar{display:flex!important;gap:5px;margin-bottom:8px;overflow:visible!important;width:100%}
+.ig-pick .ig-sbar button{flex:1 1 0!important;min-width:0!important;width:auto!important;padding:0 4px!important;margin:0!important;white-space:nowrap;overflow:hidden;height:38px;border-radius:11px;border:1px solid #E3E8F1;background:#F7F9FC;font:inherit;font-size:12.5px!important;font-weight:700;color:#475569;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+.ig-pick .ig-sbar button.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.ig-pick .ig-sbar button em{font-style:normal;font-size:10.5px;font-weight:800;background:#E8EEFB;color:#1E3A8A;border-radius:99px;padding:1px 5px}
+.ig-pick .ig-sbar button.on em{background:rgba(255,255,255,.22);color:#fff}
+.ig-pick .ig-grs{margin:0!important}
+/* ICP: remove one goal */
+.icp-indc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.icp-ic{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1px solid #E3E8F1;background:#F7F9FC;border-radius:10px;padding:6px 6px 6px 10px;font:inherit;font-size:12.5px;color:#334155;text-align:left;cursor:pointer}
+.icp-ic span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.icp-ic b{flex:none;width:22px;height:22px;border-radius:7px;background:#FDECEC;color:#B91C1C;display:grid;place-items:center;font-size:14px}
+.icp-ic:hover{border-color:#F5C2C2}
+.icp-ichint{font-size:11.5px;color:#64748B;margin-bottom:6px}
+</style>
+<script>
+/* Goals stay in step everywhere: student goals → ICP part 7 and report book (new students too);
+   a goal removed in the ICP comes off the student's goals and report book; ticking keeps the page still. */
+(function () {
+  const strip = t => String(t || '').replace(/^[•\-\s]+/, '').replace(/^[a-zހ-ޥ][.)]\s*/i, '').trim();
+  const allInd = () => (window.HX_ALLIND ? HX_ALLIND() : [...(typeof IND !== 'undefined' ? IND : []), ...(DB.custom || [])]);
+
+  /* 1. watch every student's goals; when they change, update the ICP and the report book */
+  let sig = {}, ref = null, busy = false;
+  const key = st => JSON.stringify(st.goals || []);
+  function baseline() { sig = {}; (DB.students || []).forEach(st => sig[st.id] = key(st)); ref = DB; }
+  function watch() {
+    if (busy || !DB || (window.IMVC && IMVC.view)) return;
+    if (ref !== DB) { baseline(); return; }
+    busy = true;
+    try {
+      (DB.students || []).forEach(st => {
+        const k = key(st); if (sig[st.id] === k) return;
+        const isNew = sig[st.id] == null; sig[st.id] = k;
+        if (isNew && !(st.goals || []).length) return;
+        try { if (window.ihsSyncIcp) ihsSyncIcp(st); } catch (e) { console.warn('icp sync', e); }
+        try { if (typeof rbSyncFromGoals === 'function') rbSyncFromGoals(st); } catch (e) { console.warn('rb sync', e); }
+      });
+    } finally { busy = false; }
+  }
+  if (typeof save === 'function') { const s0 = save; save = function () { try { watch(); } catch (e) { } return s0.apply(this, arguments); }; }
+  baseline();
+
+  /* 2. ICP part 7: each goal from the student's list can be removed on its own */
+  window.icpIndChips = (x, i, k) => {
+    if (!x || !x.auto) return '';
+    const L = String(x[k] || '').split('\n').map(strip).filter(Boolean); if (!L.length) return '';
+    const E = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return `<div class="icp-indc">${L.map((t, n) => `<button type="button" class="icp-ic" data-a="icpIndDel" data-v="${i}|${k}|${n}" title="Remove this goal" dir="auto"><span>${E(t)}</span><b>×</b></button>`).join('')}</div><div class="icp-ichint">Tap × to remove a goal. It also comes off the student's goals and report book.</div>`;
+  };
+  ACT.icpIndDel = d => {
+    const [i, k, n] = String(d.v).split('|'), st = DB.students.find(s => s.id === S.icpSid); if (!st) return;
+    const o = (DB.icpf || {})[st.id], b = o && o.outs[+i]; if (!b) return;
+    const t = String(b[k] || '').split('\n').map(strip).filter(Boolean)[+n]; if (!t) return;
+    const all = allInd(), before = (st.goals || []).length;
+    st.goals = (st.goals || []).filter(gid => { const x = all.find(y => y.id === gid); return !(x && (strip(x.text) === t || String(x.text).trim() === t)); });
+    if (st.goals.length === before) { /* typed by hand: just take the line out */ b[k] = String(b[k] || '').split('\n').filter(l => strip(l) !== t).join('\n'); }
+    const y = window.scrollY; save(); render(); window.scrollTo(0, y); toast('Goal removed');
+  };
+
+  /* 3. ticking an indicator keeps it where it is on the screen */
+  const cssq = v => (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/"/g, '\\"');
+  function anchored(sel, fn) {
+    const el = sel && document.querySelector(sel), top = el ? el.getBoundingClientRect().top : null, y = window.scrollY;
+    fn();
+    const fix = () => { const el2 = sel && document.querySelector(sel); if (el2 && top != null) { const dd = el2.getBoundingClientRect().top - top; if (Math.abs(dd) > 1) window.scrollBy(0, dd); } else window.scrollTo(0, y); };
+    fix(); requestAnimationFrame(fix); setTimeout(fix, 90); setTimeout(fix, 260);
+  }
+  const wrap = (name, selOf, after) => { const f = ACT[name]; if (typeof f !== 'function') return; ACT[name] = function (d) { let out; anchored(selOf(d || {}), () => { out = f.apply(this, arguments); }); if (after) after(d || {}); return out; }; };
+  wrap('goalTog', d => `.ig-i input[data-v="${cssq(d.v)}"], .gi input[data-v="${cssq(d.v)}"]`);
+  wrap('igAll', d => `[data-a="igAll"][data-o="${cssq(d.o)}"]`);
+  /* changing subject or grade from the bar: keep the list start just under the bar */
+  const toPick = () => { const c = document.querySelector('.ig-pick'); if (!c) return; const r = c.getBoundingClientRect(); if (r.top < 0) window.scrollBy(0, r.top - 70); };
+  ['igSub', 'igGr'].forEach(n => { const f = ACT[n]; if (typeof f !== 'function') return; ACT[n] = function () { const pick = document.querySelector('.ig-pick'), stuck = pick && pick.getBoundingClientRect().top < 0, y = window.scrollY; const o = f.apply(this, arguments); window.scrollTo(0, y); if (stuck) toPick(); return o; }; });
 })();
 </script>
 </body>
