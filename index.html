@@ -18984,7 +18984,15 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   #nav button:not(.on) span{color:inherit!important}
   #main .h3-top{display:none!important}
   #nav .sb-brand{display:flex;align-items:center;gap:10px;padding:2px 10px 18px;cursor:pointer}
-  #nav .sb-brand .imv-word{display:block}
+  #nav .sb-brand .imv-word{display:block;overflow:visible}
+  #nav .sb-brand .imv-word .ib{transform-box:view-box;animation:sbIn .85s cubic-bezier(.3,.7,.3,1) calc(var(--i) * 110ms) both,sbHop 6s ease-in-out calc(1.6s + var(--i) * 130ms) infinite!important}
+  body.sb-played #nav .sb-brand .imv-word .ib{animation:sbHop 6s ease-in-out calc(1.2s + var(--i) * 130ms) infinite!important}
+  #nav .sb-brand .imv-word .is{transform-box:fill-box!important;transform-origin:center!important;animation:sbStar 2.6s ease-in-out .9s infinite!important}
+  #nav .sb-brand:hover .imv-word .ib{animation:sbJump .55s cubic-bezier(.3,.7,.3,1) calc(var(--i) * 55ms) both!important}
+  @keyframes sbIn{0%{transform:translateY(-70px);opacity:0}65%{transform:translateY(7px);opacity:1}82%{transform:translateY(-3px)}100%{transform:none;opacity:1}}
+  @keyframes sbHop{0%,72%,100%{transform:none}77%{transform:translateY(-11px) rotate(-4deg)}84%{transform:translateY(1px)}89%{transform:translateY(-3px)}94%{transform:none}}
+  @keyframes sbJump{0%{transform:none}40%{transform:translateY(-13px) rotate(-5deg)}70%{transform:translateY(2px)}100%{transform:none}}
+  @keyframes sbStar{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.45) rotate(25deg);opacity:.7}}
   #nav .sb-school{font-size:12px;color:#64748B;font-weight:600;padding:0 12px 14px;margin-top:-10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #nav .sb-h{font-size:11px;font-weight:800;letter-spacing:.09em;color:#94A3B8;text-transform:uppercase;padding:16px 12px 6px}
   #nav button{flex:none!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
@@ -19063,6 +19071,7 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   body.imv-more #main .imv-ct{max-width:none;margin-top:18px}
 }
 @media (min-width:1100px) and (max-width:1279px){ body.imv-more #main .hx-big,body.imv-more #main > .fm-more{grid-column:span 4!important} body.imv-more #main .hx-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important} }
+@media (prefers-reduced-motion:reduce){#nav .sb-brand .imv-word .ib,#nav .sb-brand .imv-word .is{animation:none!important}}
 </style>
 <script>
 /* laptop sidebar: logo, the main pages, tools and the signed-in teacher (shown only on wide screens) */
@@ -19079,6 +19088,7 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   const TOOLS = [['stack', 'hxIcp', 'Create ICP', 'icp'], ['stack', 'hxProg', 'Progress', 'prog'], ['stack', 'mark', 'Mark work', 'mark'], ['stack', 'plans', 'Lesson plans', 'plans'],
     ['tab', 'budget', 'Budget', 'budget'], ['stack', 'reports', 'Reports', 'rep'], ['stack', 'calendar', 'Calendar', 'cal'], ['stack', 'settings', 'Settings', 'set']];
   const esc2 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  setTimeout(() => document.body.classList.add('sb-played'), 2600);
   const r0 = renderNav;
   renderNav = function () {
     const out = r0.apply(this, arguments);
