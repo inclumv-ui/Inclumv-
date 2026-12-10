@@ -15648,7 +15648,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (best[0] >= 0.3) return { o: best[1], txt: (best[1].c ? best[1].c + ' ' : '') + best[1].o };
     const m = (DB.indTxtOut || {})[t]; return m ? { o: null, txt: m } : null;
   }
-  window.IHS_outcomeFor = outcomeFor; window.IHS_cur = () => curAll();
+  window.IHS_outcomeFor = outcomeFor; window.IHS_cur = () => curAll(); window.IHS_pkView = () => vPicker();
   const ksOfG = g => g === 'Foundation' ? 'Foundation' : +g <= 3 ? 'KS1' : 'KS2';
   const curAll = () => CUR.concat((DB.curCustom || []).map(x => ({ ...x, own: true })));
   const gemsFor = (subj, g) => { const all = window.HX_ALLIND ? HX_ALLIND() : []; const ks = ksOfG(g); return all.filter(x => x.subj === subj && (x.ks || []).includes(ks)).sort((a, b) => (b.uses || 0) - (a.uses || 0)); };
@@ -15851,7 +15851,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   const route7 = routeMain;
   routeMain = function () {
     const c = cur() || ''; const k = c.split(':')[0];
-    if (k !== 'hxIcpOne') S.icpPk = null;
+    if (k !== 'hxIcpOne' && !(S.icpPk && S.icpPk.mode === 'st')) S.icpPk = null;
     if (k === 'hxIcpOne' && S.icpPk && S.icpSid === c.slice(9)) return vPicker();
     if (k === 'icpPrev') { [0, 120, 400, 900].forEach(ms => setTimeout(fitPrev, ms)); return vIcpPrev(c.slice(8)); }
     return route7.apply(this, arguments);
@@ -16268,7 +16268,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     });
     if (!count) selList = ALL ? '<div class="ig-empty">No goals yet. Tap a subject above to pick its indicators.</div>' : `<div class="ig-empty">No ${lab} goals yet. Pick them below.</div>`;
     const mine = ALL ? [] : by[sub];
-    const selCard = `<div class="ig-card"><div class="ig-h3">${ALL ? 'All goals' : lab + ' goals'} · ${count}${ALL ? '' : `<button data-a="igPick">${S.igPick !== false ? 'Hide indicators' : '+ Add goals'}</button>`}</div><div class="ig-sel">${selList}</div></div>`;
+    const selCard = `<div class="ig-card"><div class="ig-h3">${ALL ? 'All goals' : lab + ' goals'} · ${count}<button data-a="stPkOpen">+ Add goals</button></div><div class="ig-sel">${selList}</div></div>`;
 
     // 3. picker: grade → strand → outcome → indicators
     let pick = '';
@@ -16296,6 +16296,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
         ${body || '<div class="ig-empty">No outcomes for this grade yet.</div>'}${otherBox}
         <div class="ig-str">Add your own</div><div class="ig-own"><input id="igOwnIn" placeholder="Type a ${lab} indicator" ${sub === 'Dhivehi' ? 'dir="auto"' : ''}><button data-a="igOwn">Add</button></div></div>`;
     }
+    pick = `<button type="button" class="ig-open" data-a="stPkOpen"><span class="ig-open-i">＋</span><span><b>Choose outcomes and indicators</b><small>English · Dhivehi · Maths · Science · KG to Grade 6 · tick indicators and they go to the ICP and report book</small></span><span class="ig-open-c">›</span></button>`;
     const notes = `<div class="ig-card ig-notes"><div class="ig-h3">Notes for these goals</div>${noteHtml}</div>`;
     return `<div class="ig">${head}${selCard}${pick}${notes}</div>`;
   }
@@ -19154,6 +19155,53 @@ body{overflow-anchor:none}
   /* changing subject or grade from the bar: keep the list start just under the bar */
   const toPick = () => { const c = document.querySelector('.ig-pick'); if (!c) return; const r = c.getBoundingClientRect(); if (r.top < 0) window.scrollBy(0, r.top - 70); };
   ['igSub', 'igGr'].forEach(n => { const f = ACT[n]; if (typeof f !== 'function') return; ACT[n] = function () { const pick = document.querySelector('.ig-pick'), stuck = pick && pick.getBoundingClientRect().top < 0, y = window.scrollY; const o = f.apply(this, arguments); window.scrollTo(0, y); if (stuck) toPick(); return o; }; });
+})();
+</script>
+<style id="imv-stpick">
+.ig-open{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px dashed #9DB2E0;background:#F5F8FF;border-radius:18px;padding:16px;margin:12px 0;font:inherit;color:#0F172A;cursor:pointer}
+.ig-open:hover{background:#EDF3FF;border-color:#1E3A8A}
+.ig-open-i{width:44px;height:44px;border-radius:14px;background:#1E3A8A;color:#fff;display:grid;place-items:center;font-size:22px;flex:none}
+.ig-open b{display:block;font-size:15.5px}.ig-open small{display:block;color:#64748B;font-size:12.5px;margin-top:3px;line-height:1.4}
+.ig-open-c{margin-left:auto;color:#1E3A8A;font-size:24px;flex:none}
+</style>
+<script>
+/* Student goals use the same "Choose outcomes" picker as the ICP (subject, KG–G6, curriculum / most used / add outcome, search) */
+(function () {
+  if (typeof vStudentForm !== 'function') return;
+  const toKey = id => { const m = String(id).match(/^c:(.+):(\d+)$/); return m ? m[1] + '#' + m[2] : 'G:' + id; };
+  const toId = k => k.startsWith('G:') ? k.slice(2) : (([id, i]) => 'c:' + id + ':' + i)(k.split('#'));
+  const stRoute = () => { const c = (typeof cur === 'function' && cur()) || ''; return c === 'studentNew' || c.startsWith('student:'); };
+  ACT.stPkOpen = () => {
+    if (typeof keepStudent === 'function') keepStudent();
+    const d = S.draft || {}, F = d.f || {}, id = d.id, st = id && id !== 'new' ? DB.students.find(x => x.id === id) : null;
+    const gn = typeof gradeNum === 'function' ? gradeNum(F.cls != null ? F.cls : (st && typeof clsName === 'function' ? clsName(st.cls) : '')) : null;
+    const g = gn == null ? '1' : gn === 0 ? 'Foundation' : String(Math.min(6, gn));
+    const subj = ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(S.igSub) ? S.igSub : 'English';
+    S.icpPk = { mode: 'st', blk: 0, subj, g, q: '', sel: (d.goals || []).map(toKey), tab: 'cur', open: {} };
+    S.stPkY = window.scrollY; render(); window.scrollTo(0, 0);
+  };
+  const close = () => { S.icpPk = null; render(); const y = S.stPkY || 0; setTimeout(() => { const box = document.querySelector('.ig-sel'); if (box) box.scrollIntoView({ block: 'start' }); else window.scrollTo(0, y); window.scrollBy(0, -80); }, 30); };
+  const c0 = ACT.icpPkClose; ACT.icpPkClose = function () { if (S.icpPk && S.icpPk.mode === 'st') return close(); return c0.apply(this, arguments); };
+  const u0 = ACT.icpPkUse;
+  ACT.icpPkUse = function () {
+    const p = S.icpPk; if (!p || p.mode !== 'st') return u0.apply(this, arguments);
+    const d = S.draft; if (!d) return close();
+    const before = (d.goals || []).length;
+    d.goals = p.sel.map(toId);
+    const st = d.id && d.id !== 'new' ? DB.students.find(x => x.id === d.id) : null;
+    if (st) { st.goals = d.goals.slice(); save(); }
+    const n = d.goals.length;
+    close(); toast(n + ' goal' + (n === 1 ? '' : 's') + (st ? ' · ICP and report book updated' : ' chosen · tap Add student to save'));
+  };
+  const v0 = vStudentForm;
+  vStudentForm = function () {
+    if (S.icpPk && S.icpPk.mode === 'st' && window.IHS_pkView) {
+      return IHS_pkView().replace('‹ Back to ICP', '‹ Back to student').replace(/>Add to ICP</, '>Save goals<').replace(/(data-a="icpPkUse") disabled/, '$1');
+    }
+    return v0.apply(this, arguments);
+  };
+  const r0 = render;
+  render = function () { if (S.icpPk && S.icpPk.mode === 'st' && !stRoute()) S.icpPk = null; return r0.apply(this, arguments); };
 })();
 </script>
 </body>
