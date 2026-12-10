@@ -19523,24 +19523,24 @@ body{overflow-anchor:none}
   /* example lines (from a real school ICP) shown as hints and tap-to-add chips */
   const MED_EG = ['Academic level not up to grade level.', 'Finds it hard to remember and recall what was taught.', 'Needs help to start and finish class tasks.', 'Gets distracted easily in class.', 'Works well with one-to-one support.'];
   const PRES_EG = [
-    ['Can recognise and tell some uppercase letters (knows: A, F, N, V, Z).', 'Can write some lowercase letters (does not know: h, f, g, q, r).', 'Does not know letter sounds.', 'Cannot read and write CVC words.'],
-    ['Can recognise all Dhivehi letters except ޗ.', 'Can write most of the letters.', 'Cannot read simple words or sentences.', 'Cannot write simple words.'],
-    ['Can recognise and count numbers 1–100 in English.', 'Can count 1–20 in Dhivehi but does not know random numbers.', 'Can do 1 and 2 digit addition (with borrowing).', 'Can do 1 and 2 digit subtraction (with borrowing).'],
+    ['Can recognise some uppercase letters.', 'Can write some lowercase letters (does not know: h, f, g, q, r).', 'Does not know letter sounds.', 'Cannot read and write CVC words.'],
+    ['Can recognise most Dhivehi letters.', 'Can write most of the letters.', 'Cannot read simple words or sentences.', 'Cannot write simple words.'],
+    ['Can count numbers 1–100 in English.', 'Can count 1–20 in Dhivehi but does not know random numbers.', 'Can do 1 and 2 digit addition (with borrowing).', 'Can do 1 and 2 digit subtraction (with borrowing).'],
     ['Can follow the grade level Islam syllabus.', 'Needs support to read the textbook.'],
     ['Can recite short surahs with help.', 'Knows the Arabic letters.'],
     ['Can cope with the grade level Social Studies syllabus.', 'Takes part in group activities.']];
   const COMP_EG = [
-    ['Follows the Islamic customs and habits in eating and drinking (e.g. says Bismillah before and Alhamdulillah after the meal).', 'Uses the Islamic greetings when needed and replies with the right dua.'],
-    ['UMS.KS2.01 Applies coping strategies when feeling upset, angry or sad (e.g. walks away, talks to a trusted adult, takes a deep breath).'],
-    ['TCC.KS2.08 Recognises that mistakes are part of the learning process.'],
-    ['RP.KS2.04 Communicates appropriately with adults and peers in their environment.'],
-    ['MM.KS1.03 Identifies and sorts information by similarities, differences and sequence.'],
-    ['LHL.KS2.05 Follows good hygiene practices to keep healthy.'],
-    ['LSD.KS1.02 Classifies jobs by the type of work and skills needed (e.g. outdoor, indoor).'],
-    ['UTM.FS.08 Uses a computer and other media with teacher help (e.g. computer, DVD player).'],
+    ['Follows Islamic manners in eating and drinking.', 'Uses the Islamic greetings when needed and replies with the right dua.'],
+    ['UMS.KS2.01 Applies coping strategies when upset.'],
+    ['TCC.KS2.08 Knows mistakes are part of learning.'],
+    ['RP.KS2.04 Talks politely with adults and friends.'],
+    ['MM.KS1.03 Sorts information by likeness and order.'],
+    ['LHL.KS2.05 Follows good hygiene practices.'],
+    ['LSD.KS1.02 Sorts jobs by type of work.'],
+    ['UTM.FS.08 Uses a computer with teacher help.'],
     ['Enjoys drawing and colouring.', 'Likes helping the teacher in class.']];
-  const egPh = a => 'e.g.\n' + a.slice(0, 2).map(x => '• ' + x).join('\n');
-  const egChips = (id, a) => `<div class="m-eg">${a.map(x => `<button type="button" data-m="egAdd" data-k="${id}" data-t="${E(x)}">＋ ${E(x.length > 60 ? x.slice(0, 58) + '…' : x)}</button>`).join('')}</div>`;
+  const egPh = a => a.length ? 'e.g. ' + a[0] : '';
+  const egChips = () => '';
   const fv = (id, def) => M.fill[id] != null ? M.fill[id] : (def || '');
   function vFill(d) {
     const o = d.icp || {}, pres = o.pres || {}, comp = o.comp || {}, today = new Date().toISOString().slice(0, 10);
