@@ -151,3 +151,6 @@ grant execute on function public.imv_sub_me(), public.imv_sub_request(text), pub
 -- mainstream_share_subject: shares.subject (English/Dhivehi/Mathematics/Islam/Quran/Others or null = all).
 -- imv_share_set_subject(share_id, subject) for the owner; share_payload returns only that subject's
 -- present level and no skills section; share_submit refuses icp_info for other subjects.
+
+-- mainstream_share_custom_subject: subject may be any name (<=40 chars). A subject outside the fixed
+-- present-level rows maps to icp.presX [{n,t}] (extra rows before "Others"); payload/submit limited to it.
