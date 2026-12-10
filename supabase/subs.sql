@@ -134,3 +134,9 @@ grant execute on function public.imv_sub_me(), public.imv_sub_request(text), pub
 -- Applied as migration "teacher_activity_log": table public.imv_activity (RLS on, no direct access),
 -- imv_private.log_activity / public.imv_log (teacher app sends events for itself),
 -- imv_private.admin_activity / public.imv_admin_activity (owners only), index on imv_payments(user_id).
+
+-- ===== Owner: all transfer slips + teachers' records (migration "owner_slips_and_teacher_backup") =====
+-- public.imv_admin_slips()        owners: every uploaded slip (storage bucket "slips")
+-- public.imv_backup               one copy of each teacher's records (RLS on, no direct access)
+-- public.imv_backup_put(data, summary)   teacher app saves its own copy
+-- public.imv_admin_backups() / imv_admin_backup(uid)   owners: list / open (app: ./?as=<uid>, read-only)

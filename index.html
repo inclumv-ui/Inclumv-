@@ -16724,7 +16724,13 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
   /* on opening the app: refresh status and take newer records saved from another phone */
   setTimeout(() => { if (C.access) status().then(settle).then(() => { if (cur() === 'cloud' || C.choice) render(); }).catch(() => { }); }, 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && on() && C.dirty) upload(); });
-  window.IMVC = { get C() { return C; }, get view() { return VIEW; }, upload, pull, settle, status, rq };
+  function openView(n, name) {
+    clearTimeout(pushT);
+    if (!VIEW) OWN = DB;
+    n.ui = OWN.ui; VIEW = { name: name || 'Teacher' };
+    DB = n; S.stack = []; S.tab = 'home'; banner(); render(); window.scrollTo(0, 0);
+  }
+  window.IMVC = { get C() { return C; }, get view() { return VIEW; }, openView, upload, pull, settle, status, rq };
 })();
 
 </script>
@@ -18564,8 +18570,8 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
 })();
 </script>
 <script>
-/* IncluMV activity log: tells the owner what each teacher does (adds, edits, attendance, exports, screens).
-   Student names and personal details are never sent, only what kind of thing changed and how many. */
+/* IncluMV activity log and backup: tells the owner what each teacher does (adds, edits, attendance, exports, screens),
+   and keeps a copy of each teacher's records in the cloud that only IncluMV owners can open, read-only. */
 (function () {
   const QK = 'imv-act-q', MAXQ = 400;
   const SKIP = /^(v|ui|theme|cloud|me|created|school|yearCur|aplSeed|aplMore|smpPurged|planSync|delLog|rbLib|ttPhoto|aprFile|iedFiles|.*Done|fix.*|dv.*|.*Removed|removedStudents|rdSetDel|indEdited|indTxtOut|indOut)$/;
@@ -18577,10 +18583,9 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   const OBJ = { att: ['attendance', 'attendance mark'], tt: ['timetable', 'timetable lesson'], asm: ['assessments', 'assessment entry'], iy: ['progress', 'indicator progress entry'],
     sy: ['students', 'student year entry'], budget: ['budget', 'budget entry'], rb: ['reports', 'report book entry'], icpf: ['ICP', 'ICP entry'], ied: ['ICP', 'IEP entry'],
     indIcp: ['ICP', 'ICP indicator'], support: ['settings', 'support level'], subjDv: ['settings', 'subject name'] };
-  const SAFE_TITLE = { plans: 1, events: 1, docs: 1, meetings: 0, classes: 1, subjects: 1, levels: 1, custom: 0, periods: 1 };
   const h = v => { const t = JSON.stringify(v == null ? null : v); let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return x; };
   const plural = (n, w) => n + ' ' + (n === 1 ? w : (/(s|sh|ch)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'));
-  const titleOf = (k, o) => SAFE_TITLE[k] && o && typeof o === 'object' ? String(o.title || o.name || o.label || '').slice(0, 60) : (typeof o === 'string' && SAFE_TITLE[k] ? o.slice(0, 60) : '');
+  const titleOf = (k, o) => o && typeof o === 'object' ? String(o.title || o.name || o.label || o.text || '').slice(0, 60) : (typeof o === 'string' ? o.slice(0, 60) : '');
 
   function snap() {
     const out = {};
@@ -18608,7 +18613,7 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
         const add = [], del = [], ed = []; let icp = 0;
         for (const id in b.m) { if (!a.m[id]) add.push(b.m[id]); else if (a.m[id].h !== b.m[id].h) { if (k === 'students' && a.m[id].g !== b.m[id].g) icp++; else ed.push(b.m[id]); } }
         for (const id in a.m) if (!b.m[id]) del.push(a.m[id]);
-        const one = (L, verb) => { if (!L.length) return; const t = L.length === 1 && L[0].t ? L[0].t : ''; ev.push({ area: nm[0], action: verb + ' ' + (L.length === 1 ? 'a ' + nm[1] : plural(L.length, nm[1])), detail: t, n: L.length }); };
+        const one = (L, verb) => { if (!L.length) return; const t = L.map(x => x.t).filter(Boolean).slice(0, 5).join(', ') + (L.length > 5 ? '…' : ''); ev.push({ area: nm[0], action: verb + ' ' + (L.length === 1 ? 'a ' + nm[1] : plural(L.length, nm[1])), detail: t, n: L.length }); };
         one(add, 'Added'); one(ed, 'Edited'); one(del, 'Deleted');
         if (icp) ev.push({ area: 'ICP', action: 'Updated ICP goals for ' + plural(icp, 'student'), n: icp });
       } else if (b.a === 0 && a.a === 0) {
@@ -18660,9 +18665,56 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   }
   if (typeof save === 'function') {
     const s0 = save;
-    save = function () { const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); return r; };
+    save = function () { const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); bkSoon(20000); return r; };
   }
   setTimeout(() => { base = snap(); baseRef = DB; }, 1500);
+  /* when the app swaps in another copy of the records (sign-in, cloud copy), start comparing from that copy */
+  setInterval(() => { try { if (DB && baseRef && DB !== baseRef && !(window.IMVC && IMVC.view)) { clearTimeout(dT); base = snap(); baseRef = DB; } } catch (e) { } }, 1500);
+
+  /* backup: a copy of this teacher's records goes to the cloud so the IncluMV owner can open it read-only */
+  const BKK = 'imv-bk:';
+  let bT = null, bBusy = false;
+  function bkSoon(ms) { clearTimeout(bT); bT = setTimeout(bkPush, ms); }
+  function packB() {
+    const o = JSON.parse(JSON.stringify(DB, (k, v) => (typeof v === 'string' && v.length > 4000 && v.slice(0, 5) === 'data:') ? null : v));
+    delete o.ui; delete o.cloud; return o;
+  }
+  function bkSummary() {
+    const me = (window.IHS && IHS.me && IHS.me()) || {}, att = Object.keys(DB.att || {}).map(k => k.split('|')[0]).filter(x => /^\d{4}-\d\d-\d\d$/.test(x));
+    const days = [...new Set(att)].sort();
+    return { name: me.name || ((DB.teachers || []).find(t => t.id === DB.me) || {}).name || '', school: typeof DB.school === 'string' ? DB.school : ((DB.school || {}).name || ''),
+      students: (DB.students || []).length, icps: (DB.students || []).filter(x => (x.goals || []).length).length, plans: (DB.plans || []).length,
+      classes: (DB.classes || []).length, attDays: days.length, lastAtt: days[days.length - 1] || '', events: (DB.events || []).length };
+  }
+  async function bkPush() {
+    if (bBusy || !can() || !navigator.onLine || !DB) return;
+    bBusy = true;
+    try {
+      const data = packB(), txt = JSON.stringify(data), key = BKK + IMVC.C.uid, hv = h(txt) + ':' + txt.length;
+      if (localStorage.getItem(key) === hv) return;
+      if (txt.length > 6e6) return;
+      await IMVC.rq('rpc/imv_backup_put', { method: 'POST', body: { data, summary: bkSummary() } });
+      try { localStorage.setItem(key, hv); } catch (e) { }
+    } catch (e) { bkSoon(120000); }
+    finally { bBusy = false; }
+  }
+  setTimeout(() => bkSoon(0), 9000);
+
+  /* the owner opens a teacher's records from the owner portal: ./?as=<teacher id> */
+  const asId = new URLSearchParams(location.search).get('as');
+  if (asId && /^[0-9a-f-]{36}$/i.test(asId)) {
+    let tries = 0;
+    const go = async () => {
+      if (!(window.IMVC && IMVC.C && IMVC.C.access && IMVC.openView)) { if (++tries < 40) setTimeout(go, 500); else toast('Sign in with the owner account to open teacher records.'); return; }
+      try {
+        toast('Opening records…');
+        const r = await IMVC.rq('rpc/imv_admin_backup', { method: 'POST', body: { uid: asId } });
+        if (!r || !r.data) return toast('This teacher has no records in the cloud yet. They appear after the teacher opens the updated app.');
+        IMVC.openView(r.data, ((r.summary && r.summary.name) || 'Teacher') + ' · saved ' + new Date(r.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      } catch (e) { toast(/owner/i.test(e.message) ? 'Only IncluMV owners can open teacher records.' : e.message); }
+    };
+    setTimeout(go, 1200);
+  }
 
   /* exports (PDF, Word and other files) */
   if (typeof exportFile === 'function') {
@@ -18692,10 +18744,10 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
 
   /* app opened */
   setTimeout(() => add([{ area: 'app', action: 'Opened IncluMV', detail: (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'Home Screen app' : 'Browser' }]), 2500);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { check(); flush(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { check(); flush(); bkPush(); } });
   addEventListener('online', () => later(2000));
   setInterval(flush, 45000);
-  window.IMVACT = { add, flush, snap, diff, queue: rq };
+  window.IMVACT = { add, flush, snap, diff, queue: rq, backup: bkPush, summary: bkSummary };
 })();
 </script>
 </body>

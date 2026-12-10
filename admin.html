@@ -168,6 +168,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
 .ev .who{color:var(--navy);font-weight:750;cursor:pointer}
 .ev .tg{flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--tint);color:var(--navy);text-transform:capitalize}
 .live{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#CBD5E1}.live.on{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.18)}.live.mid{background:#F59E0B}
+.slipgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slipgrid span{display:block;color:var(--mut);font-size:12px;margin-top:4px}.slipgrid .slipbox img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv div{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:11px 13px;min-width:0}
 .kv span{display:block;color:var(--mut);font-size:11.5px}.kv b{font-size:14px}
@@ -250,7 +251,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   };
   const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 
-  let S = load(), D = null, A = null, AU = {}, V = { ad: 7, au: '', aa: '', tab: 'home', f: 'all', q: '', sort: 'new', sel: new Set(), pm: 'all', open: null, edit: null }, busy = false;
+  let S = load(), D = null, A = null, AU = {}, SL = null, BK = null, V = { ad: 7, au: '', aa: '', tab: 'home', f: 'all', q: '', sort: 'new', sel: new Set(), pm: 'all', open: null, edit: null }, busy = false;
   function load() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
   function keep(d) { S = { access: d.access_token, refresh: d.refresh_token || (S && S.refresh), email: (d.user && d.user.email) || (S && S.email), exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000 }; localStorage.setItem(SK, JSON.stringify(S)); }
   function out() { localStorage.removeItem(SK); S = null; D = null; login(); }
@@ -528,12 +529,12 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const sm = {}; sum.forEach(x => sm[x.user_id] = x);
     const activeToday = sum.filter(x => x.today > 0).length, activeWeek = sum.filter(x => x.week > 0).length;
     const quiet = T.filter(u => ['act', 'soon', 'trial'].includes(kind(u)) && !(sm[u.id] && sm[u.id].week > 0));
-    const ranked = T.filter(u => sm[u.id]).sort((a, b) => new Date(sm[b.id].last_at) - new Date(sm[a.id].last_at));
+    const ranked = users().filter(u => sm[u.id]).sort((a, b) => new Date(sm[b.id].last_at) - new Date(sm[a.id].last_at));
     const dot = x => { const m = (Date.now() - new Date(x.last_at)) / 6e4; return m < 30 ? 'on' : m < 1440 ? 'mid' : ''; };
     const who = V.au ? users().find(x => x.id === V.au) : null;
     return `<div class="ph"><div><h1>Activity</h1><p>${who ? E(nm(who)) + ' · ' : ''}What teachers did in IncluMV</p></div><div class="sp"></div><button class="btn" data-a="actReload">${ic('refresh')}Refresh</button></div>
       ${A.err ? `<div class="alert" style="margin-bottom:14px"><div><b>Could not load activity</b><span>${E(A.err)}</span></div></div>` : ''}
-      <div class="bar"><select id="aU" style="flex:1;min-width:180px"><option value="">All teachers</option>${T.slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(u => `<option value="${u.id}"${V.au === u.id ? ' selected' : ''}>${E(nm(u))}${u.school ? ' · ' + E(u.school) : ''}</option>`).join('')}</select>
+      <div class="bar"><select id="aU" style="flex:1;min-width:180px"><option value="">All teachers</option>${users().slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(u => `<option value="${u.id}"${V.au === u.id ? ' selected' : ''}>${E(nm(u))}${u.school ? ' · ' + E(u.school) : ''}</option>`).join('')}</select>
         <div class="seg" id="aD" style="flex:none;white-space:nowrap">${[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([d, l]) => `<button data-ad="${d}" class="${V.ad === d ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${V.au ? '' : `<div class="grid kpis">
         <div class="card kpi"><div class="ic g">${ic('pulse')}</div><div class="lb">TODAY</div><div class="v">${activeToday}</div><div class="d">teachers active</div></div>
@@ -545,7 +546,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="card"><h3>Teachers</h3><div class="cap">Most recently active first</div><div class="list">${ranked.length ? ranked.slice(0, 30).map(u => { const x = sm[u.id]; return `<div class="li" data-au="${u.id}"><div class="av">${E(ini(u))}</div><div class="t"><b><i class="live ${dot(x)}"></i>${E(nm(u))}</b><span>${E(u.school || u.email)} · ${x.days_active} day${x.days_active === 1 ? '' : 's'} active this month</span></div><div class="r"><span class="rv"><b>${ago(x.last_at)}</b>${x.week} actions this week</span></div></div>`; }).join('') : '<div class="empty">No activity yet. It appears here as soon as teachers open the updated app.</div>'}</div></div>
         <div class="card"><h3>Quiet teachers</h3><div class="cap">On a plan or free day, but no activity in 7 days</div><div class="list">${quiet.length ? quiet.slice(0, 30).map(u => row(u, `<b>${sm[u.id] ? ago(sm[u.id].last_at) : 'never'}</b>last active`)).join('') : '<div class="empty">Everyone on a plan used the app this week ✨</div>'}</div></div>
       </div>`}
-      ${who ? `<div class="card" style="margin-bottom:6px"><div class="li" data-open="${who.id}" style="border:0"><div class="av">${E(ini(who))}</div><div class="t"><b>${E(nm(who))}</b><span>${E(who.school || who.email)}</span></div><div class="r"><span class="rv">${sm[who.id] ? `<b>${ago(sm[who.id].last_at)}</b>${sm[who.id].days_active} days active this month` : 'No activity yet'}</span></div></div></div>` : ''}
+      ${who ? `<div class="card" style="margin-bottom:6px"><div class="li" data-open="${who.id}" style="border:0"><div class="av">${E(ini(who))}</div><div class="t"><b>${E(nm(who))}</b><span>${E(who.school || who.email)}</span></div><div class="r"><span class="rv">${sm[who.id] ? `<b>${ago(sm[who.id].last_at)}</b>${sm[who.id].days_active} days active this month` : 'No activity yet'}</span></div></div>${who.is_owner ? '' : `<div style="padding:4px 4px 8px">${recBox(who.id)}</div>`}</div>` : ''}
       <div class="sec"><h3 style="margin:0 4px 8px">Timeline</h3>
       <div class="chips"><button class="chip ${!V.aa ? 'on' : ''}" data-aa="">All<i>${(A.events || []).length}</i></button>${Object.entries(areas).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button class="chip ${V.aa === k ? 'on' : ''}" data-aa="${E(k)}" style="text-transform:capitalize">${E(k)}<i>${n}</i></button>`).join('')}</div>
       ${ev.length ? evList(ev.slice(0, 600), !V.au) : '<div class="card"><div class="empty">Nothing in this period.</div></div>'}</div>`;
@@ -556,6 +557,30 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     try { const r = await rpc('imv_admin_activity', { uid, days: 30, lim: 15 }); AU[uid] = { t: Date.now(), ev: r.events || [], s: (r.summary || [])[0] }; }
     catch (e) { AU[uid] = { t: Date.now(), ev: [], err: e.message }; }
     const box = document.getElementById('actBox'); if (box && V.open === uid) box.innerHTML = actBox(uid);
+  }
+  /* slips and backed-up records, loaded once and refreshed with the Refresh button */
+  async function loadExtra(force) {
+    if (!force && SL && BK && Date.now() - SL.t < 120000) return;
+    const [sl, bk] = await Promise.all([rpc('imv_admin_slips').catch(e => ({ err: e.message })), rpc('imv_admin_backups').catch(e => ({ err: e.message }))]);
+    SL = { t: Date.now(), L: Array.isArray(sl) ? sl : [], err: sl && sl.err }; BK = { t: Date.now(), M: {}, err: bk && bk.err };
+    (Array.isArray(bk) ? bk : []).forEach(b => BK.M[b.user_id] = b);
+    if (V.open || V.tab === 'activity' || V.tab === 'payments') render();
+  }
+  const slipsOf = uid => (SL && SL.L || []).filter(x => x.user_id === uid);
+  function slipsBox(uid) {
+    if (!SL) return '<div class="skel" style="width:60%"></div>';
+    const L = slipsOf(uid);
+    if (!L.length) return '<div style="color:var(--mut);font-size:13px">This teacher has not uploaded a transfer slip.</div>';
+    return `<div class="slipgrid">${L.map(x => `<div><div class="slipbox" data-slip="${E(x.path)}"><div class="skel" style="width:60%"></div></div><span>${fmt(x.at)} · ${new Date(x.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')}</div>`;
+  }
+  function recBox(uid) {
+    if (!BK) return '<div class="skel" style="width:60%"></div>';
+    const b = BK.M[uid];
+    if (!b) return `<div style="color:var(--mut);font-size:13px">No records in the cloud yet. They appear a few seconds after this teacher opens the updated app.</div>`;
+    const x = b.summary || {};
+    return `<div class="kv"><div><span>Students</span><b>${x.students || 0}</b></div><div><span>ICPs ready</span><b>${x.icps || 0}</b></div><div><span>Lesson plans</span><b>${x.plans || 0}</b></div><div><span>Attendance days</span><b>${x.attDays || 0}${x.lastAtt ? ' · last ' + fmtS(x.lastAtt) : ''}</b></div></div>
+      <div style="color:var(--mut);font-size:12.5px;margin:8px 0">Saved ${ago(b.updated_at)} · ${b.size_kb || 0} KB</div>
+      <a class="btn pri" href="./?as=${E(uid)}" target="_blank" rel="noopener">${ic('users')}Open records (read-only)</a>`;
   }
   function actBox(uid) {
     const a = AU[uid]; if (!a || !a.ev) return '<div class="skel" style="width:70%"></div>';
@@ -583,7 +608,9 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="row" style="margin-top:10px"><label class="f" style="margin:0">Amount (MVR)<input id="pAmt" type="number" min="0" step="1" value="${priceOf(u) * m0}"></label><label class="f" style="margin:0">Reference<input id="pRef" value="${E(u.pay_new && u.pay_note !== 'Transfer slip' ? u.pay_note : '')}" placeholder="BML ref"></label></div>
         <button class="btn pri big" style="margin-top:12px" data-pay="${u.id}">${ic('check')}${live ? 'Add' : 'Activate'} <span id="pLbl">${m0} month${m0 === 1 ? '' : 's'}</span></button>
         <div class="row" style="margin-top:10px">${live ? `<button class="btn sm" data-act="remove_month" data-u="${u.id}">−1 month</button><button class="btn sm" data-act="end" data-u="${u.id}">End now</button>` : ''}${k === 'pause' ? `<button class="btn sm" data-act="unblock" data-u="${u.id}">Unpause</button>` : `<button class="btn sm red" data-act="block" data-u="${u.id}">Pause</button>`}</div></div>`}
-      ${u.is_owner ? '' : `<div class="sec"><h4>Recent activity</h4><div id="actBox">${actBox(u.id)}</div></div>`}
+      ${u.is_owner ? '' : `<div class="sec"><h4>Teacher's records</h4><div id="recBox">${recBox(u.id)}</div></div>`}
+      <div class="sec"><h4>Recent activity</h4><div id="actBox">${actBox(u.id)}</div></div>
+      ${u.is_owner ? '' : `<div class="sec"><h4>Transfer slips</h4>${slipsBox(u.id)}</div>`}
       <div class="sec"><h4>Private note</h4><textarea id="aNote" class="ta" placeholder="Only owners see this">${E(u.admin_note || '')}</textarea><button class="btn sm" style="margin-top:8px" data-act="note" data-u="${u.id}">Save note</button></div>
       <div class="sec"><h4>Payment history</h4>${pays.length ? `<div class="list">${pays.map(p => `<div class="li" style="cursor:default"><div class="t"><b>${money(p.amount)} · ${p.months} mo</b><span>${fmt(p.created_at)}${p.ref ? ' · ' + E(p.ref) : ''}</span></div></div>`).join('')}</div>` : '<div style="color:var(--mut);font-size:13.5px">No payments yet</div>'}</div>
       <div class="sec row"><a class="btn" href="mailto:${E(u.email)}">${ic('mail')}Email</a><button class="btn" data-copy="${E(u.email)}">Copy email</button></div>
@@ -610,7 +637,8 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     $app.dataset.cur = V.tab;
     if (same) window.scrollTo(0, y);
     const ns = document.querySelector('.sheet'); if (ns && V.open) ns.scrollTop = sy;
-    const sb = document.getElementById('slipBox'); if (sb) loadSlip(sb);
+    document.querySelectorAll('[data-slip]').forEach(loadSlip);
+    if (V.open || V.tab === 'activity') loadExtra();
     if (V.open && V.open !== 'new' && document.getElementById('actBox')) teacherAct(V.open);
     const aU = document.getElementById('aU'); if (aU) aU.onchange = () => { V.au = aU.value; V.aa = ''; render(); };
     const q = document.getElementById('q'); if (q) q.oninput = () => { V.q = q.value; const p = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); };
@@ -691,7 +719,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const ad = t.closest('[data-ad]'); if (ad) { V.ad = +ad.dataset.ad; return render(); }
     const aa = t.closest('[data-aa]'); if (aa) { V.aa = aa.dataset.aa; return render(); }
     const au = t.closest('[data-au]'); if (au) { V.au = au.dataset.au; V.aa = ''; V.open = null; V.tab = 'activity'; window.scrollTo(0, 0); return render(); }
-    if (t.closest('[data-a="actReload"]')) { A = null; return render(); }
+    if (t.closest('[data-a="actReload"]')) { A = null; AU = {}; SL = null; BK = null; return render(); }
     const op = t.closest('[data-open]'); if (op && op.dataset.open) { V.open = op.dataset.open; return render(); }
     const ntog = t.closest('[data-ntog]'); if (ntog) { const a = D.announce.find(x => x.id == ntog.dataset.ntog); return call('imv_admin_announce', { aid: a.id, title: a.title, body: a.body, tone: a.tone, active: !a.active, del: false }, a.active ? 'Notice hidden' : 'Notice showing'); }
     const ned = t.closest('[data-nedit]'); if (ned) { const a = D.announce.find(x => x.id == ned.dataset.nedit); V.edit = Object.assign({}, a); window.scrollTo(0, 0); return render(); }
