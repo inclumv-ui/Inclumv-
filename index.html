@@ -18668,25 +18668,108 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
     save = function () { icpLangFix(); const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); bkSoon(20000); return r; };
   }
   setTimeout(() => { base = snap(); baseRef = DB; }, 1500);
-  /* ICP: assessment criteria, procedures and methods follow the language of the chosen indicators
-     (Dhivehi indicators get Dhivehi text, English indicators get English text) */
-  const ICP_EN = { crit: 'Achieves the indicator independently in 4 out of 5 attempts.', proc: 'Modelling, visual supports, hands-on materials, small steps with repetition and praise.', meth: 'Observation, checklist and work samples; reviewed every 2 weeks.' };
-  const ICP_DV = { crit: 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.', proc: '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.', meth: 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި' };
+  /* ICP: assessment criteria, procedures and methods are written for the chosen indicators:
+     in the indicators' language (Dhivehi or English) and matched to the subject strand.
+     Text the teacher wrote is kept; only empty, old standard or earlier automatic text is replaced. */
+  const OLD = { crit: ['Achieves the indicator independently in 4 out of 5 attempts.', 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.'],
+    proc: ['Modelling, visual supports, hands-on materials, small steps with repetition and praise.', '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.'],
+    meth: ['Observation, checklist and work samples; reviewed every 2 weeks.', 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި'] };
   const TH = /[ހ-޿]/, norm = t => String(t || '').replace(/\s+/g, ' ').trim();
-  const isDef = (k, t) => [ICP_EN[k], ICP_DV[k]].some(x => norm(x) === norm(t));
+  const isOld = (k, t) => OLD[k].some(x => norm(x) === norm(t));
+
+  /* English: what success looks like, what to teach with, how to check, per strand */
+  const EN = {
+    listen: { ok: 'responds correctly to spoken questions and instructions, and speaks in clear words or sentences (or uses signs or pictures if needed) that others understand',
+      mat: 'picture cards, songs and rhymes, role play, puppets and turn-taking games', meth: ['Observation checklist during class and small-group activities', 'One-to-one oral questions and simple instructions to follow', 'Short teacher notes or audio of the student speaking'] },
+    read: { ok: 'reads or identifies the target letters, sounds, words or sentences accurately (at least 9 out of 10 correct) and answers simple questions about what was read',
+      mat: 'phonics and flash cards, letter tiles, word–picture matching and levelled picture books', meth: ['One-to-one reading check (running record) with the reading list', 'Flash-card and sound/word recognition test', 'Oral questions on the text to check understanding'] },
+    write: { ok: 'writes the target letters, words or sentences legibly, with correct letter formation, spacing and the expected punctuation, in a dated work sample',
+      mat: 'tracing sheets, sand or finger writing, lined paper with starting dots, word banks and sentence frames', meth: ['Dated work samples kept in the student file', 'Handwriting / writing checklist', 'Short dictation or copying task'] },
+    number: { ok: 'gets the correct answer, first with concrete materials and then on paper, and can show or explain how the answer was found',
+      mat: 'counters, blocks, ten frames, number lines, number cards and real objects', meth: ['Practical task with materials (one-to-one)', 'Short worksheet or written task', 'Oral questions: “Show me how you got it”'] },
+    measure: { ok: 'measures, compares, names or draws shapes and quantities correctly using real objects and tools, and uses the right mathematical words',
+      mat: 'rulers, scales, containers, clocks, coins, and 2D and 3D shape models', meth: ['Practical measuring / shape task', 'Worksheet with pictures', 'Oral questions using the maths words'] },
+    data: { ok: 'collects, sorts and shows information correctly in a tally, table or simple graph, and answers questions about it',
+      mat: 'real objects to sort, tally charts, picture graphs and simple survey sheets', meth: ['Practical sorting / graphing task', 'Worksheet with a table or graph', 'Oral questions about the data'] },
+    process: { ok: 'uses the right terms and symbols, chooses a way to solve the problem and explains the steps clearly',
+      mat: 'picture word problems, step cards, think-aloud modelling and worked examples', meth: ['Problem-solving task with explanation (one-to-one)', 'Worksheet with word problems', 'Oral questions on the steps used'] },
+    sci: { ok: 'observes, names and describes correctly, and explains the idea in own words, by labelling a picture or doing a simple practical task',
+      mat: 'real objects and specimens, pictures and short videos, simple experiments and nature walks', meth: ['Practical activity with observation checklist', 'Labelled drawing or worksheet', 'Oral questions to explain the idea'] },
+    gen: { ok: 'shows the skill correctly and without help in class work',
+      mat: 'real objects, pictures and hands-on materials', meth: ['Observation checklist', 'Work samples', 'Oral questions (one-to-one)'] }
+  };
+  const DV = {
+    listen: { ok: 'ސުވާލުތަކާއި އިރުޝާދުތަކަށް ރަނގަޅަށް ޖަވާބުދީ، އަޑުއަހާ މީހާއަށް ވިސްނޭގޮތަށް ސާފުކޮށް ބަސް ނުވަތަ ޖުމްލަ ބުނުން',
+      mat: 'ފޮޓޯ ކާޑު، ލަވަ، ވާހަކަ، ރޯލްޕްލޭ', meth: ['ވަން އޮން ވަން', 'ކުލާސް ގަޑީގައި ބަލައި ޗެކްލިސްޓް ފުރުން', 'ދަރިވަރާ ސުވާލުކޮށް ޖަވާބު ލިޔެ ބެހެއްޓުން'] },
+    read: { ok: 'ބޭނުންވާ އަކުރު، ފިލި، ބަސް ނުވަތަ ޖުމްލަ ރަނގަޅަށް ކިޔައި، ކިޔި އެއްޗެއްގެ މައްޗަށް ކުރާ ސުވާލުތަކަށް ޖަވާބުދިނުން',
+      mat: 'އަކުރު ކާޑު، ފިލި ކާޑު، ބަހާއި ފޮޓޯ ގުޅުވާ ކާޑު، ފޮތް', meth: ['ވަން އޮން ވަން', 'ކިޔުމުގެ ޗެކްލިސްޓް، ކާޑު ކިޔުވުން', 'ކިޔި އެއްޗެއްގެ މައްޗަށް ސުވާލުކުރުން'] },
+    write: { ok: 'އަކުރާއި ފިލި ރަނގަޅު ބައްޓަމަށް، ބަސްތަކުގެ މެދުގައި ހަމަޖެހިފައިވާ ދުރުމިނާއެކު، ކިޔަން އެނގޭގޮތަށް ލިޔުން',
+      mat: 'ބުރުވާ ކަރުދާސް، ވެލިގަނޑު، ރޮނގު ކަރުދާސް، ބަސްތަކުގެ ލިސްޓު', meth: ['ވަން އޮން ވަން', 'ލިޔުމުގެ ނަމޫނާ (ތާރީޚާއެކު) ފައިލުގައި ބެހެއްޓުން', 'ޑިކްޓޭޝަން ނުވަތަ ކޮޕީކުރުމުގެ މަސައްކަތް'] }
+  };
+  DV.gen = DV.listen;
+  function strandOf(b, dv) {
+    const lines = String(b.i1 || '').split('\n').map(x => x.replace(/^[•\-\s]*([a-zހ-ޥ]\.\s*)?/i, '').trim()).filter(Boolean);
+    let st = '';
+    try { const f = lines[0] && window.IHS_outcomeFor && IHS_outcomeFor(lines[0], ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(b.subj) ? b.subj : undefined); st = (f && f.o && f.o.st) || ''; } catch (e) { }
+    const t = st + ' ' + (b.subj || '') + ' ' + (b.o1 || '') + ' ' + lines.join(' ');
+    if (dv) return /ލިޔ/.test(st || t) ? 'write' : /ކިޔ/.test(st || t) ? 'read' : 'listen';
+    if (/^Listening/i.test(st)) return 'listen';
+    if (/^Reading/i.test(st)) return 'read';
+    if (/^Writing/i.test(st)) return 'write';
+    if (/Process/i.test(st)) return 'process';
+    if (/Chance|Data/i.test(st)) return 'data';
+    if (/Measure|Shape|Geometry/i.test(st)) return 'measure';
+    if (/Number|Algebra|Pattern/i.test(st)) return 'number';
+    if (st && b.subj === 'Science' || /Science|Working scientifically/i.test(st)) return 'sci';
+    if (/math/i.test(b.subj || '')) return /measur|length|mass|weight|time|clock|money|shape|angle|area|volume|capacity/i.test(t) ? 'measure' : /data|graph|tally|chart|chance/i.test(t) ? 'data' : /reason|explain|communicat|problem/i.test(t) ? 'process' : 'number';
+    if (/science/i.test(b.subj || '')) return 'sci';
+    return /writ|spell|letter formation|sentence/i.test(t) ? 'write' : /read|phonic|sound|word/i.test(t) ? 'read' : /listen|speak|respond|convers/i.test(t) ? 'listen' : 'gen';
+  }
+  function icpGen(b, dv) {
+    const k = strandOf(b, dv), n = String((b.i1 || '') + '\n' + (b.i2 || '')).split('\n').filter(x => x.trim()).length || 1;
+    if (dv) {
+      const x = DV[k];
+      return {
+        crit: 'މަތީގައިވާ ' + (n > 1 ? 'ކޮންމެ ފާހަގައެއް' : 'ފާހަގަ') + '، ޖެހިޖެހިގެން 3 ސެސަންގައި، 5 ފަހަރުން 4 ފަހަރު ދަރިވަރު އަމިއްލައަށް (އެހީއަކާ ނުލައި) ރަނގަޅަށް ކުރުން.\n' +
+          'ކާމިޔާބުކަމުގެ ނިޝާން: ' + x.ok + '.\n' +
+          'ފެންވަރު: ޙާޞިލުކޮށްފި – އެހީއަކާ ނުލައި % 80 ނުވަތަ އެއަށްވުރެ ގިނައިން · ތަރައްޤީވަމުން – ކުޑަކުޑަ އެހީއާއެކު · ފެށިގެން – ފުރިހަމަ އެހީއާއެކު.',
+        proc: '- ޓާމް ފެށުމުގައި ދަރިވަރަށް މިހާރު ކުރެވޭ މިންވަރު ބެލުން.\n' +
+          '- މުދައްރިސް ނަމޫނާ ދެއްކުން (' + x.mat + ').\n' +
+          '- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން، އަދި އެހީ މަދުކުރަމުން ގެންދިއުން.\n' +
+          '- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.\n' +
+          '- ކުލާހުގައްޔާއި ގޭގައި މި ހުނަރު ތަކުރާރުކޮށް ހިންގުން.\n' +
+          '- ކުރު ސެޝަންތައް (10–15 މިނެޓު)، ފެންނަ އެހީ (ފޮޓޯ، ކާޑު)، ތައުރީފާއި އިނާމު ދިނުން.',
+        meth: x.meth.join('\n') + '\nކޮންމެ 2 ހަފުތާއަކު ތަރައްޤީ ލިޔެ، ޓާމް ނިމުމުން ބެލެނިވެރިންނާ ހިއްސާކުރުން.'
+      };
+    }
+    const x = EN[k];
+    return {
+      crit: 'The student achieves ' + (n > 1 ? 'each indicator above' : 'the indicator above') + ' independently (without prompts) in at least 4 out of 5 attempts, on 3 different days.\n' +
+        'Success looks like: the student ' + x.ok + '.\n' +
+        'Rating: Achieved – independent, 80% or more · Developing – needs some prompts · Beginning – needs full support.',
+      proc: '1. Baseline: check what the student can already do at the start of the term.\n' +
+        '2. Model (I do): the teacher shows the skill step by step using ' + x.mat + '.\n' +
+        '3. Guided practice (we do): the student practises with the teacher; prompts are reduced step by step (full → partial → none).\n' +
+        '4. Independent practice (you do): the student does the task alone in short daily sessions (10–15 minutes).\n' +
+        '5. Generalise: practise the skill in class lessons, other settings and at home with parents.\n' +
+        'Supports: visual cues, breaking the task into small steps, repetition, immediate praise and rewards.',
+      meth: x.meth.join('\n') + '\nProgress recorded on the ICP checklist every 2 weeks; reviewed with parents at the end of the term.'
+    };
+  }
   function icpLangFix() {
     try {
       const all = DB && DB.icpf; if (!all) return;
       Object.values(all).forEach(o => (o && o.outs || []).forEach(b => {
         if (!b) return;
         const ind = [b.i1, b.o1, b.i2, b.o2].map(x => String(x || '')).join('\n'); if (!ind.trim()) return;
-        const dv = TH.test(b.i1 || b.o1 || b.i2 || b.o2 || ''), sig = (dv ? 'dv:' : 'en:') + h(ind), fresh = b._ind !== sig, D = dv ? ICP_DV : ICP_EN;
+        const dv = TH.test(b.i1 || b.o1 || b.i2 || b.o2 || ''), sig = (dv ? 'dv:' : 'en:') + h(ind), fresh = b._ind !== sig;
+        if (!fresh && b._autoV === 2) return;
+        const G = icpGen(b, dv); b._auto = b._auto || {};
         ['crit', 'proc', 'meth'].forEach(k => {
-          const t = String(b[k] || '');
-          if (!t.trim()) { if (fresh) b[k] = D[k]; return; }
-          if (TH.test(t) !== dv && (fresh || isDef(k, t))) b[k] = D[k];
+          const t = String(b[k] || ''), wasAuto = b._auto[k] != null && b._auto[k] === h(t);
+          if (!t.trim() || isOld(k, t) || wasAuto || (fresh && TH.test(t) !== dv)) { b[k] = G[k]; b._auto[k] = h(G[k]); }
         });
-        b._ind = sig;
+        b._ind = sig; b._autoV = 2;
       }));
     } catch (e) { }
   }
