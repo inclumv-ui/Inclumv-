@@ -14427,7 +14427,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
   W.forEach(w => { if (!w.topic) w.topic = w.title.replace(/ \d+$/, ''); });
 
   /* ==================== Assessment papers: Subject → Grade (LKG–6) → Level 1–3, full A4 papers built from syllabus indicators ==================== */
-  const PAP = [], SKL = [];
+  const PAP = [], SKL = [], CSX = {};
   const PGR = ['LKG', 'UKG', '1', '2', '3', '4', '5', '6'];
   const PLV = { 1: ['Level 1', 'Support · skills from the grade before'], 2: ['Level 2', 'Core · grade skills with support'], 3: ['Level 3', 'Full grade · syllabus level'] };
   const PSEC = [];
@@ -14869,11 +14869,250 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
         }
       });
     })));
+
+    /* ==================== Curriculum indicator sheets: every indicator in the national curriculum, 30 sheets each ====================
+       Sheets 1–10 Starter, 11–20 Practice, 21–30 Challenge. Each sheet practises the chosen indicator with new numbers, words and pictures. */
+    {
+      const XS = [];
+      const xsec = (subj, key, size, title, f) => XS.push({ subj, key, lo: 0, hi: 7, size, ind: () => 'x', title: () => title, f, x: true });
+      const box = (w, h) => `<span class="ab" style="width:${w}px;height:${h}px"></span>`;
+      const tk = '<span class="tb" style="width:26px;height:26px"></span>';
+
+      /* ---------- English: listening, speaking, stories, planning ---------- */
+      const EW = PLS.concat(SPELL).filter(x => x[0] && x[1]);
+      xsec('E', 'elisten', 3, 'Listen to your teacher. Tick the picture you hear.', (r, P) => {
+        const n = P.lvl === 1 ? 3 : 4, rows = [...Array(n)].map(() => pick(r, EW, 3)), said = rows.map(x => x[ru(r, 0, 2)][0]);
+        return { m: n, h: rows.map((x, i) => `<div class="row" style="justify-content:space-around;font-size:18px"><b>${i + 1}.</b>${x.map(([, e]) => `<span class="row" style="gap:6px">${emo(e, 44)}${tk}</span>`).join('')}</div>`).join('') + `<div style="font-size:12px;color:#777">Teacher reads: ${said.map((w, i) => `${i + 1}. ${w}`).join(' · ')}</div>` };
+      });
+      const SAY = ['I can see a ___.', 'This is a ___.', 'I like the ___.', 'The ___ is big.', 'I have a ___.', 'Look at the ___.'];
+      xsec('E', 'espeak', 3, 'Look at the picture. Say a full sentence. Your teacher ticks.', (r, P) => {
+        const n = 4, it = pick(r, EW, n), st = pick(r, SAY, n);
+        return { m: n, h: grid(it.map(([w, e], i) => `<div class="row" style="gap:10px;justify-content:center">${emo(e, 46)}<div style="text-align:left;font-size:16px">${P.lvl === 3 ? 'Say 2 sentences.' : st[i].replace('___', '<u>&#160;&#160;&#160;&#160;&#160;&#160;</u>')}<br>${tk} <span style="font-size:13px;color:#555">said it</span></div></div>`), 2, 16, 16) };
+      });
+      const ABOUT = ['What is your name?', 'How old are you?', 'Where do you live?', 'What is your favourite food?', 'Who is your best friend?', 'What do you like to play?', 'What is your favourite colour?', 'What do you do after school?', 'What is your favourite animal?', 'Who is in your family?'];
+      xsec('E', 'eabout', 3, 'Answer the questions in full sentences.', (r, P) => {
+        const q = pick(r, ABOUT, P.lvl === 1 ? 3 : 4);
+        return { m: q.length, h: q.map((x, i) => `<div style="font-size:17px">${i + 1}. ${x}</div>${ln(1, 30)}`).join('') };
+      });
+      const SEQ3 = [['🥚', '🐣', '🐔'], ['🌱', '🌿', '🌳'], ['🌅', '☀️', '🌙'], ['🍞', '🥪', '😋'], ['🛏️', '🪥', '🏫'], ['☁️', '🌧️', '🌈'], ['🐛', '🛡️', '🦋'], ['🥥', '🔪', '🥛'], ['🧼', '🙌', '🍽️'], ['🎒', '🚶', '🏫']];
+      xsec('E', 'eseq', 3, 'What happens first, next and last? Write 1, 2 or 3.', (r, P) => {
+        const s = pick(r, SEQ3, P.lvl === 1 ? 2 : 3);
+        return { m: s.length * 3, h: s.map(x => `<div class="row" style="justify-content:space-around">${shuf(r, x).map(e => `<span class="row" style="gap:8px">${emo(e, 44)}${box(40, 36)}</span>`).join('')}</div>`).join('') };
+      });
+      xsec('E', 'estory', 4, 'Read the story. Answer the questions.', (r, P) => {
+        const [t, pic] = PAS[ru(r, 0, PAS.length - 1)], s = P.lvl === 1 ? t.slice(0, 3) : t;
+        const Q = P.lvl === 3 ? ['What is the main idea of the story?', 'What happened at the end?', 'How do you think the character felt? Why?'] : ['Who is in the story?', 'Where does the story happen?', 'What happened first?'];
+        return { m: Q.length * (P.lvl === 3 ? 2 : 1), h: `<div class="qstory" style="font-size:16px"><div>${s.join(' ')}</div>${emo(pic, 50)}</div>${Q.map((q, i) => `<div style="font-size:15.5px">${i + 1}. ${q}</div><div class="wl" style="height:26px"></div>`).join('')}` };
+      });
+      xsec('E', 'eplan', 4, 'Plan your writing. Then write.', (r, P) => {
+        const tp = TOPICS[ru(r, 0, TOPICS.length - 1)], n = P.lvl === 1 ? 2 : 3;
+        return { m: n + 2, h: `<div style="font-size:18px">Topic: <b>${tp}</b></div><div class="qg" style="grid-template-columns:repeat(${n},minmax(0,1fr));column-gap:10px">${[...Array(n)].map((_, i) => `<div style="border:1.2px solid #000;border-radius:10px;height:70px;text-align:left;padding:4px 8px;font-size:13px">Idea ${i + 1}</div>`).join('')}</div>${ln(P.lvl === 1 ? 2 : 3, 28)}` };
+      });
+
+      /* ---------- Dhivehi: listening and speaking ---------- */
+      xsec('D', 'dlisten', 3, 'ޓީޗަރު ކިޔައިދޭ ބަހުގެ ތަސްވީރު ވަށައިލަމާ.', (r, P) => {
+        const n = P.lvl === 1 ? 3 : 4, rows = [...Array(n)].map(() => pick(r, DW, 3)), said = rows.map(x => x[ru(r, 0, 2)][0]);
+        return { m: n, h: rows.map((x, i) => `<div class="row" style="justify-content:space-around;font-size:20px"><b>${num(i + 1)}.</b>${x.map(([, e]) => emo(e, 46)).join('')}</div>`).join('') + `<div style="font-size:14px;color:#777">ޓީޗަރަށް: ${said.join(' · ')}</div>` };
+      });
+      xsec('D', 'dspeak', 3, 'ތަސްވީރަށް ބަލައި ޖުމްލައެއް ބުނެލަމާ.', (r, P) => {
+        const it = pick(r, DW, 4);
+        return { m: 4, h: grid(it.map(([w, e]) => `<div class="row" style="gap:10px;justify-content:center">${emo(e, 46)}<span style="font-size:22px">${w}</span>${tk}</div>`), 2, 20, 18) + `<div style="font-size:14px;color:#777">ކުއްޖާ ފުރިހަމަ ޖުމްލައެއް ބުނުމުން ޓީޗަރު ޓިކް ޖަހާނީއެވެ.</div>` };
+      });
+
+      /* ---------- Maths: position ---------- */
+      xsec('M', 'mpos', 3, 'Look at the picture. Write in, on or under.', (r, P) => {
+        const s = pick(r, PREP, 4);
+        return { m: 4, h: s.map(([t, a, e]) => `<div class="row" style="gap:14px;font-size:20px">${emo(e, 40)}<span>${t.replace('___', box(70, 30))}</span></div>`).join('') };
+      });
+
+      /* ---------- Science: a small bank for every strand ---------- */
+      const SCI = [
+        { k: 'plants', re: /plant|seed|leaf|leaves|root|stem|flower|germinat|photosynth|mangrove/, pics: [['root', '🫚'], ['leaf', '🍃'], ['flower', '🌸'], ['seed', '🌰'], ['tree', '🌳'], ['fruit', '🍎'], ['coconut palm', '🌴'], ['cactus', '🌵'], ['sunflower', '🌻']],
+          tf: [['Plants need water to grow.', 1], ['Roots hold the plant in the soil.', 1], ['Leaves make food for the plant.', 1], ['Plants need sunlight.', 1], ['A seed can grow into a new plant.', 1], ['Plants can walk to find water.', 0], ['All plants have red leaves.', 0], ['Plants do not need air.', 0], ['Flowers grow under the ground.', 0], ['A plant grows well in a dark box.', 0]],
+          cloze: [['The ___ takes in water from the soil.', 'root'], ['The ___ carries water up the plant.', 'stem'], ['Green ___ make food using sunlight.', 'leaves'], ['A ___ can grow into a new plant.', 'seed'], ['Bees visit the ___.', 'flower'], ['Plants need water, air and ___.', 'sunlight']],
+          sort: [['Needs to grow', ['water', 'sunlight', 'air', 'soil']], ['Does not need', ['toys', 'shoes', 'books', 'phones']]],
+          draw: ['Draw a plant. Label: root, stem, leaf, flower.', 'Draw how a seed grows into a plant (3 steps).'],
+          qs: ['What do plants need to grow?', 'What is the job of the roots?', 'Why are leaves green?', 'How does a seed become a plant?'] },
+        { k: 'animals', re: /animal|bird|fish|insect|mammal|reptile|vertebrat|invertebrat|feather|scales|fur|habitat|shelter/, pics: [['fish', '🐟'], ['bird', '🐦'], ['turtle', '🐢'], ['crab', '🦀'], ['cat', '🐈'], ['goat', '🐐'], ['butterfly', '🦋'], ['frog', '🐸'], ['shark', '🦈']],
+          tf: [['A fish lives in water.', 1], ['Birds have feathers.', 1], ['A turtle lays eggs.', 1], ['Animals need food and water.', 1], ['A crab has a hard shell.', 1], ['A cat can breathe under water.', 0], ['Fish have legs.', 0], ['All animals can fly.', 0], ['A goat has feathers.', 0], ['Animals do not need water.', 0]],
+          cloze: [['A bird has ___ and wings.', 'feathers'], ['A fish breathes with ___.', 'gills'], ['A turtle has a hard ___.', 'shell'], ['A goat has four ___.', 'legs'], ['A butterfly is an ___.', 'insect'], ['Animals need food, water and ___.', 'air']],
+          sort: [['Lives in water', ['fish', 'shark', 'octopus', 'whale']], ['Lives on land', ['cat', 'goat', 'hen', 'dog']]],
+          draw: ['Draw an animal that lives in the sea. Label its body parts.', 'Draw a bird. Label: beak, wing, feathers, legs.'],
+          qs: ['Name two animals that live in the sea.', 'How are birds and fish different?', 'What do animals need to live?', 'Where does a crab live?'] },
+        { k: 'body', re: /body|sense|teeth|tooth|bone|muscle|heart|lung|organ|health|hygiene|food group|diet|exercise|germ|disease|breath/, pics: [['eye', '👁️'], ['ear', '👂'], ['nose', '👃'], ['mouth', '👄'], ['hand', '✋'], ['foot', '🦶'], ['tooth', '🦷'], ['heart', '🫀'], ['lungs', '🫁']],
+          tf: [['We see with our eyes.', 1], ['We hear with our ears.', 1], ['We should wash our hands before eating.', 1], ['The heart pumps blood.', 1], ['We need sleep to stay healthy.', 1], ['We smell with our feet.', 0], ['Eating only sweets is healthy.', 0], ['We do not need to brush our teeth.', 0], ['The lungs help us to see.', 0], ['Exercise is bad for us.', 0]],
+          cloze: [['We taste with our ___.', 'tongue'], ['We breathe with our ___.', 'lungs'], ['The ___ pumps blood around the body.', 'heart'], ['Brush your ___ two times a day.', 'teeth'], ['We touch with our ___.', 'skin'], ['Wash your ___ with soap.', 'hands']],
+          sort: [['Healthy', ['fruit', 'water', 'fish', 'vegetables']], ['Not healthy', ['sweets', 'chips', 'soda', 'cake every day']]],
+          draw: ['Draw yourself. Label: eyes, ears, nose, mouth, hands.', 'Draw a healthy meal.'],
+          qs: ['Name the five senses.', 'Why do we wash our hands?', 'What does the heart do?', 'Write two ways to stay healthy.'] },
+        { k: 'life', re: /life cycle|reproduc|young|offspring|egg|baby|adult|change over|grow up|inherit|metamorph/, pics: [['egg', '🥚'], ['chick', '🐣'], ['hen', '🐔'], ['caterpillar', '🐛'], ['butterfly', '🦋'], ['tadpole', '🐸'], ['baby', '👶'], ['seedling', '🌱'], ['tree', '🌳']],
+          tf: [['A chick comes out of an egg.', 1], ['A caterpillar becomes a butterfly.', 1], ['Babies grow into adults.', 1], ['A seed grows into a seedling.', 1], ['Turtles lay eggs on the beach.', 1], ['A hen grows into an egg.', 0], ['A butterfly becomes a caterpillar.', 0], ['Adults grow into babies.', 0], ['A tree grows into a seed.', 0], ['Fish are born from seeds.', 0]],
+          cloze: [['A hen lays an ___.', 'egg'], ['A ___ comes out of the egg.', 'chick'], ['A caterpillar turns into a ___.', 'butterfly'], ['A baby grows into an ___.', 'adult'], ['A seed grows into a ___.', 'seedling'], ['A frog starts life as a ___.', 'tadpole']],
+          sort: [['Young', ['chick', 'baby', 'tadpole', 'seedling']], ['Adult', ['hen', 'man', 'frog', 'tree']]],
+          draw: ['Draw the life cycle of a hen: egg, chick, hen.', 'Draw the life cycle of a butterfly.'],
+          qs: ['What comes out of a hen\'s egg?', 'Write the life cycle of a butterfly.', 'How do you change as you grow?', 'Where do turtles lay their eggs?'] },
+        { k: 'chains', re: /food chain|food web|interdepend|producer|consumer|predator|prey|ecosystem|reef|depend on|environment|living and non-living|non-living|living things/, pics: [['grass', '🌿'], ['goat', '🐐'], ['fish', '🐟'], ['shark', '🦈'], ['sun', '☀️'], ['coral', '🪸'], ['rock', '🪨'], ['water', '💧'], ['bird', '🐦']],
+          tf: [['Plants make their own food.', 1], ['A shark eats smaller fish.', 1], ['Many fish live on the coral reef.', 1], ['A rock is non-living.', 1], ['Living things need food and water.', 1], ['A rock can grow.', 0], ['Grass eats goats.', 0], ['The sun is a living thing.', 0], ['Coral reefs are not important for fish.', 0], ['Animals make food from sunlight.', 0]],
+          cloze: [['A food chain starts with a ___.', 'plant'], ['An animal that hunts is a ___.', 'predator'], ['An animal that is eaten is ___.', 'prey'], ['A rock is ___.', 'non-living'], ['Many fish live on the coral ___.', 'reef'], ['Plants get energy from the ___.', 'sun']],
+          sort: [['Living', ['fish', 'tree', 'bird', 'coral']], ['Non-living', ['rock', 'water', 'chair', 'sand']]],
+          draw: ['Draw a food chain: grass → goat → person.', 'Draw a coral reef with 3 living things.'],
+          qs: ['Write a food chain with three living things.', 'Why are coral reefs important?', 'What is the difference between living and non-living things?', 'What would happen if all the small fish were gone?'] },
+        { k: 'space', re: /sun|moon|star|planet|earth|solar|day and night|orbit|rotat|season|universe|sky|shadow length/, pics: [['sun', '☀️'], ['moon', '🌙'], ['star', '⭐'], ['Earth', '🌍'], ['planet', '🪐'], ['rocket', '🚀'], ['telescope', '🔭'], ['comet', '☄️']],
+          tf: [['The Sun gives us light and heat.', 1], ['The Earth goes around the Sun.', 1], ['The Moon goes around the Earth.', 1], ['We have day and night because the Earth spins.', 1], ['The Sun is a star.', 1], ['The Moon makes its own light.', 0], ['The Sun goes around the Moon.', 0], ['Stars are only out in the day.', 0], ['The Earth is flat.', 0], ['We can live on the Sun.', 0]],
+          cloze: [['The Earth goes around the ___.', 'Sun'], ['The ___ goes around the Earth.', 'Moon'], ['The Earth spins to make day and ___.', 'night'], ['The Sun is a ___.', 'star'], ['We live on the planet ___.', 'Earth'], ['We see stars at ___.', 'night']],
+          sort: [['In the day sky', ['Sun', 'clouds', 'birds', 'aeroplane']], ['In the night sky', ['Moon', 'stars', 'bats', 'comet']]],
+          draw: ['Draw the Sun, the Earth and the Moon.', 'Draw the sky in the day and at night.'],
+          qs: ['Why do we have day and night?', 'What goes around the Earth?', 'How is the Sun useful to us?', 'Name one planet.'] },
+        { k: 'weather', re: /weather|rain|wind|cloud|water cycle|evaporat|condens|monsoon|storm|temperature|climate|tide|wave/, pics: [['sun', '☀️'], ['rain', '🌧️'], ['cloud', '☁️'], ['wind', '💨'], ['storm', '⛈️'], ['rainbow', '🌈'], ['umbrella', '☂️'], ['wave', '🌊'], ['thermometer', '🌡️']],
+          tf: [['Rain comes from clouds.', 1], ['The sun dries wet clothes.', 1], ['Water turns into vapour when it is heated.', 1], ['A thermometer measures temperature.', 1], ['The Maldives has a wet season.', 1], ['Clouds are made of sand.', 0], ['Rain falls from the ground.', 0], ['Wind cannot move boats.', 0], ['We need an umbrella on a sunny dry day.', 0], ['Ice is hotter than steam.', 0]],
+          cloze: [['Rain falls from the ___.', 'clouds'], ['We measure temperature with a ___.', 'thermometer'], ['Water turns into ___ when it is heated.', 'vapour'], ['Moving air is called ___.', 'wind'], ['We use an ___ in the rain.', 'umbrella'], ['After rain we sometimes see a ___.', 'rainbow']],
+          sort: [['Sunny day', ['sunglasses', 'hat', 'water bottle', 'beach']], ['Rainy day', ['umbrella', 'raincoat', 'boots', 'puddle']]],
+          draw: ['Draw the water cycle. Label: sun, sea, cloud, rain.', 'Draw today\'s weather.'],
+          qs: ['What is the weather like today?', 'Where does rain come from?', 'Explain the water cycle in 3 steps.', 'How do we stay safe in a storm?'] },
+        { k: 'resources', re: /resource|recycl|reduce|reuse|waste|pollut|conserv|save water|save energy|natural|soil|rock|sand|fuel|island|ocean/, pics: [['recycle', '♻️'], ['bin', '🗑️'], ['bottle', '🍾'], ['water', '💧'], ['tree', '🌳'], ['sand', '🏖️'], ['rock', '🪨'], ['fish', '🐟'], ['oil', '🛢️']],
+          tf: [['We can recycle plastic bottles.', 1], ['We should turn off taps we are not using.', 1], ['Rubbish in the sea can hurt sea animals.', 1], ['Trees give us shade and wood.', 1], ['Fish is a resource from the sea.', 1], ['Throwing rubbish on the beach is good.', 0], ['Water will never run out, so we can waste it.', 0], ['Plastic is good food for turtles.', 0], ['Cutting all the trees helps the island.', 0], ['We should leave lights on all night.', 0]],
+          cloze: [['Put rubbish in the ___.', 'bin'], ['We can ___ plastic bottles.', 'recycle'], ['Turn off the ___ to save water.', 'tap'], ['Fish is a resource from the ___.', 'sea'], ['Trees give us ___ and shade.', 'wood'], ['Rubbish in the sea is ___.', 'pollution']],
+          sort: [['Good for our island', ['recycling', 'planting trees', 'saving water', 'cleaning the beach']], ['Bad for our island', ['littering', 'wasting water', 'cutting trees', 'burning plastic']]],
+          draw: ['Draw a clean beach and a dirty beach.', 'Draw 3 things we can recycle.'],
+          qs: ['Write two ways to save water.', 'Why should we keep the sea clean?', 'What can we make from recycled plastic?', 'Name two natural resources of the Maldives.'] },
+        { k: 'forces', re: /force|push|pull|motion|move|speed|friction|gravity|magnet|attract|repel|float|sink|machine|lever|pulley/, pics: [['magnet', '🧲'], ['ball', '⚽'], ['cart', '🛒'], ['swing', '🛝'], ['boat', '⛵'], ['kite', '🪁'], ['bicycle', '🚲'], ['nail', '🔩'], ['door', '🚪']],
+          tf: [['A push or a pull is a force.', 1], ['A magnet attracts iron nails.', 1], ['A ball rolls when we kick it.', 1], ['Gravity pulls things down.', 1], ['Two north poles of magnets push apart.', 1], ['A magnet attracts paper.', 0], ['A ball moves by itself without a force.', 0], ['Things fall up when we drop them.', 0], ['A heavy box is easy to push on sand.', 0], ['Wood is attracted to a magnet.', 0]],
+          cloze: [['A force is a push or a ___.', 'pull'], ['A magnet ___ iron.', 'attracts'], ['___ pulls things down to the ground.', 'Gravity'], ['When we kick a ball, it ___.', 'moves'], ['Wind ___ the boat across the sea.', 'pushes'], ['Rough ground makes more ___.', 'friction']],
+          sort: [['Push', ['kick a ball', 'close a door', 'push a cart', 'press a button']], ['Pull', ['open a drawer', 'pull a rope', 'fly a kite', 'pick a fruit']]],
+          draw: ['Draw one push and one pull. Label them.', 'Draw a magnet picking up a nail.'],
+          qs: ['What is a force?', 'Name two things a magnet attracts.', 'Why does a ball fall down?', 'How can you make a toy car go faster?'] },
+        { k: 'electricity', re: /electric|circuit|battery|bulb|switch|wire|conductor|insulator|current/, pics: [['battery', '🔋'], ['bulb', '💡'], ['plug', '🔌'], ['wire', '〰️'], ['fan', '🌀'], ['phone', '📱'], ['TV', '📺'], ['torch', '🔦']],
+          tf: [['A bulb needs a complete circuit to light.', 1], ['A battery gives electricity.', 1], ['Metal lets electricity pass through.', 1], ['We must not touch plugs with wet hands.', 1], ['A switch turns a circuit on and off.', 1], ['Plastic is a good conductor.', 0], ['A bulb lights with a broken wire.', 0], ['It is safe to play with sockets.', 0], ['Wood lets electricity pass easily.', 0], ['A torch works with no battery.', 0]],
+          cloze: [['A ___ gives electricity in a torch.', 'battery'], ['A ___ turns the light on and off.', 'switch'], ['Metal is a good ___.', 'conductor'], ['Plastic is an ___.', 'insulator'], ['The bulb lights when the circuit is ___.', 'complete'], ['Never touch a plug with ___ hands.', 'wet']],
+          sort: [['Uses electricity', ['fan', 'TV', 'fridge', 'phone']], ['Does not use electricity', ['book', 'spoon', 'chair', 'pencil']]],
+          draw: ['Draw a circuit with a battery, wires and a bulb.', 'Draw 3 things at home that use electricity.'],
+          qs: ['What does a switch do?', 'Name one conductor and one insulator.', 'Why must we be careful with electricity?', 'Why does the bulb not light if the wire is broken?'] },
+        { k: 'energy', re: /energy|light|sound|heat|hear|vibrat|reflect|shadow|transparent|opaque|solar|source|receiver/, pics: [['sun', '☀️'], ['bulb', '💡'], ['fire', '🔥'], ['drum', '🥁'], ['bell', '🔔'], ['ear', '👂'], ['mirror', '🪞'], ['candle', '🕯️'], ['speaker', '🔊']],
+          tf: [['The Sun is a source of light.', 1], ['Sound is made when things vibrate.', 1], ['A shadow forms when light is blocked.', 1], ['A mirror reflects light.', 1], ['Fire gives heat and light.', 1], ['We hear with our eyes.', 0], ['A shadow is made of water.', 0], ['The Moon makes its own light.', 0], ['Sound travels faster when it is quiet.', 0], ['Glass blocks all light.', 0]],
+          cloze: [['The Sun gives us light and ___.', 'heat'], ['A ___ forms when light is blocked.', 'shadow'], ['Sound is made by ___.', 'vibrations'], ['A ___ reflects light.', 'mirror'], ['We hear sounds with our ___.', 'ears'], ['A drum makes ___.', 'sound']],
+          sort: [['Gives light', ['sun', 'bulb', 'candle', 'torch']], ['Makes sound', ['drum', 'bell', 'whistle', 'speaker']]],
+          draw: ['Draw a tree and its shadow in the sun.', 'Draw 3 things that make sound.'],
+          qs: ['Name two sources of light.', 'How is a shadow made?', 'How is sound made?', 'Why do we feel warm in the sun?'] },
+        { k: 'materials', re: /material|propert|solid|liquid|gas|melt|freez|dissolv|mixture|separat|filter|change|metal|wood|plastic|glass|fabric|state|compound|element|physical|chemical/, pics: [['ice', '🧊'], ['water', '💧'], ['steam', '♨️'], ['wood', '🪵'], ['glass', '🥛'], ['metal spoon', '🥄'], ['plastic bottle', '🧴'], ['cloth', '👕'], ['stone', '🪨']],
+          tf: [['Ice is a solid.', 1], ['Water is a liquid.', 1], ['Ice melts when it is heated.', 1], ['Salt dissolves in water.', 1], ['Glass is transparent.', 1], ['Steam is a solid.', 0], ['Water freezes when it is heated.', 0], ['Sand dissolves in water.', 0], ['Wood is a liquid.', 0], ['A metal spoon is soft like cloth.', 0]],
+          cloze: [['Ice is a ___.', 'solid'], ['Water is a ___.', 'liquid'], ['Steam is a ___.', 'gas'], ['Ice ___ when it is heated.', 'melts'], ['Sugar ___ in water.', 'dissolves'], ['We can separate sand and water with a ___.', 'filter']],
+          sort: [['Solid', ['ice', 'stone', 'wood', 'spoon']], ['Liquid', ['water', 'milk', 'juice', 'oil']]],
+          draw: ['Draw water as a solid, a liquid and a gas.', 'Draw 3 things made of different materials. Label them.'],
+          qs: ['What happens to ice when it is heated?', 'Name one solid, one liquid and one gas.', 'How can we separate sand from water?', 'Why are windows made of glass?'] },
+        { k: 'science', re: /.*/, pics: [['magnifying glass', '🔍'], ['ruler', '📏'], ['thermometer', '🌡️'], ['microscope', '🔬'], ['computer', '💻'], ['clock', '⏰'], ['scale', '⚖️'], ['notebook', '📓']],
+          tf: [['Scientists ask questions.', 1], ['We use a ruler to measure length.', 1], ['A magnifying glass makes things look bigger.', 1], ['We should record what we see.', 1], ['A fair test changes only one thing.', 1], ['We should taste unknown things in an experiment.', 0], ['A thermometer measures length.', 0], ['We do not need to be safe in science.', 0], ['A clock measures mass.', 0], ['Guessing is the same as testing.', 0]],
+          cloze: [['We use a ___ to measure length.', 'ruler'], ['A ___ makes small things look bigger.', 'magnifying glass'], ['We measure time with a ___.', 'clock'], ['We measure mass with a ___.', 'scale'], ['A guess before a test is a ___.', 'prediction'], ['We write results in a ___.', 'table']],
+          sort: [['Safe in the lab', ['wear goggles', 'wash hands', 'listen to the teacher', 'tie long hair']], ['Not safe', ['run around', 'taste chemicals', 'touch hot things', 'play with glass']]],
+          draw: ['Draw a science tool and write what it is used for.', 'Draw what you saw in your experiment.'],
+          qs: ['What is a fair test?', 'Why do we repeat an experiment?', 'Which tool measures temperature?', 'Write one question you want to test.'] }
+      ];
+      const SST = [[/earth, solar|events on/i, 'space'], [/resources/i, 'resources'], [/electric/i, 'electricity'], [/magnet|force/i, 'forces'], [/interdep/i, 'chains'], [/reproduc/i, 'life'], [/living things/i, 'animals'], [/mixture|physical and chem|properties/i, 'materials'], [/energy/i, 'energy'], [/working sci|technology/i, 'science']];
+      const sciT = (ind, o, st) => { const f = t => SCI.slice(0, -1).find(x => x.re.test(t)); const sk = (SST.find(([re]) => re.test(st || '')) || [])[1]; return f(ind.toLowerCase()) || SCI.find(x => x.k === sk) || f((o || '').toLowerCase()) || SCI[SCI.length - 1]; };
+      xsec('S', 'stf', 3, 'Read. Write ✓ if it is true and ✗ if it is false.', (r, P) => {
+        const T = P.t, n = P.lvl === 1 ? 4 : 6, s = shuf(r, pick(r, T.tf.filter(x => x[1]), n / 2).concat(pick(r, T.tf.filter(x => !x[1]), n / 2)));
+        return { m: n, h: s.map(([t], i) => `<div class="row" style="justify-content:space-between;font-size:18px"><span>${i + 1}. ${t}</span>${box(40, 34)}</div>`).join('') };
+      });
+      xsec('S', 'smatch', 3, 'Match the picture to the word.', (r, P) => {
+        const s = pick(r, P.t.pics, P.lvl === 1 ? 4 : 5);
+        return { m: s.length, h: pmatch(s.map(x => emo(x[1], 40)), shuf(r, s).map(x => x[0]), 22, 8) };
+      });
+      xsec('S', 'scloze', 3, 'Fill in the blanks. Use the words in the box.', (r, P) => {
+        const s = pick(r, P.t.cloze, P.lvl === 1 ? 3 : P.lvl === 2 ? 4 : 5);
+        return { m: s.length, h: `<div class="qbank">${shuf(r, s).map(x => x[1]).join(' &#160;·&#160; ')}</div>${s.map(([t], i) => `<div style="font-size:18px">${i + 1}. ${t.replace('___', '<span style="display:inline-block;width:130px;border-bottom:1.5px solid #000"></span>')}</div>`).join('')}` };
+      });
+      xsec('S', 'ssort', 3, 'Sort the words into the correct group.', (r, P) => {
+        const [A, B] = P.t.sort, n = P.lvl === 1 ? 3 : 4, a = pick(r, A[1], n), b = pick(r, B[1], n);
+        return { m: n * 2, h: `<div class="qbank">${shuf(r, a.concat(b)).join(' &#160;·&#160; ')}</div><table class="qtb"><tr><td style="font-weight:700">${A[0]}</td><td style="font-weight:700">${B[0]}</td></tr>${[...Array(n)].map(() => '<tr><td style="height:30px"></td><td></td></tr>').join('')}</table>` };
+      });
+      xsec('S', 'sdraw', 4, 'Draw and label.', (r, P) => {
+        const d = P.t.draw[ru(r, 0, P.t.draw.length - 1)];
+        return { m: 4, h: `<div style="font-size:17px">${d}</div><div style="border:1.3px solid #000;border-radius:10px;flex:1;min-height:200px"></div>` };
+      });
+      xsec('S', 'sq', 3, 'Answer the questions.', (r, P) => {
+        const q = pick(r, P.t.qs, P.lvl === 3 ? 3 : 2);
+        return { m: q.length * 2, h: q.map((x, i) => `<div style="font-size:17px">${i + 1}. ${x}</div>${ln(P.lvl === 3 ? 2 : 1, 28)}`).join('') };
+      });
+
+      /* ---------- which practice fits each indicator ---------- */
+      const R = (re, keys) => [re, keys];
+      const RULES = {
+        M: [R(/odd|even/, ['oddeven']), R(/ordinal|\bfirst\b|second|third|\blast\b/, ['ordinal', 'seq']), R(/skip.?count|count(ing)? (on|back|forward|in)|number line|before|after|between|sequenc/, ['seq', 'add']),
+          R(/decimal|tenth|hundredth|thousandth|percent/, ['dec', 'pv']), R(/fraction|half|halves|quarter|third|numerator|denominator/, ['frac']), R(/place value|\btens\b|\bones\b|hundreds|thousand|digit|round/, ['pv', 'read']),
+          R(/multipl|times|groups? of|array|product|factor|square number|prime/, ['mul', 'word']), R(/divi|share|remainder|quotient/, ['div', 'word']), R(/money|mvr|laari|rufiyaa|coin|notes?\b|price|cost|change|buy|sell/, ['money']),
+          R(/time|clock|o.?clock|hour|minute|calendar|day|week|month|morning|afternoon|night|duration|event/, ['time']), R(/area|perimeter|square unit|formula/, ['area']),
+          R(/angle|right angle|degree|turn|rotat/, ['angle', 'shape']), R(/3d|cube|cuboid|sphere|cylinder|cone|pyramid|face|edge|vert|prism|ball/, ['shape3', 'shape']), R(/shape|2d|circle|square|triangle|rectangle|polygon|symmetr|regular|irregular|tessel/, ['shape']),
+          R(/position|direction|path|map|grid|coordinate|left|right|above|below|under|inside|outside|near|far/, ['mpos', 'shape']), R(/length|long|short|tall|height|mass|heav|light|weigh|capacity|volume|litre|metre|gram|measur|ruler|scale|big|small|temperature/, ['measure', 'units']),
+          R(/data|tally|graph|chart|table|pictogra|survey|sort|classif|probab|chance|likely|mode|mean|median|average|collect/, ['data']), R(/pattern|repeat|rule|algebra|equation|unknown|symbol|missing/, ['pattern', 'add']),
+          R(/compar|order|greater|less|more|fewer|largest|smallest|integer|negative/, ['cmp', 'more']), R(/subtract|differen|take away|minus|count(ing)? back/, ['sub', 'word']), R(/add|sum|plus|total|bond|count(ing)? on/, ['add', 'word']),
+          R(/count|how many|one.to.one|numeral|number name|subiti|read|write numbers|recognis/, ['count', 'read', 'trace']), R(/problem|solve|reason|explain|strateg|mental|estimat|rapid/, ['word', 'add', 'sub'])],
+        E: [R(/letter|alphabet|upper.?case|lower.?case/, ['lmatch', 'abc', 'ltrace']), R(/phonem|phonic|sound|blend|segment|syllable|initial/, ['first', 'cvc']), R(/rhym/, ['rhyme']), R(/sight|high.?frequency|automatic|decod|unfamiliar word|fluent|accurate/, ['sight', 'cvc']),
+          R(/spell/, ['spell']), R(/plural/, ['plural']), R(/opposite|antonym/, ['opp']), R(/synonym/, ['syn']), R(/punctuat|capital|full stop|question mark|comma/, ['punct']), R(/tense|past/, ['past']), R(/pronoun/, ['pron']),
+          R(/preposition/, ['prep']), R(/noun|verb|adjective|adverb|part of speech|word class|grammar/, ['pos', 'past']), R(/compound/, ['comp']), R(/dictat/, ['dict']), R(/handwrit|letter form|pencil|trace|copy/, ['ltrace', 'write']),
+          R(/vocabular|new word|word meaning/, ['vocab', 'syn']), R(/sequence|order of events|first.*next|retell/, ['eseq', 'estory']), R(/plan|draft|jot|topic sentence|paragraph|edit|revis/, ['eplan', 'write']),
+          R(/listen|instruction|sound(s)? around|attention/, ['elisten', 'espeak']), R(/speak|talk|convers|discuss|present|role.?play|greet|express|opinion|ask|question/, ['espeak', 'eabout', 'qw']),
+          R(/main idea|detail|predict|character|setting|plot|story|fact|information|title|illustrat|text|read|view/, ['estory', 'read', 'read2']), R(/writ|sentence|represent|draw/, ['write', 'fill', 'eplan'])],
+        D: [R(/ފިލި/, ['dfili', 'djoin', 'dread']), R(/ސުކުން/, ['dread', 'dword']), R(/އަކުރ/, ['dsame', 'dmatchl', 'dtrace', 'dfirst', 'djoin']), R(/އަދަދ/, ['dnum']), R(/ދެކޮޅު/, ['dopp']), R(/ތަރުތީބ/, ['dorder', 'dmsent']),
+          R(/ޖުމުލަ|ޖުމްލަ/, ['dmsent', 'dorder', 'dsentw']), R(/ދޭހަ|ސުވާލ|ޚިޔާލ|ވާހަކަ|މަޢުލޫމާތ/, ['dcomp', 'dtf', 'dlook']), R(/ބަސ|ލަފުޒ/, ['dword', 'dvocab', 'dsentw'])],
+        S: []
+      };
+      const STRAND = { M: [[/number|algebra/i, ['add', 'sub', 'read']], [/measure|geometry/i, ['measure', 'units', 'shape']], [/shape|space/i, ['shape', 'mpos']], [/data|chance/i, ['data']], [/pattern/i, ['pattern']], [/.*/, ['word', 'add']]],
+        E: [[/listen/i, ['elisten', 'espeak', 'eabout']], [/read/i, ['estory', 'read', 'read2']], [/writ/i, ['write', 'eplan', 'fill']], [/.*/, ['estory']]],
+        D: [[/ކިޔުމ/, ['dread', 'dcomp', 'dtf']], [/އަޑު/, ['dlisten', 'dspeak', 'dread']], [/ލިޔުނ/, ['dwrite', 'dpic', 'dsentw', 'ddict']], [/.*/, ['dread', 'dpic']]] };
+      const SEC = (sj, k) => PSEC.find(s => s.subj === sj && s.key === k) || XS.find(s => s.subj === sj && s.key === k);
+      const ok = (s, e) => { if (s.x) return true; for (let d = 0; d < 3; d++) for (const x of [e - d, e + d]) if (x >= s.lo && x <= s.hi && s.ind(x)) return true; return false; };
+      const eFor = (s, e) => { if (s.x) return e; for (let d = 0; d < 8; d++) for (const x of [e - d, e + d]) if (x >= s.lo && x <= s.hi && s.ind(x)) return x; return Math.max(s.lo, Math.min(s.hi, e)); };
+      function gensFor(sj, c, text, e) {
+        if (sj === 'S') { const t = sciT(text, c.o, c.st); return { t, gens: (e <= 1 ? ['smatch', 'ssort', 'stf', 'sdraw'] : ['stf', 'scloze', 'smatch', 'ssort', 'sq', 'sdraw']).map(k => SEC('S', k)) }; }
+        const tx = sj === 'D' ? text + ' ' + c.o : (text + ' ' + c.o).toLowerCase();
+        let keys = [];
+        for (const [re, ks] of RULES[sj]) if (re.test(sj === 'D' ? text : text.toLowerCase())) { keys = keys.concat(ks); if (keys.length >= 3) break; }
+        if (!keys.length) for (const [re, ks] of RULES[sj]) if (re.test(tx)) { keys = keys.concat(ks); if (keys.length >= 2) break; }
+        const sk = (STRAND[sj].find(([re]) => re.test(c.st || '')) || [0, []])[1];
+        if (sj === 'D' && !/ކިޔުމ/.test(c.st || '')) keys = sk.slice(0, 2).concat(keys, sk.slice(2));
+        else if (!keys.length) keys = sk;
+        const gens = [...new Set(keys)].map(k => SEC(sj, k)).filter(s => s && ok(s, e)).slice(0, 4);
+        const fb = [...new Set(keys.concat(sk))].map(k => SEC(sj, k)).filter(Boolean);
+        return { gens: gens.length ? gens : fb.length ? fb.slice(0, 2) : [SEC(sj, sj === 'M' ? 'word' : sj === 'E' ? 'estory' : 'dpic')] };
+      }
+      const SJK = { Mathematics: 'M', English: 'E', Dhivehi: 'D', Science: 'S' };
+      const STAGE = k => k < 10 ? 1 : k < 20 ? 2 : 3;
+      CSX.N = 30; CSX.STAGE = ['', 'Starter', 'Practice', 'Challenge'];
+      CSX.cache = {};
+      CSX.sheets = (c, n) => {
+        const key = c.id + ':' + n; if (CSX.cache[key]) return CSX.cache[key];
+        const sj = SJK[c.s], text = (c.ind || [])[n] || ''; if (!sj || !text) return [];
+        const e = c.g === 'Foundation' ? 1 : Math.max(0, Math.min(7, +c.g + 1));
+        const { gens, t } = gensFor(sj, c, text, e), out = [];
+        for (let k = 0; k < CSX.N; k++) {
+          const id = `C-${c.id}-${n}-${k + 1}`, seed = hsh(id), lvl = STAGE(k);
+          let built = null;
+          const build = () => {
+            if (built) return built;
+            const dv = sj === 'D', parts = []; let used = -8;
+            for (let j = 0; j < 4; j++) {
+              if (gens.length > 1 && j >= gens.length) break;
+              const s = gens[(k + j) % gens.length], ee = eFor(s, e), P = { gi: ee, lvl, e: ee, g: PGR[ee], t };
+              const h = (HT[sj + s.key + '|' + ee + '|' + lvl] || s.size * 110 + 40) + 12;
+              if (parts.length && used + h > 846) break;
+              const o = s.f(rng(seed + j * 7919), P), t0 = typeof s.title(P) === 'function' ? s.title(P)(P) : s.title(P);
+              parts.push({ o, t: t0, L: (dv ? LETTERS.dv : LETTERS.en)[parts.length] }); used += h;
+            }
+            built = { html: parts.map(p => SECH(p.L, p.t, p.o)).join(''), max: parts.reduce((a, p) => a + p.o.m, 0), inds: [{ code: c.c || '', text }] };
+            return built;
+          };
+          out.push({ id, subj: sj, lvl, grade: c.g, gi: e, paper: true, skill: true, cs: true, stage: CSX.STAGE[lvl], code: c.c || '', ind: text, k: k + 1, of: CSX.N, title: `Sheet ${k + 1}`, topic: text, build, get max() { return build().max; }, body: () => build().html });
+        }
+        CSX.cache[key] = out; return out;
+      };
+      window.IMV_CSX = CSX;
+      CSX.find = id => { const m = /^C-(.+)-(\d+)-(\d+)$/.exec(id || ''); if (!m) return null; const c = (window.IHS_cur ? IHS_cur() : []).find(x => x.id === m[1]); if (!c) return null; return CSX.sheets(c, +m[2])[+m[3] - 1] || null; };
+    }
   }
 
   const SO = { M: 0, E: 1, D: 2 }; W.sort((a, b) => SO[a.subj] - SO[b.subj] || a.lvl - b.lvl);
   /* ---------- page assembly ---------- */
   const SUBJ = { M: ['Maths', 'MATHS', '#0E7C86', 'grid'], E: ['English', 'ENGLISH', '#F26B5B', 'book'], D: ['Dhivehi', 'ދިވެހި', '#5B74D6', 'pencil'] };
+  const SJ = k => SUBJ[k] || ['Science', 'SCIENCE', '#2E9E5B', 'book'];
   const LVL = { 1: ['Level 1', 'Readiness · LKG–UKG'], 2: ['Level 2', 'Grade 1–2 outcomes'], 3: ['Level 3', 'Grade 3–4 outcomes'] };
   const GRADES = ['LKG', 'UKG', ...Array.from({ length: 10 }, (_, i) => String(i + 1))];
   const defGrade = l => ({ 1: 'LKG–UKG', 2: '1–2', 3: '3–4' })[l];
@@ -14898,13 +15137,13 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `#main.hx-in .pg-list>*:nth-child(${i
     const head = `<div class="wsh">${logo}<span><b>${E(SCH().toUpperCase())}</b> / ${E(DEPT().toUpperCase())} / ${mode}</span></div><div class="wshr"></div>`;
     const gl = /^\d/.test(g) ? (dv ? 'ގްރޭޑް ' + g : 'GRADE ' + g) : g;
     const nd = dv
-      ? `<div class="wsnd"><span>ނަން:</span><span class="ln">${E(o.name || '')}</span><span>ތާރީޚް:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">ދިވެހި &#160;|&#160; ${E(gl)} &#160;|&#160; ލެވެލް <span class="num">${w.lvl}</span></div><div class="wsc"><span>މާކްސް:</span><span dir="ltr">/ ${b.max}</span></div></div>`
-      : `<div class="wsnd"><span>Name:</span><span class="ln">${E(o.name || '')}</span><span>Date:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">${SUBJ[w.subj][1]} &#160;|&#160; ${E(gl)} &#160;|&#160; LEVEL ${w.lvl}</div><div class="wsc"><span>Score:</span><span>/ ${b.max}</span></div></div>`;
+      ? `<div class="wsnd"><span>ނަން:</span><span class="ln">${E(o.name || '')}</span><span>ތާރީޚް:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">ދިވެހި &#160;|&#160; ${E(gl)} &#160;|&#160; ${w.cs ? 'ޝީޓް <span class="num">' + w.k + '</span>' : 'ލެވެލް <span class="num">' + w.lvl + '</span>'}</div><div class="wsc"><span>މާކްސް:</span><span dir="ltr">/ ${b.max}</span></div></div>`
+      : `<div class="wsnd"><span>Name:</span><span class="ln">${E(o.name || '')}</span><span>Date:</span><span class="ln d">${E(o.date || '')}</span></div><div class="wstop"><div class="wss">${SJ(w.subj)[1]} &#160;|&#160; ${E(/^\d/.test(g) ? gl : String(g).toUpperCase())} &#160;|&#160; ${w.cs ? 'SHEET ' + w.k : 'LEVEL ' + w.lvl}</div><div class="wsc"><span>Score:</span><span>/ ${b.max}</span></div></div>`;
     const L = dv ? ['ހ', 'ށ', 'ނ', 'ރ', 'ބ', 'ޅ'] : 'ABCDEF'.split('');
     const pi = `<div class="qi"><b>${w.skill ? 'Syllabus indicator practised:' : 'Syllabus indicators assessed:'}</b> ${b.inds.map((x, i) => `<b${dv ? ' class="hx-dv" style="font-size:12px"' : ''}>${L[i]}</b> ${x.code ? E(x.code) + ' · ' : ''}${E(x.text)}`).join(' &#160;|&#160; ')}</div>`;
-    return xml(`<div class="wsp pap ${dv ? 'dv' : ''}">${head}<div class="body">${nd}<div class="qpb">${b.html}</div></div>${pi}<div class="wsf"><span>${SUBJ[w.subj][0]} · ${/^\d/.test(g) ? 'Grade ' + g : g} · Level ${w.lvl} · ${w.skill ? 'Indicator sheet' : 'Paper'} ${w.k} of ${w.of || 20}</span><span>${E(SCH())}</span></div></div>`);
+    return xml(`<div class="wsp pap ${dv ? 'dv' : ''}">${head}<div class="body">${nd}<div class="qpb">${b.html}</div></div>${pi}<div class="wsf"><span>${SJ(w.subj)[0]} · ${/^\d/.test(g) ? 'Grade ' + g : g} · ${w.cs ? w.stage + ' · Indicator sheet ' + w.k + ' of ' + w.of : 'Level ' + w.lvl + ' · ' + (w.skill ? 'Indicator sheet' : 'Paper') + ' ' + w.k + ' of ' + (w.of || 20)}</span><span>${E(SCH())}</span></div></div>`);
   }
-  const FND = id => W.find(x => x.id === id) || PAP.find(x => x.id === id) || SKL.find(x => x.id === id);
+  const FND = id => W.find(x => x.id === id) || PAP.find(x => x.id === id) || SKL.find(x => x.id === id) || (CSX.find ? CSX.find(id) : null);
   /* A4 image for the PDF: fonts are embedded, so Thaana prints the same on every device */
   function wsJpeg(html) {
     return new Promise((resolve, reject) => {
@@ -14989,9 +15228,45 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
 
   const GTXT = g => /^\d/.test(g) ? 'Grade ' + g : g;
   const KS = g => g === 'LKG' || g === 'UKG' ? 'Foundation' : +g <= 3 ? 'Key Stage 1' : 'Key Stage 2';
-  const wsHead = () => `<div class="hx-hd"><small>${E(SCH())}</small><h1>Worksheets</h1><p>${PAP.length + SKL.length + W.length} papers and sheets from the Maldives national curriculum indicators · Foundation, Key Stage 1 and 2 · 3 levels in every grade · your logo and school name on every page.</p></div>
-    <div class="ws-tab"><button class="${!S.wsTab || S.wsTab === 'pap' ? 'on' : ''}" data-a="wsTab" data-v="pap">Assessment papers <em>${PAP.length}</em></button><button class="${S.wsTab === 'prac' ? 'on' : ''}" data-a="wsTab" data-v="prac">Practice sheets <em>${W.length}</em></button><button class="${S.wsTab === 'ind' ? 'on' : ''}" data-a="wsTab" data-v="ind">By indicator <em>${SKL.length}</em></button></div>`;
-  function vWs() { return S.wsTab === 'prac' ? vWsPrac() : S.wsTab === 'ind' ? vWsInd() : vWsPap(); }
+  const wsHead = () => `<div class="hx-hd"><small>${E(SCH())}</small><h1>Worksheets</h1><p>${(PAP.length + W.length + csTotal()).toLocaleString('en-US')} papers and sheets from the Maldives national curriculum indicators · Foundation, Key Stage 1 and 2 · 3 levels in every grade · your logo and school name on every page.</p></div>
+    <div class="ws-tab"><button class="${!S.wsTab || S.wsTab === 'pap' ? 'on' : ''}" data-a="wsTab" data-v="pap">Assessment papers <em>${PAP.length}</em></button><button class="${S.wsTab === 'prac' ? 'on' : ''}" data-a="wsTab" data-v="prac">Practice sheets <em>${W.length}</em></button><button class="${S.wsTab === 'ind' ? 'on' : ''}" data-a="wsTab" data-v="ind">By indicator <em>${csTotal().toLocaleString('en-US')}</em></button></div>`;
+  function vWs() { return S.wsTab === 'prac' ? vWsPrac() : S.wsTab === 'ind' ? vWsCur() : vWsPap(); }
+  /* ---------- By indicator: every national curriculum indicator, 30 sheets each ---------- */
+  const CS_SUBJ = [['Mathematics', 'M', 'Maths'], ['English', 'E', 'English'], ['Dhivehi', 'D', 'Dhivehi'], ['Science', 'S', 'Science']];
+  const csCur = () => (window.IHS_cur ? IHS_cur() : []).filter(c => c && c.ind && c.ind.length && CS_SUBJ.some(x => x[0] === c.s));
+  let _csTot = 0; const csTotal = () => _csTot || (_csTot = csCur().reduce((a, c) => a + c.ind.length, 0) * (CSX.N || 30));
+  const CS_GO = ['Foundation', '1', '2', '3', '4', '5', '6'];
+  function vWsCur() {
+    const cur = csCur(), sj = S.csSj || 'Mathematics', inS = cur.filter(c => c.s === sj), grades = CS_GO.filter(g => inS.some(c => c.g === g));
+    const g = grades.includes(S.csG) ? S.csG : grades[0], inG = inS.filter(c => c.g === g), dv = sj === 'Dhivehi', o = opts();
+    const sel = (S.csSel || '').split('|'), sc = sel.length === 2 && cur.find(c => c.id === sel[0]), si = sc ? +sel[1] : -1;
+    const subjBtns = `<div class="ws-sub" style="grid-template-columns:repeat(4,minmax(0,1fr))">${CS_SUBJ.map(([n, k, lb]) => { const [, , col, ic] = SJ(k), cnt = cur.filter(c => c.s === n).reduce((a, c) => a + c.ind.length, 0); return `<button class="ws-sb ${sj === n ? 'on' : ''}" style="background:linear-gradient(140deg,${col},${col}CC);min-height:84px" data-a="csSj" data-v="${n}">${I(ic, 20)}<span><b>${lb}</b><small>${cnt} indicators</small></span></button>`; }).join('')}</div>`;
+    const gradeBtns = `<div class="ws-gr" style="grid-template-columns:repeat(${Math.max(grades.length, 1)},minmax(0,1fr))">${grades.map(x => `<button class="${g === x ? 'on' : ''}" data-a="csG" data-v="${x}"><b>${x === 'Foundation' ? 'KG' : x}</b><small>${x === 'Foundation' ? 'Found.' : 'Grade'}</small></button>`).join('')}</div>`;
+    if (sc && sc.ind[si]) {
+      const all = CSX.sheets(sc, si), stg = S.csStg || 1, list = all.filter(w => w.lvl === stg), stus = DB.students.slice().sort((a, b) => a.name.localeCompare(b.name));
+      S._wsShown = list.map(w => w.id); S._wsTopicIds = all.map(w => w.id);
+      return `${wsHead()}
+      <div class="hx-card hx-nopat wsi-sel"><button class="wsi-back" data-a="csSel" data-v="">‹ All indicators</button><div class="wsi-k">${sc.c ? `<b>${E(sc.c)}</b>` : ''}${E(SJ(CS_SUBJ.find(x => x[0] === sc.s)[1])[0])} · ${sc.g === 'Foundation' ? 'Foundation' : 'Grade ' + E(sc.g)}${sc.st ? ' · ' + E(sc.st) : ''}</div>
+        <div class="wsi-t" ${dv ? 'dir="rtl" style="text-align:right;font-family:Faruma,IhsFaruma,sans-serif"' : ''}>${E(sc.ind[si])}</div><div class="wsi-n">${all.length} sheets · 1–10 Starter · 11–20 Practice · 21–30 Challenge · new numbers, words and pictures on every sheet</div></div>
+      <div class="ws-lv">${[1, 2, 3].map(l => `<button class="${stg === l ? 'on' : ''}" data-a="csStg" data-v="${l}"><b>${CSX.STAGE[l]}</b><small>Sheets ${l * 10 - 9}–${l * 10}</small></button>`).join('')}</div>
+      <div class="ws-opts"><label>Title<select id="wsMode"><option value="WORKSHEET" ${o.mode !== 'ASSESSMENT' ? 'selected' : ''}>Worksheet</option><option value="ASSESSMENT" ${o.mode === 'ASSESSMENT' ? 'selected' : ''}>Assessment</option></select></label>
+        <label>Student name (optional)<select id="wsStu"><option value="">Leave blank</option>${stus.map(s => `<option value="${s.id}" ${S.wsStu === s.id ? 'selected' : ''}>${E(s.name)}</option>`).join('')}</select></label></div>
+      <div class="ws-grid">${list.map(w => `<div class="ws-c" data-a="stack" data-v="wsOne:${w.id}">${prev(w, o)}<div class="t"><b>Sheet ${w.k}</b><span>${w.stage} · ${w.max} marks</span>${S.wsStu && lastRes(S.wsStu, w.id) ? `<div class="ok">${lastRes(S.wsStu, w.id).score}/${w.max}</div>` : ''}</div></div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="hx-btn" style="min-height:50px" data-a="wsAll">${I('pdf', 18)}These 10 (PDF)</button><button class="hx-btn g" style="min-height:50px" data-a="wsTopicAll">All 30 (PDF)</button></div>`;
+    }
+    const q = (S.csQ || '').trim().toLowerCase(), outs = inG.map(c => ({ c, hits: c.ind.map((t, i) => [t, i]).filter(([t]) => !q || (t + ' ' + c.o + ' ' + c.c).toLowerCase().includes(q)) })).filter(x => x.hits.length);
+    const nInd = inG.reduce((a, c) => a + c.ind.length, 0);
+    return `${wsHead()}${subjBtns}<div class="hx-sh" style="margin-top:4px">Grade</div>${gradeBtns}
+      <div class="hx-sh" style="margin-top:6px">${nInd} indicators · ${(nInd * CSX.N).toLocaleString('en-US')} sheets</div>
+      <input class="wsi-q" id="csQ" placeholder="Search indicators" value="${E(S.csQ || '')}" autocomplete="off" ${dv ? 'dir="auto"' : ''}>
+      <div class="wsi-list">${outs.map(({ c, hits }) => `<div class="cs-out" ${dv ? 'dir="rtl"' : ''}><div class="cs-o">${c.c ? `<b>${E(c.c)}</b> ` : ''}${E(c.o || '')}</div>${hits.map(([t, i]) => `<button class="wsi-row" data-a="csSel" data-v="${E(c.id)}|${i}" ${dv ? 'dir="rtl" style="text-align:right"' : ''}><span class="wsi-x">${E(t)}</span><span class="wsi-m" dir="ltr">${CSX.N} sheets ›</span></button>`).join('')}</div>`).join('') || '<div class="empty">No indicator matches.</div>'}</div>`;
+  }
+  ACT.csSj = d => { S.csSj = d.v; S.csG = ''; S.csSel = ''; S.csQ = ''; render(); };
+  ACT.csG = d => { S.csG = d.v; S.csSel = ''; render(); };
+  ACT.csSel = d => { S.csSel = d.v; S.csStg = 1; render(); window.scrollTo(0, 0); };
+  ACT.csStg = d => { S.csStg = +d.v; render(); };
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'csQ') { S.csQ = e.target.value; const p = e.target.selectionStart; render(); const n = document.getElementById('csQ'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } } });
+  { const st2 = document.createElement('style'); st2.textContent = '.cs-out{display:grid;gap:6px;margin-bottom:6px}.cs-o{font-size:12.5px;color:#5C7377;line-height:1.35;padding:6px 4px 0}.cs-o b{color:#0E7C86}.cs-out[dir=rtl] .cs-o{font-family:Faruma,IhsFaruma,sans-serif;font-size:14px;text-align:right}.cs-out[dir=rtl] .wsi-x{font-family:Faruma,IhsFaruma,sans-serif;font-size:15px}'; document.head.appendChild(st2); }
   function vWsInd() {
     const sj = S.wsSubj || 'M', g = S.wsG || '1', lv = S.wsL || 2, o = opts(), dv = sj === 'D';
     const all = SKL.filter(w => w.subj === sj && w.grade === g && w.lvl === lv);
@@ -15064,7 +15339,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
     const w = FND(id); if (!w) return '<div class="empty">Worksheet not found.</div>';
     const o = opts(), sid = S.wsRecStu || S.wsStu || '', past = sid ? ((res()[sid] || {})[w.id] || []) : [];
     const stus = DB.students.slice().sort((a, b) => a.name.localeCompare(b.name));
-    return `<div class="hx-hd"><small>${SUBJ[w.subj][0]} · ${w.paper ? GTXT(w.grade) + ' · ' + PLV[w.lvl][0] + ' · ' + PLV[w.lvl][1] : LVL[w.lvl][0] + ' · ' + LVL[w.lvl][1]}</small><h1>${E(w.skill ? 'Indicator sheet ' + w.k + ' of ' + w.of : w.paper ? 'Assessment paper ' + w.k : w.title)}</h1>${w.skill ? `<p style="margin-top:4px">${w.code ? '<b>' + E(w.code) + '</b> · ' : ''}${E(w.ind)}</p>` : ''}${w.dvTitle ? `<div class="hx-dv" style="text-align:left;font-size:17px;margin-top:4px">${E(w.dvTitle)}</div>` : ''}</div>
+    return `<div class="hx-hd"><small>${SJ(w.subj)[0]} · ${w.cs ? (w.grade === 'Foundation' ? 'Foundation' : 'Grade ' + E(w.grade)) + ' · ' + w.stage : w.paper ? GTXT(w.grade) + ' · ' + PLV[w.lvl][0] + ' · ' + PLV[w.lvl][1] : LVL[w.lvl][0] + ' · ' + LVL[w.lvl][1]}</small><h1>${E(w.skill ? 'Indicator sheet ' + w.k + ' of ' + w.of : w.paper ? 'Assessment paper ' + w.k : w.title)}</h1>${w.skill ? `<p style="margin-top:4px">${w.code ? '<b>' + E(w.code) + '</b> · ' : ''}${E(w.ind)}</p>` : ''}${w.dvTitle ? `<div class="hx-dv" style="text-align:left;font-size:17px;margin-top:4px">${E(w.dvTitle)}</div>` : ''}</div>
     <div class="ws-big">${prev(w, o)}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0"><button class="hx-btn" data-a="wsPdf" data-v="${w.id}">${I('pdf', 18)}Download PDF</button><button class="hx-btn g" data-a="wsPrint" data-v="${w.id}">${I('doc', 18)}Print</button></div>
     <div class="hx-sh">Record the score</div>
@@ -15075,9 +15350,9 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
   ACT.wsLvl = d => { S.wsLvl = +d.v; S.wsGrade = null; S.wsTopic = ''; S.wsPage = 0; render(); };
   ACT.wsTopic = d => { S.wsTopic = d.v; S.wsPage = 0; render(); };
   ACT.wsPg = d => { S.wsPage = Math.max(0, +d.v); render(); window.scrollTo(0, 0); };
-  ACT.wsTopicAll = () => { const ids = S._wsTopicIds || []; const l = W.concat(PAP, SKL).filter(w => ids.includes(w.id)); if (l.length) makePdf(l, S.wsTab === 'prac' ? (S.wsTopic || 'Worksheets') : `${SUBJ[S.wsSubj || 'M'][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
-  ACT.wsPdf = d => { const w = FND(d.v); if (w) makePdf([w], w.skill ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} ${w.code || w.key} sheet ${w.k}` : w.paper ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} Paper ${w.k}` : (SUBJ[w.subj][0] + ' L' + w.lvl + ' ' + w.title)); };
-  ACT.wsAll = () => { const sj = S.wsSubj || 'M', ids = S._wsShown || []; const l = W.concat(PAP, SKL).filter(w => ids.includes(w.id)); makePdf(l, S.wsTab === 'prac' ? SUBJ[sj][0] + ' Level ' + (S.wsLvl || 1) + ' worksheets' : `${SUBJ[sj][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
+  ACT.wsTopicAll = () => { const ids = S._wsTopicIds || []; const l = ids.map(FND).filter(Boolean); if (S.wsTab === 'ind' && l.length) return makePdf(l, `${SJ(l[0].subj)[0]} ${GTXT(l[0].grade)} ${l[0].code || 'indicator'} all 30 sheets`); if (l.length) makePdf(l, S.wsTab === 'prac' ? (S.wsTopic || 'Worksheets') : `${SUBJ[S.wsSubj || 'M'][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
+  ACT.wsPdf = d => { const w = FND(d.v); if (w) makePdf([w], w.cs ? `${SJ(w.subj)[0]} ${GTXT(w.grade)} ${w.code || 'indicator'} sheet ${w.k}` : w.skill ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} ${w.code || w.key} sheet ${w.k}` : w.paper ? `${SUBJ[w.subj][0]} ${GTXT(w.grade)} L${w.lvl} Paper ${w.k}` : (SUBJ[w.subj][0] + ' L' + w.lvl + ' ' + w.title)); };
+  ACT.wsAll = () => { const sj = S.wsSubj || 'M', ids = S._wsShown || []; const l = ids.map(FND).filter(Boolean); if (S.wsTab === 'ind' && l.length) return makePdf(l, `${SJ(l[0].subj)[0]} ${GTXT(l[0].grade)} ${l[0].code || 'indicator'} ${l[0].stage} sheets`); makePdf(l, S.wsTab === 'prac' ? SUBJ[sj][0] + ' Level ' + (S.wsLvl || 1) + ' worksheets' : `${SUBJ[sj][0]} ${GTXT(S.wsG || '1')} Level ${S.wsL || 2} papers`); };
   ACT.wsInd = d => { S.wsInd = d.v; render(); window.scrollTo(0, 0); };
   document.addEventListener('input', e => { if (e.target && e.target.id === 'wsIq') { S.wsIq = e.target.value; const p = e.target.selectionStart; render(); const n = document.getElementById('wsIq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (x) { } } } });
   ACT.wsTab = d => { S.wsTab = d.v; S.wsPage = 0; render(); window.scrollTo(0, 0); };
@@ -15109,7 +15384,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `#main.hx-in .ws-grid>*:nth-c
 
   /* worksheets on the Student progress page */
   function progWs(sid) {
-    const r = res()[sid] || {}; const done = W.concat(PAP).filter(w => (r[w.id] || []).length);
+    const r = res()[sid] || {}; const done = W.concat(PAP).filter(w => (r[w.id] || []).length).concat(Object.keys(r).filter(k => /^C-/.test(k) && (r[k] || []).length).map(FND).filter(Boolean));
     if (!done.length) return `<div class="hx-sh">Worksheets</div><div class="hx-card hx-nopat" style="text-align:center"><div class="hx-b">No worksheet scores yet</div><div class="hx-sub" style="margin:4px 0 10px">Give a worksheet, then save the score.</div><button class="hx-btn" data-a="stack" data-v="hxWs">Open worksheets</button></div>`;
     const by = k => { const xs = done.filter(w => w.subj === k).map(w => { const a = r[w.id][r[w.id].length - 1]; return a.score / a.max; }); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 100) : null; };
     return `<div class="hx-sh">Worksheets · ${done.length} done</div><div class="hx-card">${Object.entries(SUBJ).map(([k, [n, , c]]) => { const p = by(k); return `<div class="pg-row"><div class="nm">${n}</div><div style="flex:1" class="hx-meter"><i style="width:${p || 0}%;background:${c}"></i></div><div class="pc">${p == null ? '—' : p + '%'}</div></div>`; }).join('')}
