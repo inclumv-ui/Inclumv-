@@ -15447,7 +15447,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     ${SEC(9, 'Accessible learning support', 'އުނގެނުމަށް ބޭނުންވާ އިތުރު އެހީތެރިކަން', parts[8], F(o, 'env', '1. Accessible learning environment', 'އުނގެނުމަށް ފަހި މާހައުލު', 'ta') + `<div class="icp-g2">${F(o, 'mat', '2. Learning materials', 'އުނގެނުމަށް ބޭނުންވާނެ ތަކެތި', 'ta')}${F(o, 'adult', 'Adult support', 'ބޮޑުމީހެއްގެ އެހީ', 'ta')}</div>` + F(o, 'method', '3. Methodology / delivery of instruction', 'ކިޔަވައިދިނުމުގެ ވައްޓަފާޅި', 'ta') + F(o, 'assess', 'Assessment / test modification', 'ވަޒަން ކުރުމުގައި ގެންނަންޖެހޭ ބަދަލުތައް', 'ta') + F(o, 'exam', 'School exam', '', 'ta') + F(o, 'olevel', 'Exam / O’Level access arrangement', '', 'ta'))}
     ${SEC(10, 'Inclusive education program & services', 'އިންކްލޫސިވް އެޑިޔުކޭޝަން ޕްރޮގްރާމް', parts[9], `<div class="icp-sub">Details of Inclusive Education Program</div>` + rows('prog', [['p', 'Program'], ['s', 'Subject'], ['w', 'Weekly / daily'], ['t', 'Time'], ['l', 'Location'], ['d', 'Initiation date', 'date']], 1) + `<div class="icp-sub">Supplementary services</div>` + rows('supp', [['t', 'Type of support & service provider'], ['time', 'Time'], ['dur', 'Duration']], 1))}
     ${SEC(11, 'Dates and overall comment', 'ތާރީޚްތައް', parts[10], `<div class="icp-g2">${F(o, 'dates.ident', 'Student was identified on', 'ދަރިވަރު ފުރަތަމަ ފާހަގަ ކުރެވުނު ތާރީޚް', 'date')}${F(o, 'dates.meet', 'Date of ICP meeting', 'އައިސީޕީ ބައްދަލުވުން ބޭއްވުނު ތާރީޚް', 'date')}${F(o, 'dates.impl', 'Date of ICP to be implemented', 'އައިސީޕީ ތަންފީޒުކުރާ ތާރީޚް', 'date')}${F(o, 'dates.review', 'Date to be reviewed', 'ދެން ރިވިއުކުރާނެ ތާރީޚް', 'date')}</div>` + F(o, 'comment', 'Overall comment', '', 'ta'))}
-    ${SEC(12, 'ICP team participants', 'އައިސީޕީ ޓީމުގެ ބައިވެރިން', parts[11], `<div class="icp-hint">Signatures are left blank for signing on paper.</div>` + rows('team', [['n', 'Name'], ['des', 'Designation'], ['d', 'Date', 'date']], 5))}
+    ${SEC(12, 'ICP team participants', 'އައިސީޕީ ޓީމުގެ ބައިވެރިން', parts[11], `<div class="icp-hint">Type each person's name, then tap <b>Sign</b> to sign on the screen. Leave it to sign on paper.</div>` + rows('team', [['n', 'Name'], ['des', 'Designation'], ['d', 'Date', 'date']], 5) + (window.icpSigBox ? icpSigBox(o) : ''))}
     <button class="hx-btn" style="width:100%;margin:14px 0 6px" data-a="icpSave">Save</button>
     <div class="icp-act b"><button data-a="stack" data-v="icpPrev:${st.id}"><b>👁</b>Preview</button><button data-a="icpPdf" data-v="${st.id}"><b>PDF</b>Download</button><button data-a="icpDocx" data-v="${st.id}"><b>W</b>Word</button><button data-a="icpPrint" data-v="${st.id}"><b>⎙</b>Print</button></div>`;
   }
@@ -15617,6 +15617,25 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     ['ident', 'meet', 'impl', 'review'].forEach((k, r) => setCell(doc, cell(T[14], r, 1), fmtDate(o.dates[k])));
     setCell(doc, cell(T[15], 0, 0), o.comment, true);
     const tm = o.team.filter(x => (x.n || '').trim()); if (tm.length) fillRows(doc, T[16], 2, tm, [r => r.n, r => r.des, () => '', r => fmtDate(r.d)]);
+    /* signatures drawn in the app go into the Signature column */
+    try {
+      const sigs = tm.map((r, i) => [r, i]).filter(([r]) => r.sig && /^data:image\/png;base64,/.test(r.sig));
+      if (sigs.length) {
+        let rels = dec.decode(files['word/_rels/document.xml.rels']), ct = dec.decode(files['[Content_Types].xml']);
+        if (!/Extension="png"/i.test(ct)) ct = ct.replace('<Default Extension="xml"', '<Default Extension="png" ContentType="image/png"/><Default Extension="xml"');
+        for (const [r, i] of sigs) {
+          const id = 'rIdIhsSig' + i, nm = 'media/ihs_sig' + i + '.png';
+          files['word/' + nm] = Uint8Array.from(atob(r.sig.split(',')[1]), c => c.charCodeAt(0));
+          rels = rels.replace('</Relationships>', `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${nm}"/></Relationships>`);
+          const dim = await new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth || 3, im.naturalHeight || 1]); im.onerror = () => res([3, 1]); im.src = r.sig; });
+          let cy = 330000, cx = Math.round(cy * dim[0] / dim[1]); if (cx > 1400000) { cx = 1400000; cy = Math.round(cx * dim[1] / dim[0]); }
+          const xmlP = `<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${9100 + i}" name="Signature ${i + 1}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${9100 + i}" name="sig${i}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+          const frag = new DOMParser().parseFromString(xmlP, 'application/xml').documentElement;
+          const tc = cell(T[16], 2 + i, 2); if (tc) { kids(tc, 'p').forEach(pp => pp.remove()); tc.appendChild(doc.importNode(frag, true)); }
+        }
+        files['word/_rels/document.xml.rels'] = enc.encode(rels); files['[Content_Types].xml'] = enc.encode(ct);
+      }
+    } catch (e) { console.warn('signature', e); }
     let out = new XMLSerializer().serializeToString(doc);
     if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
     files['word/document.xml'] = enc.encode(out);
@@ -15826,7 +15845,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     B.push({ html: '<div class="gap"></div>' }); R('100%', [`<div><b>Overall comment</b><div style="min-height:50px">${vv(o.comment)}</div></div>`]);
     H('ICP team participants', 'އައިސީޕީ ޓީމުގެ ބައިވެރިން');
     R('34% 26% 20% 20%', ['Name', 'Designation', 'Signature', 'Date'].map(x => `<div>${E(x)}</div>`), 'h');
-    const tm = o.team.filter(x => (x.n || '').trim()); (tm.length ? tm : [{}, {}, {}]).concat([{}, {}, {}, {}, {}].slice(0, Math.max(0, 5 - tm.length))).forEach(r => R('34% 26% 20% 20%', [vv(r.n), vv(r.des), '<div style="height:22px"></div>', vv(fmtDate(r.d))]));
+    const tm = o.team.filter(x => (x.n || '').trim()); (tm.length ? tm : [{}, {}, {}]).concat([{}, {}, {}, {}, {}].slice(0, Math.max(0, 5 - tm.length))).forEach(r => R('34% 26% 20% 20%', [vv(r.n), vv(r.des), r.sig && /^data:image\/png;base64,/.test(r.sig) ? `<img src="${r.sig}" alt="Signature" style="display:block;height:30px;max-width:100%;object-fit:contain">` : '<div style="height:22px"></div>', vv(fmtDate(r.d))]));
     return B;
   }
   function icpPages(st) {
@@ -16436,7 +16455,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
 
   /* the data that goes to the cloud: everything except photos and logos, which stay on the phone */
   const BIG = 4000;
-  function pack() { return JSON.parse(JSON.stringify(DB, (k, v) => (typeof v === 'string' && v.length > BIG && v.slice(0, 5) === 'data:') ? null : v)); }
+  function pack() { return JSON.parse(JSON.stringify(DB, (k, v) => (k !== 'sig' && typeof v === 'string' && v.length > BIG && v.slice(0, 5) === 'data:') ? null : v)); }
   function keepBlobs(n, o) {
     if (!n || !o || typeof n !== 'object' || typeof o !== 'object') return;
     for (const k in o) {
@@ -18864,7 +18883,7 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   let bT = null, bBusy = false;
   function bkSoon(ms) { clearTimeout(bT); bT = setTimeout(bkPush, ms); }
   function packB() {
-    const o = JSON.parse(JSON.stringify(DB, (k, v) => (typeof v === 'string' && v.length > 4000 && v.slice(0, 5) === 'data:') ? null : v));
+    const o = JSON.parse(JSON.stringify(DB, (k, v) => (k !== 'sig' && typeof v === 'string' && v.length > 4000 && v.slice(0, 5) === 'data:') ? null : v));
     delete o.ui; delete o.cloud; return o;
   }
   function bkSummary() {
@@ -19214,6 +19233,76 @@ body{overflow-anchor:none}
   };
   const r0 = render;
   render = function () { if (S.icpPk && S.icpPk.mode === 'st' && !stRoute()) S.icpPk = null; return r0.apply(this, arguments); };
+})();
+</script>
+<style id="imv-sign">
+.sg-box{margin-top:12px;border-top:1px solid #EEF1F6;padding-top:12px}
+.sg-box h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#64748B}
+.sg-r{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F1F4F9}
+.sg-r:last-child{border-bottom:0}
+.sg-r .who{flex:1;min-width:0}.sg-r .who b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg-r .who small{color:#64748B;font-size:12.5px}
+.sg-r img{height:44px;max-width:150px;object-fit:contain;background:#fff;border:1px solid #E3E8F1;border-radius:10px;padding:2px 6px}
+.sg-r button{height:38px;border-radius:11px;border:1px solid #D7DEEA;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#1E3A8A;padding:0 12px;cursor:pointer;flex:none}
+.sg-r button.p{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.sg-r button.sg-x{color:#B91C1C;border-color:#F5C2C2;font-size:18px;width:38px;padding:0}
+#sigPad{position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
+#sigPad .bx{background:#fff;width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+@media (min-width:700px){#sigPad{align-items:center}#sigPad .bx{border-radius:24px}}
+#sigPad h3{margin:0;font-size:18px}#sigPad p{margin:4px 0 12px;color:#64748B;font-size:13px}
+#sigPad .cv{position:relative;border:1.5px dashed #9DB2E0;border-radius:16px;background:#FBFCFF;touch-action:none}
+#sigPad canvas{display:block;width:100%;height:220px;border-radius:16px;cursor:crosshair}
+#sigPad .ln{position:absolute;left:20px;right:20px;bottom:46px;border-bottom:1.5px solid #CBD5E1;pointer-events:none}
+#sigPad .ln:after{content:'Sign above the line';position:absolute;left:0;top:6px;font-size:11px;color:#94A3B8}
+#sigPad .bt{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-top:12px}
+#sigPad .bt button{height:46px;border-radius:14px;border:1px solid #D7DEEA;background:#fff;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;color:#0F172A}
+#sigPad .bt .ok{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+</style>
+<script>
+/* ICP team participants: sign on the screen; the signature goes into the preview, PDF, print and Word file */
+(function () {
+  const E = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  window.icpSigBox = o => {
+    const L = (o.team || []).map((r, i) => [r, i]).filter(([r]) => String(r.n || '').trim());
+    if (!L.length) return `<div class="sg-box"><h4>Signatures</h4><div class="icp-hint" style="margin:0">Type a name above, then a <b>Sign</b> button appears for that person.</div></div>`;
+    return `<div class="sg-box"><h4>Signatures</h4>${L.map(([r, i]) => `<div class="sg-r"><div class="who"><b>${E(r.n)}</b><small>${E(r.des || '')}${r.sigAt ? ' · signed ' + E(new Date(r.sigAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</small></div>
+      ${r.sig ? `<img src="${r.sig}" alt="Signature of ${E(r.n)}"><button class="sg-x" data-a="icpSigDel" data-v="${i}" aria-label="Remove signature">×</button>` : `<button class="p" data-a="icpSign" data-v="${i}">✍ Sign</button>`}</div>`).join('')}</div>`;
+  };
+  const curO = () => { const st = (DB.students || []).find(s => s.id === S.icpSid); return st && DB.icpf ? DB.icpf[st.id] : null; };
+  const keep = fn => { const y = window.scrollY, open = [...document.querySelectorAll('.icp-s')].map(d => d.open); fn(); render(); const ds = document.querySelectorAll('.icp-s'); open.forEach((v, i) => { if (ds[i]) ds[i].open = v; }); window.scrollTo(0, y); };
+  document.addEventListener('change', e => { const el = e.target; if (el && el.dataset && /^team\.\d+\.(n|des)$/.test(el.dataset.icp || '')) setTimeout(() => keep(() => { }), 450); });
+  ACT.icpSigDel = d => { const o = curO(); if (!o || !o.team[+d.v]) return; if (!confirm('Remove this signature?')) return; keep(() => { delete o.team[+d.v].sig; delete o.team[+d.v].sigAt; save(); }); };
+  ACT.icpSign = d => {
+    const o = curO(), r = o && o.team[+d.v]; if (!r) return;
+    const pad = document.createElement('div'); pad.id = 'sigPad';
+    pad.innerHTML = `<div class="bx"><h3>Signature · ${E(r.n)}</h3><p>${E(r.des || 'ICP team participant')}. Sign with your finger, a pen or the mouse.</p><div class="cv"><canvas></canvas><div class="ln"></div></div>
+      <div class="bt"><button data-k="cancel">Cancel</button><button data-k="clear">Clear</button><button class="ok" data-k="ok">Save signature</button></div></div>`;
+    document.body.appendChild(pad);
+    const cv = pad.querySelector('canvas'), dpr = Math.max(1, window.devicePixelRatio || 1), box = cv.getBoundingClientRect();
+    cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0B1F4D';
+    let drawing = false, last = null, inked = false;
+    const pt = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top, p: e.pressure || .5 }; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pt(e); g.beginPath(); g.arc(last.x, last.y, 1.2, 0, Math.PI * 2); g.fillStyle = '#0B1F4D'; g.fill(); inked = true; });
+    cv.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const p = pt(e); const w = 1.6 + (e.pointerType === 'pen' ? p.p * 2.2 : 1.1); g.lineWidth = w; g.beginPath(); g.moveTo(last.x, last.y); g.quadraticCurveTo(last.x, last.y, (last.x + p.x) / 2, (last.y + p.y) / 2); g.lineTo(p.x, p.y); g.stroke(); last = p; inked = true; });
+    const up = () => { drawing = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+    const done = () => pad.remove();
+    pad.addEventListener('click', e => {
+      const k = e.target.closest('[data-k]'); if (!k) { if (e.target === pad) done(); return; }
+      if (k.dataset.k === 'cancel') return done();
+      if (k.dataset.k === 'clear') { g.clearRect(0, 0, cv.width, cv.height); inked = false; return; }
+      if (!inked) return toast('Sign in the box first.');
+      /* trim to the ink and make a small PNG */
+      const W = cv.width, H = cv.height, px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 <= x0 || y1 <= y0) return toast('Sign in the box first.');
+      const m = 8 * dpr; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
+      const sw = x1 - x0, sh = y1 - y0, k2 = Math.min(1, 360 / sw, 120 / sh), out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(sw * k2)); out.height = Math.max(1, Math.round(sh * k2));
+      const og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(cv, x0, y0, sw, sh, 0, 0, out.width, out.height);
+      const url = out.toDataURL('image/png');
+      done(); keep(() => { r.sig = url; r.sigAt = new Date().toISOString(); if (!r.d) r.d = new Date().toISOString().slice(0, 10); save(); }); toast('Signature saved');
+    });
+  };
 })();
 </script>
 </body>
