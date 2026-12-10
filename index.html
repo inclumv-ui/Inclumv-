@@ -15647,7 +15647,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     if (best[0] >= 0.3) return { o: best[1], txt: (best[1].c ? best[1].c + ' ' : '') + best[1].o };
     const m = (DB.indTxtOut || {})[t]; return m ? { o: null, txt: m } : null;
   }
-  window.IHS_outcomeFor = outcomeFor;
+  window.IHS_outcomeFor = outcomeFor; window.IHS_cur = () => curAll();
   const ksOfG = g => g === 'Foundation' ? 'Foundation' : +g <= 3 ? 'KS1' : 'KS2';
   const curAll = () => CUR.concat((DB.curCustom || []).map(x => ({ ...x, own: true })));
   const gemsFor = (subj, g) => { const all = window.HX_ALLIND ? HX_ALLIND() : []; const ks = ksOfG(g); return all.filter(x => x.subj === subj && (x.ks || []).includes(ks)).sort((a, b) => (b.uses || 0) - (a.uses || 0)); };
@@ -18668,51 +18668,145 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
     save = function () { icpLangFix(); const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); bkSoon(20000); return r; };
   }
   setTimeout(() => { base = snap(); baseRef = DB; }, 1500);
-  /* ICP: assessment criteria, procedures and methods are written for the chosen indicators:
-     in the indicators' language (Dhivehi or English) and matched to the subject strand.
-     Text the teacher wrote is kept; only empty, old standard or earlier automatic text is replaced. */
+  /* ICP: when indicators are chosen, the outcome gets its strand, sub-strand and code, the indicators are lettered,
+     and the assessment criteria, procedures and assessment method & schedule are written for those indicators,
+     in the indicators' language. Text the teacher wrote is kept; only empty, old standard or automatic text is replaced. */
   const OLD = { crit: ['Achieves the indicator independently in 4 out of 5 attempts.', 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.'],
     proc: ['Modelling, visual supports, hands-on materials, small steps with repetition and praise.', '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.'],
     meth: ['Observation, checklist and work samples; reviewed every 2 weeks.', 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި'] };
   const TH = /[ހ-޿]/, norm = t => String(t || '').replace(/\s+/g, ' ').trim();
   const isOld = (k, t) => OLD[k].some(x => norm(x) === norm(t));
 
-  /* English: what success looks like, what to teach with, how to check, per strand */
-  const EN = {
-    listen: { ok: 'responds correctly to spoken questions and instructions, and speaks in clear words or sentences (or uses signs or pictures if needed) that others understand',
-      mat: 'picture cards, songs and rhymes, role play, puppets and turn-taking games', meth: ['Observation checklist during class and small-group activities', 'One-to-one oral questions and simple instructions to follow', 'Short teacher notes or audio of the student speaking'] },
-    read: { ok: 'reads or identifies the target letters, sounds, words or sentences accurately (at least 9 out of 10 correct) and answers simple questions about what was read',
-      mat: 'phonics and flash cards, letter tiles, word–picture matching and levelled picture books', meth: ['One-to-one reading check (running record) with the reading list', 'Flash-card and sound/word recognition test', 'Oral questions on the text to check understanding'] },
-    write: { ok: 'writes the target letters, words or sentences legibly, with correct letter formation, spacing and the expected punctuation, in a dated work sample',
-      mat: 'tracing sheets, sand or finger writing, lined paper with starting dots, word banks and sentence frames', meth: ['Dated work samples kept in the student file', 'Handwriting / writing checklist', 'Short dictation or copying task'] },
-    number: { ok: 'gets the correct answer, first with concrete materials and then on paper, and can show or explain how the answer was found',
-      mat: 'counters, blocks, ten frames, number lines, number cards and real objects', meth: ['Practical task with materials (one-to-one)', 'Short worksheet or written task', 'Oral questions: “Show me how you got it”'] },
-    measure: { ok: 'measures, compares, names or draws shapes and quantities correctly using real objects and tools, and uses the right mathematical words',
-      mat: 'rulers, scales, containers, clocks, coins, and 2D and 3D shape models', meth: ['Practical measuring / shape task', 'Worksheet with pictures', 'Oral questions using the maths words'] },
-    data: { ok: 'collects, sorts and shows information correctly in a tally, table or simple graph, and answers questions about it',
-      mat: 'real objects to sort, tally charts, picture graphs and simple survey sheets', meth: ['Practical sorting / graphing task', 'Worksheet with a table or graph', 'Oral questions about the data'] },
-    process: { ok: 'uses the right terms and symbols, chooses a way to solve the problem and explains the steps clearly',
-      mat: 'picture word problems, step cards, think-aloud modelling and worked examples', meth: ['Problem-solving task with explanation (one-to-one)', 'Worksheet with word problems', 'Oral questions on the steps used'] },
-    sci: { ok: 'observes, names and describes correctly, and explains the idea in own words, by labelling a picture or doing a simple practical task',
-      mat: 'real objects and specimens, pictures and short videos, simple experiments and nature walks', meth: ['Practical activity with observation checklist', 'Labelled drawing or worksheet', 'Oral questions to explain the idea'] },
-    gen: { ok: 'shows the skill correctly and without help in class work',
-      mat: 'real objects, pictures and hands-on materials', meth: ['Observation checklist', 'Work samples', 'Oral questions (one-to-one)'] }
+  /* ---- English: specific teaching steps, success signs and checks, chosen by what the indicator is about ---- */
+  const BANK = [
+    [/greet|hello|goodbye|good morning|joins in|songs?|rhymes?/i, ['Model greetings and polite responses daily at arrival and dismissal.', 'Use songs, rhymes and action games so the student joins in with the group.', 'Role-play short greetings with puppets, then with classmates.'], ['Responds to greetings with words, signs or gestures.', 'Joins in with familiar songs and rhymes.'], ['Observation during morning routine and circle time']],
+    [/listen|attentive|looks at the speaker|own name|instruction|follows|turn-taking|takes turns/i, ['Gain attention first (name, eye level, visual cue) before giving an instruction.', 'Give one-step instructions with a picture or gesture, then build to two steps.', 'Play listening games (Simon says, sound lotto, listen-and-do).', 'Praise good listening at once and show the “good listening” picture card.'], ['Looks at the speaker and responds when called by name.', 'Follows the instruction without repeating or extra prompts.'], ['Observation checklist of listening behaviour', 'Listen-and-do task (one-to-one)']],
+    [/convers|discuss|talk|speak|speech|answer questions?|asks? questions?|share|retell|describe|express|oral|clearly|polite|non-verbal|audience|present/i, ['Model short sentences using a sentence starter (I can see…, I like…, I want…).', 'Use picture prompts and real objects to start conversations.', 'Give think time and accept answers in Dhivehi or English, then model the English sentence.', 'Practise in pairs and small groups before speaking in front of the class.', 'Role-play everyday situations (shop, clinic, asking for help).'], ['Speaks in clear words or short sentences that others understand.', 'Answers and asks simple questions on a familiar topic.', 'Uses polite words and suitable eye contact and gestures.'], ['Observation checklist during pair and group talk', 'Oral questioning (one-to-one)', 'Short audio or teacher notes of the student speaking']],
+    [/sound|phonem|blend|segment|syllable|rhym|initial|onset|phonic/i, ['Teach one sound at a time with a picture and action (jolly phonics style).', 'Use letter tiles and sound buttons to blend and segment CVC words.', 'Clap syllables of names and familiar words.', 'Play rhyming and odd-one-out sound games.', 'Revise taught sounds daily with flash cards (5 minutes).'], ['Says the correct sound for each taught letter.', 'Blends and segments simple words orally and with letter tiles.'], ['Sound/letter recognition check with flash cards', 'Oral blending and segmenting task']],
+    [/word class|noun|verb|adjective|naming word|doing word|describing word|plural|tense|prefix|suffix|word changes?|grammar|punctuat|capital|full stop|question mark/i, ['Sort word cards into groups (naming, doing, describing words) with pictures.', 'Highlight the target words or punctuation in a shared text.', 'Use colour-coded sentence strips to build and fix sentences.', 'Short daily practice with a worksheet of 5 items.'], ['Identifies the target word type or feature in a sentence.', 'Uses it correctly in own speaking or writing.'], ['Worksheet with 5–10 items', 'Sorting task with word cards']],
+    [/vocabulary|key words?|new words?|meaning of words|word meaning/i, ['Pre-teach key words with pictures and real objects before the lesson.', 'Use a word wall and revisit the words daily.', 'Play matching games (word–picture, word–meaning).'], ['Says or matches the meaning of key words.', 'Uses the new words in a sentence.'], ['Word–picture matching task', 'Oral questions on word meaning']],
+    [/sight words?|high[- ]frequency|recognis(e|ing) words|whole words?/i, ['Teach 3–5 sight words at a time with flash cards and actions.', 'Play sight-word games (bingo, fishing, slap the word).', 'Find the sight words in a shared big book.', 'Send the word list home for daily practice with parents.'], ['Reads the target sight words quickly (within 3 seconds each).'], ['Flash-card sight-word test (record words read correctly)']],
+    [/decod|sound out|unfamiliar words/i, ['Model sounding out and blending words with finger pointing.', 'Use decodable books matched to the sounds taught.', 'Practise word families (cat, bat, hat) with letter tiles.'], ['Decodes unfamiliar simple words accurately using phonics.'], ['Decodable word list read aloud (one-to-one)']],
+    [/fluen|expression|aloud|read(s|ing)? (short|familiar|simple)|shared reading|independent reading|read texts?/i, ['Use shared reading where the teacher models reading with fluency and expression.', 'Provide guided reading sessions with illustrated, levelled picture books.', 'Conduct echo reading where the student repeats phrases after the teacher.', 'Use flash cards to teach and review key sight words before reading.', 'Re-read the same short text over several days to build fluency.'], ['Reads familiar short texts aloud with steady fluency.', 'Uses proper expression while reading.', 'Focuses correctly on key vocabulary words.', 'Applies phonics knowledge to decode words accurately.'], ['One-to-one reading check (running record)', 'Oral reading fluency check with a familiar text']],
+    [/comprehen|understand|meaning|predict|main idea|question|recall|sequence|events|characters?|setting|illustrat|pictures?/i, ['Do a picture walk before reading and ask the student to predict.', 'Ask who, what, where questions during and after reading.', 'Use picture cards to sequence the main events of the story.', 'Draw and label a favourite part of the story.'], ['Uses pictures and illustrations to understand the text.', 'Answers simple questions about the text correctly.', 'Retells or sequences the main events.'], ['Oral comprehension questions after reading', 'Picture sequencing task']],
+    [/letter names?|alphabet|letters? of the/i, ['Sing the alphabet song with letter cards.', 'Match upper and lower case letter cards.', 'Play letter hunt games in the classroom.'], ['Names and matches the letters of the alphabet.'], ['Letter-name check with cards']],
+    [/pencil|grip|grasp|hold|letter form|formation|handwriting|direction|spacing|neat|legib|trace|copy/i, ['Observe the student during handwriting activities to monitor pencil grip, sitting position and paper placement.', 'Check the notebook and worksheets for correct letter formation and spacing between words.', 'Give guided handwriting sheets with tracing lines, arrows and model letters.', 'Use lined and boxed writing templates to practise neat spacing and alignment.', 'Hold short daily handwriting sessions with feedback on letter size and habits.', 'Encourage the student to compare their writing with the teacher’s model.'], ['Sits correctly, holding a pencil easily and correctly (tripod grasp).', 'Tilts the page in front to make writing easier.', 'Writes letters in the correct direction, starting and finishing in the right place.', 'Leaves suitable spaces between letters and words.'], ['Observation of grip and posture during writing', 'Dated handwriting samples in the student file']],
+    [/spell|spelling/i, ['Teach spelling with look–say–cover–write–check.', 'Group words by sound pattern (word families).', 'Use magnetic letters to build and change words.', 'Give a short weekly spelling check of 5 words.'], ['Spells the target words correctly in a spelling check and in own writing.'], ['Weekly spelling check (5–10 words)', 'Spelling in a dated writing sample']],
+    [/sentence|write (simple|short)|writing|caption|label|lists?|story|stories|narrative|personal|imaginative|draw|recount|letter to/i, ['Model writing a short sentence and think aloud while writing.', 'Give sentence frames and a word bank with pictures.', 'Let the student draw first, then talk about the picture, then write.', 'Do shared writing as a group before independent writing.', 'Check for capital letter, finger spaces and full stop with a simple checklist.'], ['Writes a simple sentence that makes sense.', 'Uses a capital letter, spaces and a full stop.', 'Uses drawings and words to share ideas.'], ['Dated writing samples', 'Writing checklist (capital letter, spaces, full stop)']],
+    [/count|number names?|numerals?|quantit|recogni[sz]e numbers|up to \d+|one-to-one/i, ['Count real objects daily, touching each one (one-to-one correspondence).', 'Match numeral cards to sets of objects.', 'Use number songs, number lines and ten frames.', 'Practise writing numerals with tracing sheets.', 'Count forwards and backwards in games (hopscotch, bead strings).'], ['Counts objects accurately, saying one number for each object.', 'Matches the numeral and number name to the quantity.', 'Writes the numerals correctly.'], ['Practical counting task with objects (one-to-one)', 'Numeral recognition and matching task']],
+    [/place value|tens|ones|hundreds|digits?|value of numbers/i, ['Use bundles of sticks and base-ten blocks to show tens and ones.', 'Build numbers on a place value chart.', 'Show the same number in different ways (blocks, drawing, numeral).'], ['Shows and explains the value of each digit using materials.'], ['Place value task with base-ten blocks', 'Worksheet with 5–10 items']],
+    [/compar|order|more than|less than|greater|smaller|bigger|before|after|between/i, ['Compare two groups of objects and use the words more, less and same.', 'Order number cards on a washing line or number line.', 'Play “What comes before/after?” games.'], ['Compares and orders numbers correctly using the right words.'], ['Ordering task with number cards', 'Oral questions using more/less']],
+    [/add|subtract|sum|differen|take away|plus|minus|strateg|number facts?|bonds?/i, ['Act out addition and subtraction stories with real objects.', 'Use counters, ten frames and a number line to add and take away.', 'Move from objects to pictures to number sentences step by step.', 'Practise number bonds daily with short games.'], ['Solves addition and subtraction correctly using objects or a number line.', 'Writes the matching number sentence.', 'Explains how the answer was found.'], ['Practical task with counters', 'Worksheet of 5–10 sums', 'Oral question: “How did you get it?”']],
+    [/multipl|divi|times|groups of|share equally|arrays?/i, ['Make equal groups with counters and count in 2s, 5s and 10s.', 'Use arrays to show multiplication.', 'Share real objects equally to show division.'], ['Makes equal groups and finds the total or share correctly.'], ['Practical grouping task', 'Worksheet of 5–10 items']],
+    [/money|notes?|coins?|mvr|laari|rufiyaa|transaction|shop/i, ['Use real or play Maldivian notes and coins to sort and name them.', 'Set up a class shop to buy and give change.', 'Order notes and coins by value.'], ['Names and orders notes and coins correctly.', 'Pays and works out change in simple shop activities.'], ['Class shop role-play with checklist', 'Money worksheet']],
+    [/fraction|half|halves|quarter|equal parts/i, ['Fold paper shapes and cut fruit into equal parts.', 'Share objects into halves and quarters.', 'Match fraction pictures to words and symbols.'], ['Shows halves and quarters of shapes and groups correctly.'], ['Practical folding/sharing task', 'Fraction picture worksheet']],
+    [/length|mass|weight|capacity|measure|longer|shorter|heavier|lighter|holds more|ruler|scale|perimeter|area|volume/i, ['Compare real objects by length, mass or capacity (longer/shorter, heavier/lighter).', 'Measure with hand spans, cubes and then rulers or scales.', 'Do practical measuring activities around the classroom.', 'Record results in a simple table.'], ['Compares and measures objects correctly using the right words.', 'Uses the measuring tool correctly.'], ['Practical measuring task', 'Recording sheet / worksheet']],
+    [/time|clock|o'clock|hour|half past|days? of the week|months?|calendar|sequence of events/i, ['Use a daily visual timetable and talk about first, next, then.', 'Use a large clock to show o’clock and half past times.', 'Link times to the school routine (break, home time).'], ['Reads and tells the time to the hour and half hour.', 'Uses time words correctly.'], ['Clock task (one-to-one)', 'Time worksheet']],
+    [/shape|2d|3d|circle|square|triangle|rectangle|cube|sphere|cylinder|cone|faces|edges|corners|vertices|symmetr/i, ['Explore real 2D and 3D shapes (feel, sort, build).', 'Go on a shape hunt in the classroom and school.', 'Sort shapes by sides, corners and faces.', 'Draw and make shapes with sticks and clay.'], ['Names, sorts and describes shapes correctly.', 'Finds the shapes in the environment.'], ['Shape sorting task', 'Labelled shape worksheet']],
+    [/position|direction|left|right|above|below|under|next to|behind|clockwise|turns?|angles?|movement/i, ['Play position and direction games (put the ball under the table).', 'Use the body to show turns: whole, half and quarter turns.', 'Give and follow simple direction instructions on a grid.'], ['Uses position and direction words correctly.', 'Shows turns and directions correctly.'], ['Practical position/direction task', 'Oral instructions to follow']],
+    [/data|sort|tally|table|graph|chart|pictograph|survey|collect/i, ['Collect real data from the class (favourite fruit, colours).', 'Sort objects and make a tally and a picture graph.', 'Ask questions about the graph (Which has most?).'], ['Collects and sorts data and shows it in a tally or simple graph.', 'Answers questions about the data.'], ['Practical sorting/graphing task', 'Graph worksheet with questions']],
+    [/chance|probab|likely|certain|impossible/i, ['Use spinners, dice and coin tosses to talk about chance.', 'Sort events as certain, likely, unlikely or impossible.'], ['Uses chance words correctly to describe events.'], ['Practical chance activity with questions']],
+    [/pattern|sequence|repeat|extend|algebra|rule/i, ['Make and extend repeating patterns with beads, blocks and colours.', 'Find patterns on a hundred square.', 'Ask the student to explain the rule of the pattern.'], ['Copies, continues and explains the pattern rule.'], ['Pattern task with materials', 'Worksheet with patterns']],
+    [/reason|explain|problem|solve|strateg|mathematical language|terms and symbols|connect|notice|describe situations|real life/i, ['Use the right maths words and symbols in every lesson and display them on a word wall.', 'Model a problem step by step and think aloud.', 'Use pictures and objects to show what is known and unknown.', 'Ask the student to explain how the answer was found.', 'Link problems to real life (shop, sharing food, school events).'], ['Uses the right terms and symbols for mathematical ideas.', 'Works out a solution and explains the process.', 'Shows how the answer was found.'], ['Problem-solving task with explanation (one-to-one)', 'Oral questioning on steps used']],
+    [/living|plants?|animals?|body|organs?|senses|habitat|life cycle|grow|food|healthy|reef|beach/i, ['Observe real plants, animals or pictures and talk about their parts.', 'Use labelled diagrams and short videos.', 'Sort pictures of living and non-living things.', 'Grow a plant or visit the school garden or beach.'], ['Names and describes the parts and features correctly.', 'Sorts and explains in own words.'], ['Labelled diagram or worksheet', 'Oral questions to explain the idea']],
+    [/earth|weather|rock|soil|sun|moon|day and night|season|water|island|resource/i, ['Use pictures, globes and short videos to explore the topic.', 'Observe and record the weather or sky each day.', 'Make a simple model and talk about it.'], ['Describes and explains the idea correctly with a picture or model.'], ['Labelled drawing', 'Oral questions']],
+    [/material|propert|float|sink|dissolv|mixture|change|heat|melt|freez/i, ['Explore real materials and test them (float/sink, bend, dissolve).', 'Predict, test and record the result in a simple table.', 'Sort materials by their properties.'], ['Tests and describes the properties correctly.', 'Explains what happened using science words.'], ['Practical test with observation checklist', 'Recording sheet']],
+    [/energy|light|sound|electric|circuit|magnet|force|push|pull|motion/i, ['Do simple hands-on experiments (magnets, circuits, push and pull).', 'Predict, observe and talk about what happened.', 'Draw and label the experiment.'], ['Carries out the activity and explains the result correctly.'], ['Practical activity with observation checklist', 'Labelled drawing']],
+    [/observ|investigat|experiment|predict|evidence|record|scientif|safety|design/i, ['Model how to observe, predict, test and record.', 'Do short, safe investigations in small groups.', 'Use simple recording sheets with pictures.'], ['Observes, records and explains findings correctly.'], ['Investigation with recording sheet', 'Observation checklist']]
+  ];
+  const STRAND_EN = {
+    listen: BANK[2], read: BANK[8], write: BANK[13], number: BANK[17], measure: BANK[21], data: BANK[25], process: BANK[28], sci: BANK[33]
   };
-  const DV = {
-    listen: { ok: 'ސުވާލުތަކާއި އިރުޝާދުތަކަށް ރަނގަޅަށް ޖަވާބުދީ، އަޑުއަހާ މީހާއަށް ވިސްނޭގޮތަށް ސާފުކޮށް ބަސް ނުވަތަ ޖުމްލަ ބުނުން',
-      mat: 'ފޮޓޯ ކާޑު، ލަވަ، ވާހަކަ، ރޯލްޕްލޭ', meth: ['ވަން އޮން ވަން', 'ކުލާސް ގަޑީގައި ބަލައި ޗެކްލިސްޓް ފުރުން', 'ދަރިވަރާ ސުވާލުކޮށް ޖަވާބު ލިޔެ ބެހެއްޓުން'] },
-    read: { ok: 'ބޭނުންވާ އަކުރު، ފިލި، ބަސް ނުވަތަ ޖުމްލަ ރަނގަޅަށް ކިޔައި، ކިޔި އެއްޗެއްގެ މައްޗަށް ކުރާ ސުވާލުތަކަށް ޖަވާބުދިނުން',
-      mat: 'އަކުރު ކާޑު، ފިލި ކާޑު، ބަހާއި ފޮޓޯ ގުޅުވާ ކާޑު، ފޮތް', meth: ['ވަން އޮން ވަން', 'ކިޔުމުގެ ޗެކްލިސްޓް، ކާޑު ކިޔުވުން', 'ކިޔި އެއްޗެއްގެ މައްޗަށް ސުވާލުކުރުން'] },
-    write: { ok: 'އަކުރާއި ފިލި ރަނގަޅު ބައްޓަމަށް، ބަސްތަކުގެ މެދުގައި ހަމަޖެހިފައިވާ ދުރުމިނާއެކު، ކިޔަން އެނގޭގޮތަށް ލިޔުން',
-      mat: 'ބުރުވާ ކަރުދާސް، ވެލިގަނޑު، ރޮނގު ކަރުދާސް، ބަސްތަކުގެ ލިސްޓު', meth: ['ވަން އޮން ވަން', 'ލިޔުމުގެ ނަމޫނާ (ތާރީޚާއެކު) ފައިލުގައި ބެހެއްޓުން', 'ޑިކްޓޭޝަން ނުވަތަ ކޮޕީކުރުމުގެ މަސައްކަތް'] }
+
+  /* ---- Dhivehi: steps and checks by what the indicator is about ---- */
+  const BANK_DV = [
+    [/އަކުރު/, ['މުދައްރިސް އަކުރު ލިޔާ ގޮތާއި ކިޔާ ގޮތް ނަމޫނާ ދެއްކުން.', 'އަކުރު ކާޑާއި ފޮޓޯ ބޭނުންކޮށް އަކުރު ދަސްކުރުވުން.', 'ވެލިގަނޑާއި ބުރުވާ ކަރުދާހުގައި ދަރިވަރު ލައްވާ އަކުރު ލިޔުއްވުން.', 'ކޮންމެ ދުވަހަކު ކުރު ވަގުތުކޮޅެއް (5 މިނެޓު) އަކުރު ތަކުރާރުކުރުވުން.'], ['ބޭނުންވާ އަކުރުތައް ރަނގަޅަށް ދެނެގަނެ ކިޔުން.', 'އަކުރު ރަނގަޅު ބައްޓަމަށް ލިޔުން.']],
+    [/ފިލި/, ['ފިލި ކާޑާއި އަކުރު ކާޑު ގުޅުވައިގެން ކިޔަން ދަސްކުރުވުން.', 'އަކުރާއި ފިލި ޖައްސައިގެން އަޑު ނެރެން ނަމޫނާ ދެއްކުން.', 'ފިލި ޖެހި އަކުރު ކިޔުމުގެ ކުޅިވަރު ކުޅުވުން.'], ['އަކުރާއި ފިލި ޖައްސައިގެން ރަނގަޅަށް ކިޔުން.', 'ފިލި ރަނގަޅު ތަނުގައި ލިޔުން.']],
+    [/ބަސް/, ['ބަހާއި ފޮޓޯ ގުޅުވާ ކާޑު ބޭނުންކުރުން.', 'ބަސް ކާޑު ބޭނުންކޮށް ދުވަހުން ދުވަހަށް ތަކުރާރުކުރުވުން.', 'ބަސްތައް ބަސް ދިއްގަނޑުގައި ހަރުކޮށް ބަލަމުން ގެންދިއުން.'], ['ބަސްތައް ރަނގަޅަށް ކިޔައި މާނަ ބުނުން.', 'ބަސްތައް ރަނގަޅަށް ލިޔުން.']],
+    [/ޖުމްލަ/, ['ޖުމްލައެއް ލިޔާ ގޮތް މުދައްރިސް ނަމޫނާ ދެއްކުން.', 'ޖުމްލައިގެ ފެށުން (މިއީ...، އަހަރެން...) ދީގެން ޖުމްލަ ހެދުވުން.', 'ބަސް ކާޑުތައް ތަރުތީބުކޮށް ޖުމްލަ ހެދުވުން.'], ['މާނަ ފުރިހަމަ ކުޑަ ޖުމްލަ ބުނުން ނުވަތަ ލިޔުން.', 'ފުލިސްޓޮޕް ފަދަ ނިޝާން ރަނގަޅަށް ބޭނުންކުރުން.']],
+    [/ވާހަކަ|ފޮތް|ކިޔ/, ['މުދައްރިސް ފޮތް ކިޔައިދީ ފޮޓޯތައް ދައްކައި ވާހަކަ ދެއްކުން.', 'ދަރިވަރު ލައްވާ މުދައްރިސްއާއެކު ތަކުރާރުކޮށް ކިޔުވުން.', 'ކިޔުމަށްފަހު ކާކު، ކޮން އެއްޗެއް، ކޮންތާކު ފަދަ ސުވާލު ކުރުން.', 'ވާހަކައިގެ ހާދިސާތައް ފޮޓޯ ކާޑުން ތަރުތީބުކުރުވުން.'], ['ކުރު ލިޔުމެއް ރަނގަޅަށް ކިޔުން.', 'ކިޔި އެއްޗެއްގެ މައްޗަށް ކުރާ ސުވާލުތަކަށް ޖަވާބުދިނުން.']],
+    [/ލިޔ/, ['ފަންސުރު ހިފާ ގޮތާއި އިށީންނަ ގޮތް ބަލައި ރަނގަޅުކޮށްދިނުން.', 'ބުރުވާ ކަރުދާހާއި ރޮނގު ކަރުދާސް ދީގެން ލިޔުއްވުން.', 'ދަރިވަރުގެ ފޮތާއި މަސައްކަތު ކަރުދާސް ބަލައި ފީޑްބެކް ދިނުން.', 'ކޮންމެ ދުވަހަކު ކުރު ލިޔުމުގެ ސެޝަނެއް ބޭއްވުން.'], ['ފަންސުރު ރަނގަޅަށް ހިފައިގެން ކިޔަން އެނގޭގޮތަށް ލިޔުން.', 'ބަސްތަކުގެ މެދުގައި ހަމަޖެހިފައިވާ ދުރުމިނެއް ދޫކޮށް ލިޔުން.']],
+    [/އަޑުއަހ|ވާހަކަދައްކ|ބުނ|ސުވާލ|ޖަވާބ|ސަލާމ|އިރުޝާދ/, ['ދަރިވަރުގެ ސަމާލުކަން ހޯދުމަށްފަހު ކުރު އިރުޝާދެއް ދިނުން.', 'ފޮޓޯ ކާޑާއި ތަކެތި ބޭނުންކޮށް ވާހަކަ ދެއްކުން ފެށުން.', 'ރޯލްޕްލޭ އަދި ލަވަ ބޭނުންކޮށް ވާހަކަދެއްކުމުގެ ފުރުސަތު ދިނުން.', 'ދަރިވަރު ބުނާއިރު ވިސްނުމަށް ވަގުތު ދީ، ތައުރީފުކުރުން.'], ['ސުވާލުތަކާއި އިރުޝާދުތަކަށް ރަނގަޅަށް ޖަވާބުދިނުން.', 'ވިސްނޭގޮތަށް ސާފުކޮށް ބަސް ނުވަތަ ޖުމްލަ ބުނުން.']]
+  ];
+
+  const ENG_SUB = { C: 'Communicative purpose', CP: 'Communicative purpose', S: 'Skills and strategies', SS: 'Skills and strategies', L: 'Language structure and features', LSF: 'Language structure and features' };
+  const MA_SUB = { NAN: 'Number', NAA: 'Addition and subtraction', NAM: 'Money', NAF: 'Fractions', MGL: 'Length, mass and capacity', MGT: 'Time', MGS: 'Shape', MGP: 'Position and direction', MGA: 'Movement and angles', CDH: 'Handling data' };
+  const SCI_STRAND = { LL: 'Life and living', EB: 'Earth and beyond', MM: 'Matter and materials', EC: 'Energy and change', ST: 'Science and technology', WS: 'Working scientifically' };
+  function strandInfo(c) {
+    if (!c) return null;
+    const code = String(c.c || ''), m = code.match(/^([A-Z]+)/), p = m ? m[1] : '';
+    if (c.s === 'English') { const k = (code.match(/^(?:LS|RV|WR|SL)\.?(CP|SS|LSF|C|S|L)/) || [])[1]; return { strand: c.st, sub: ENG_SUB[k] || '' }; }
+    if (c.s === 'Mathematics') return { strand: c.st, sub: MA_SUB[p] || '' };
+    if (c.s === 'Science') return SCI_STRAND[p] && SCI_STRAND[p] !== c.st ? { strand: SCI_STRAND[p], sub: c.st } : { strand: c.st, sub: '' };
+    return { strand: c.st, sub: '' };
+  }
+  const curList = () => { try { return window.IHS_cur ? IHS_cur() : []; } catch (e) { return []; } };
+  const stripB = x => String(x || '').replace(/^\s*([•\-]|[a-z]\)|[a-z]\.|[ހ-ޥ][.)])\s*/i, '').trim();
+  const lines = t => String(t || '').split('\n').map(stripB).filter(Boolean);
+  function findOut(otext, ind, subj) {
+    const all = curList(), o = norm(otext).replace(/^(Strand:.*?)?(\s*Sub-strand:.*?)?/i, '');
+    if (o) { const ot = norm(otext); const hit = all.find(c => norm((c.c ? c.c + ' ' : '') + c.o) === ot || norm(c.o) === ot || (c.c && ot.endsWith(norm(c.c + ': ' + c.o)))); if (hit) return hit; }
+    const first = lines(ind)[0];
+    try { const f = first && window.IHS_outcomeFor && IHS_outcomeFor(first, ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(subj) ? subj : undefined); if (f && f.o) return f.o; } catch (e) { }
+    return null;
+  }
+  function fmtOutcome(otext, c, dv) {
+    if (!c || !otext || /^\s*(Strand:|ދާއިރާ:)/.test(otext)) return otext;
+    if (norm(otext) !== norm((c.c ? c.c + ' ' : '') + c.o) && norm(otext) !== norm(c.o)) return otext;
+    const si = strandInfo(c), code = c.c ? c.c + ': ' : '';
+    if (dv) return (si && si.strand ? 'ދާއިރާ: ' + si.strand + '\n' : '') + code + c.o;
+    return (si && si.strand ? 'Strand: ' + si.strand + '\n' : '') + (si && si.sub ? 'Sub-strand: ' + si.sub + '\n' : '') + code + c.o;
+  }
+  function letterInd(t, dv) {
+    const L = String(t || '').split('\n').filter(x => x.trim());
+    if (!L.length || !L.every(x => /^\s*•\s*/.test(x))) return t;
+    const AZ = dv ? 'ހށނރބޅކއވމފދތލގޏސޑޒޓޔޕޖޗ' : 'abcdefghijklmnopqrstuvwxyz';
+    return L.map((x, i) => (AZ[i] || String(i + 1)) + ') ' + stripB(x)).join('\n');
+  }
+  const third = s => {
+    const m = s.match(/^([A-Z][a-z]+)(\b.*)$/); if (!m) return s;
+    const w = m[1], lw = w.toLowerCase();
+    if (/s$/.test(lw) || ['a', 'an', 'the', 'can', 'will', 'with', 'by', 'in', 'on', 'when', 'if', 'for', 'using', 'through'].includes(lw)) return s;
+    return (/(sh|ch|x|z|o)$/.test(lw) ? w + 'es' : /[^aeiou]y$/.test(lw) ? w.slice(0, -1) + 'ies' : w + 's') + m[2];
   };
-  DV.gen = DV.listen;
+  function genEN(b) {
+    const inds = lines(b.i1).concat(lines(b.i2)), txt = inds.join(' ') + ' ' + (b.o1 || '') + ' ' + (b.o2 || '');
+    const subj = /math/i.test(b.subj || '') ? 'M' : /science/i.test(b.subj || '') ? 'S' : /english/i.test(b.subj || '') ? 'E' : '';
+    const grp = i => i <= 13 ? 'E' : i <= 28 ? 'M' : 'S', sk = strandOf(b, false), home = STRAND_EN[sk];
+    const scores = BANK.map((e, i) => { if (subj && grp(i) !== subj) return [0, i]; const n = inds.filter(x => e[0].test(x)).length; return [n * 3 + (e === home ? 2 : 0) + (e[0].test(b.o1 || '') ? 1 : 0), i]; })
+      .filter(x => x[0] >= 3).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    const ESG = { 0: 'listen', 1: 'listen', 2: 'listen', 3: 'read', 5: 'read', 6: 'read', 7: 'read', 8: 'read', 9: 'read', 10: 'read', 11: 'write', 12: 'write', 13: 'write' };
+    const fits = i => !ESG[i] || !['listen', 'read', 'write'].includes(sk) || ESG[i] === sk;
+    let picks = scores.filter((x, j) => j === 0 || (x[0] >= 4 && fits(x[1]))).slice(0, 2).map(x => BANK[x[1]]);
+    if (!picks.length) picks = [home || BANK[2]];
+    const uniq = a => [...new Set(a)];
+    const key3 = x => x.toLowerCase().replace(/[^a-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).join(' ');
+    const indS = inds.slice(0, 6).map(x => third(x.replace(/\.$/, '')) + '.'), seen = new Set(indS.map(key3));
+    const crit = uniq(indS.concat(picks.flatMap(p => p[2]).filter(x => !seen.has(key3(x))))).slice(0, 8);
+    const proc = uniq(picks.flatMap(p => p[1])).slice(0, 7);
+    const meth = uniq(picks.flatMap(p => p[3])).slice(0, 3);
+    return {
+      crit: crit.map(x => '• ' + x).join('\n') + '\nAchieved when the student does this independently in at least 4 out of 5 attempts, on 3 different days.',
+      proc: proc.map(x => '• ' + x).join('\n') + '\n• Give short sessions (10–15 minutes), break tasks into small steps and praise every success.',
+      meth: 'Daily in class and one-to-one.\n' + meth.map(x => '• ' + x).join('\n') + '\nProgress recorded every 2 weeks and shared with parents at the end of the term.'
+    };
+  }
+  function genDV(b) {
+    const inds = lines(b.i1).concat(lines(b.i2)), all = inds.join(' ') + ' ' + (b.o1 || '');
+    let picks = BANK_DV.filter(e => inds.some(x => e[0].test(x))).slice(0, 2);
+    if (!picks.length) picks = BANK_DV.filter(e => e[0].test(all)).slice(0, 1);
+    if (!picks.length) picks = [BANK_DV[6]];
+    const uniq = a => [...new Set(a)];
+    const crit = uniq(inds.slice(0, 6).map(x => x.replace(/[.،]$/, '') + '.').concat(picks.flatMap(p => p[2]))).slice(0, 8);
+    const proc = uniq(picks.flatMap(p => p[1])).slice(0, 7);
+    return {
+      crit: crit.map(x => '- ' + x).join('\n') + '\nޖެހިޖެހިގެން 3 ސެސަންގައި، 5 ފަހަރުން 4 ފަހަރު ދަރިވަރު އަމިއްލައަށް ރަނގަޅަށް ކުރުމުން ޙާޞިލުކޮށްފިކަމަށް ބެލޭނެއެވެ.',
+      proc: proc.map(x => '- ' + x).join('\n') + '\n- ކުރު ސެޝަންތައް (10–15 މިނެޓު)، ފެންނަ އެހީ (ފޮޓޯ، ކާޑު)، ތައުރީފާއި އިނާމު ދިނުން.',
+      meth: 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި\nކޮންމެ 2 ހަފުތާއަކު ތަރައްޤީ ލިޔެ، ޓާމް ނިމުމުން ބެލެނިވެރިންނާ ހިއްސާކުރުން.'
+    };
+  }
   function strandOf(b, dv) {
-    const lines = String(b.i1 || '').split('\n').map(x => x.replace(/^[•\-\s]*([a-zހ-ޥ]\.\s*)?/i, '').trim()).filter(Boolean);
-    let st = '';
-    try { const f = lines[0] && window.IHS_outcomeFor && IHS_outcomeFor(lines[0], ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(b.subj) ? b.subj : undefined); st = (f && f.o && f.o.st) || ''; } catch (e) { }
-    const t = st + ' ' + (b.subj || '') + ' ' + (b.o1 || '') + ' ' + lines.join(' ');
-    if (dv) return /ލިޔ/.test(st || t) ? 'write' : /ކިޔ/.test(st || t) ? 'read' : 'listen';
+    const c = findOut(b.o1, b.i1, b.subj), st = (c && c.st) || '', t = st + ' ' + (b.subj || '') + ' ' + (b.o1 || '') + ' ' + (b.i1 || '');
     if (/^Listening/i.test(st)) return 'listen';
     if (/^Reading/i.test(st)) return 'read';
     if (/^Writing/i.test(st)) return 'write';
@@ -18720,58 +18814,32 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
     if (/Chance|Data/i.test(st)) return 'data';
     if (/Measure|Shape|Geometry/i.test(st)) return 'measure';
     if (/Number|Algebra|Pattern/i.test(st)) return 'number';
-    if (st && b.subj === 'Science' || /Science|Working scientifically/i.test(st)) return 'sci';
-    if (/math/i.test(b.subj || '')) return /measur|length|mass|weight|time|clock|money|shape|angle|area|volume|capacity/i.test(t) ? 'measure' : /data|graph|tally|chart|chance/i.test(t) ? 'data' : /reason|explain|communicat|problem/i.test(t) ? 'process' : 'number';
     if (/science/i.test(b.subj || '')) return 'sci';
-    return /writ|spell|letter formation|sentence/i.test(t) ? 'write' : /read|phonic|sound|word/i.test(t) ? 'read' : /listen|speak|respond|convers/i.test(t) ? 'listen' : 'gen';
-  }
-  function icpGen(b, dv) {
-    const k = strandOf(b, dv), n = String((b.i1 || '') + '\n' + (b.i2 || '')).split('\n').filter(x => x.trim()).length || 1;
-    if (dv) {
-      const x = DV[k];
-      return {
-        crit: 'މަތީގައިވާ ' + (n > 1 ? 'ކޮންމެ ފާހަގައެއް' : 'ފާހަގަ') + '، ޖެހިޖެހިގެން 3 ސެސަންގައި، 5 ފަހަރުން 4 ފަހަރު ދަރިވަރު އަމިއްލައަށް (އެހީއަކާ ނުލައި) ރަނގަޅަށް ކުރުން.\n' +
-          'ކާމިޔާބުކަމުގެ ނިޝާން: ' + x.ok + '.\n' +
-          'ފެންވަރު: ޙާޞިލުކޮށްފި – އެހީއަކާ ނުލައި % 80 ނުވަތަ އެއަށްވުރެ ގިނައިން · ތަރައްޤީވަމުން – ކުޑަކުޑަ އެހީއާއެކު · ފެށިގެން – ފުރިހަމަ އެހީއާއެކު.',
-        proc: '- ޓާމް ފެށުމުގައި ދަރިވަރަށް މިހާރު ކުރެވޭ މިންވަރު ބެލުން.\n' +
-          '- މުދައްރިސް ނަމޫނާ ދެއްކުން (' + x.mat + ').\n' +
-          '- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން، އަދި އެހީ މަދުކުރަމުން ގެންދިއުން.\n' +
-          '- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.\n' +
-          '- ކުލާހުގައްޔާއި ގޭގައި މި ހުނަރު ތަކުރާރުކޮށް ހިންގުން.\n' +
-          '- ކުރު ސެޝަންތައް (10–15 މިނެޓު)، ފެންނަ އެހީ (ފޮޓޯ، ކާޑު)، ތައުރީފާއި އިނާމު ދިނުން.',
-        meth: x.meth.join('\n') + '\nކޮންމެ 2 ހަފުތާއަކު ތަރައްޤީ ލިޔެ، ޓާމް ނިމުމުން ބެލެނިވެރިންނާ ހިއްސާކުރުން.'
-      };
-    }
-    const x = EN[k];
-    return {
-      crit: 'The student achieves ' + (n > 1 ? 'each indicator above' : 'the indicator above') + ' independently (without prompts) in at least 4 out of 5 attempts, on 3 different days.\n' +
-        'Success looks like: the student ' + x.ok + '.\n' +
-        'Rating: Achieved – independent, 80% or more · Developing – needs some prompts · Beginning – needs full support.',
-      proc: '1. Baseline: check what the student can already do at the start of the term.\n' +
-        '2. Model (I do): the teacher shows the skill step by step using ' + x.mat + '.\n' +
-        '3. Guided practice (we do): the student practises with the teacher; prompts are reduced step by step (full → partial → none).\n' +
-        '4. Independent practice (you do): the student does the task alone in short daily sessions (10–15 minutes).\n' +
-        '5. Generalise: practise the skill in class lessons, other settings and at home with parents.\n' +
-        'Supports: visual cues, breaking the task into small steps, repetition, immediate praise and rewards.',
-      meth: x.meth.join('\n') + '\nProgress recorded on the ICP checklist every 2 weeks; reviewed with parents at the end of the term.'
-    };
+    if (/math/i.test(b.subj || '')) return 'number';
+    return /writ|spell/i.test(t) ? 'write' : /read|phonic/i.test(t) ? 'read' : 'listen';
   }
   function icpLangFix() {
     try {
       const all = DB && DB.icpf; if (!all) return;
       Object.values(all).forEach(o => (o && o.outs || []).forEach(b => {
         if (!b) return;
-        const ind = [b.i1, b.o1, b.i2, b.o2].map(x => String(x || '')).join('\n'); if (!ind.trim()) return;
-        const dv = TH.test(b.i1 || b.o1 || b.i2 || b.o2 || ''), sig = (dv ? 'dv:' : 'en:') + h(ind), fresh = b._ind !== sig;
-        if (!fresh && b._autoV === 2) return;
-        const G = icpGen(b, dv); b._auto = b._auto || {};
+        const raw = [b.i1, b.o1, b.i2, b.o2].map(x => String(x || '')).join('\n'); if (!raw.trim()) return;
+        const dv = TH.test(b.i1 || b.o1 || b.i2 || b.o2 || '');
+        if (b._ind === (dv ? 'dv:' : 'en:') + h(raw) && b._autoV === 3) return;
+        /* outcome with strand, sub-strand and code; lettered indicators */
+        const c1 = findOut(b.o1, b.i1, b.subj), c2 = b.o2 ? findOut(b.o2, b.i2, b.subj) : null;
+        b.o1 = fmtOutcome(b.o1, c1, dv); if (b.o2) b.o2 = fmtOutcome(b.o2, c2, dv);
+        b.i1 = letterInd(b.i1, dv); if (b.i2) b.i2 = letterInd(b.i2, dv);
+        const ind = [b.i1, b.o1, b.i2, b.o2].map(x => String(x || '')).join('\n'), sig = (dv ? 'dv:' : 'en:') + h(ind);
+        const fresh = b._ind !== sig && b._ind !== (dv ? 'dv:' : 'en:') + h(raw);
+        const G = dv ? genDV(b) : genEN(b); b._auto = b._auto || {};
         ['crit', 'proc', 'meth'].forEach(k => {
           const t = String(b[k] || ''), wasAuto = b._auto[k] != null && b._auto[k] === h(t);
           if (!t.trim() || isOld(k, t) || wasAuto || (fresh && TH.test(t) !== dv)) { b[k] = G[k]; b._auto[k] = h(G[k]); }
         });
-        b._ind = sig; b._autoV = 2;
+        b._ind = sig; b._autoV = 3;
       }));
-    } catch (e) { }
+    } catch (e) { console.warn('ICP text', e); }
   }
   icpLangFix();
   /* when the app swaps in another copy of the records (sign-in, cloud copy), start comparing from that copy */
