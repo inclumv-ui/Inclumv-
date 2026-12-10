@@ -19319,6 +19319,7 @@ body{overflow-anchor:none}
 })();
 </script>
 <style id="imv-share-css">
+#msv .m-eg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#msv .m-eg button{border:1px solid #D6DEEE;background:#F5F8FF;color:#1E3A8A;border-radius:999px;padding:6px 11px;font:600 12.5px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer;max-width:100%}#msv .m-eg button:active{background:#E3EAFB}#msv textarea::placeholder{color:#A0AABB;white-space:pre-line}
 /* ===== Mainstream teacher access (no account) ===== */
 #msv{position:fixed;inset:0;z-index:2147483500;overflow:auto;background:#F3F6FB;color:#0F172A;font-family:inherit;-webkit-font-smoothing:antialiased}
 #msv *{box-sizing:border-box}
@@ -19519,6 +19520,27 @@ body{overflow-anchor:none}
     const tail = L.slice(e); const mid = body.length ? [MS_H, ...body] : [];
     return [...L.slice(0, i), ...mid, ...(tail.length && mid.length ? [''] : []), ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
+  /* example lines (from a real school ICP) shown as hints and tap-to-add chips */
+  const MED_EG = ['Academic level not up to grade level.', 'Finds it hard to remember and recall what was taught.', 'Needs help to start and finish class tasks.', 'Gets distracted easily in class.', 'Works well with one-to-one support.'];
+  const PRES_EG = [
+    ['Can recognise and tell some uppercase letters (knows: A, F, N, V, Z).', 'Can write some lowercase letters (does not know: h, f, g, q, r).', 'Does not know letter sounds.', 'Cannot read and write CVC words.'],
+    ['Can recognise all Dhivehi letters except ޗ.', 'Can write most of the letters.', 'Cannot read simple words or sentences.', 'Cannot write simple words.'],
+    ['Can recognise and count numbers 1–100 in English.', 'Can count 1–20 in Dhivehi but does not know random numbers.', 'Can do 1 and 2 digit addition (with borrowing).', 'Can do 1 and 2 digit subtraction (with borrowing).'],
+    ['Can follow the grade level Islam syllabus.', 'Needs support to read the textbook.'],
+    ['Can recite short surahs with help.', 'Knows the Arabic letters.'],
+    ['Can cope with the grade level Social Studies syllabus.', 'Takes part in group activities.']];
+  const COMP_EG = [
+    ['Follows the Islamic customs and habits in eating and drinking (e.g. says Bismillah before and Alhamdulillah after the meal).', 'Uses the Islamic greetings when needed and replies with the right dua.'],
+    ['UMS.KS2.01 Applies coping strategies when feeling upset, angry or sad (e.g. walks away, talks to a trusted adult, takes a deep breath).'],
+    ['TCC.KS2.08 Recognises that mistakes are part of the learning process.'],
+    ['RP.KS2.04 Communicates appropriately with adults and peers in their environment.'],
+    ['MM.KS1.03 Identifies and sorts information by similarities, differences and sequence.'],
+    ['LHL.KS2.05 Follows good hygiene practices to keep healthy.'],
+    ['LSD.KS1.02 Classifies jobs by the type of work and skills needed (e.g. outdoor, indoor).'],
+    ['UTM.FS.08 Uses a computer and other media with teacher help (e.g. computer, DVD player).'],
+    ['Enjoys drawing and colouring.', 'Likes helping the teacher in class.']];
+  const egPh = a => 'e.g.\n' + a.slice(0, 2).map(x => '• ' + x).join('\n');
+  const egChips = (id, a) => `<div class="m-eg">${a.map(x => `<button type="button" data-m="egAdd" data-k="${id}" data-t="${E(x)}">＋ ${E(x.length > 60 ? x.slice(0, 58) + '…' : x)}</button>`).join('')}</div>`;
   const fv = (id, def) => M.fill[id] != null ? M.fill[id] : (def || '');
   function vFill(d) {
     const o = d.icp || {}, pres = o.pres || {}, comp = o.comp || {}, today = new Date().toISOString().slice(0, 10);
@@ -19526,11 +19548,11 @@ body{overflow-anchor:none}
     const signed = (o.team || []).find(r => r && r.sig && String(r.n || '').trim().toLowerCase() === me && me);
     const pendingSig = (d.items || []).find(i => i.kind === 'signature' && i.status === 'new');
     return `<div class="m-card"><h2>Medical alerts, background and history</h2><div class="m-sub">Your part: <b>According to the Mainstream teacher</b>. One point per line — each line becomes a bullet in the ICP.</div>
-        <label class="m-f">According to the Mainstream teacher<textarea id="msMed" data-mf="msMed" dir="auto" style="min-height:96px" placeholder="e.g. Academic level not up to grade level.">${E(fv('msMed', msPart(o.medical)))}</textarea></label></div>
+        <label class="m-f">According to the Mainstream teacher<textarea id="msMed" data-mf="msMed" dir="auto" style="min-height:96px" placeholder="${E(egPh(MED_EG))}">${E(fv('msMed', msPart(o.medical)))}</textarea></label>${egChips('msMed', MED_EG)}</div>
       <div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">What the student can do now in your lessons. Add to what is already written.</div>
-        ${PRES_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:76px">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>`).join('')}
+        ${PRES_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:96px" placeholder="${E(egPh(PRES_EG[i] || []))}">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>${PRES_EG[i] ? egChips('msPres' + i, PRES_EG[i]) : ''}`).join('')}
         <details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
-        ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:64px">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>`).join('')}</details>
+        ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:84px" placeholder="${E(egPh(COMP_EG[i] || []))}">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>${COMP_EG[i] ? egChips('msComp' + i, COMP_EG[i]) : ''}`).join('')}</details>
         ${M.msg && M.msgAt === 'fill' ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err && M.errAt === 'fill' ? `<div class="m-err">${E(M.err)}</div>` : ''}
         <button class="m-btn" data-m="sendFill" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button>
         <div class="m-sub" style="margin-top:8px">The SEN teacher adds it to the ICP with one tap.</div></div>
@@ -19664,6 +19686,13 @@ body{overflow-anchor:none}
       const author = myName() || M.d.teacher_label || 'Mainstream teacher';
       if (await submit('icp_info', medP != null ? { pres, comp, med: medP } : { pres, comp }, author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp|Med)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
       return;
+    }
+    if (m === 'egAdd') {
+      const ta = document.getElementById(b.dataset.k); if (!ta) return;
+      const t = b.dataset.t, cur0 = ta.value.replace(/\s+$/, '');
+      if (cur0.split('\n').some(l => l.replace(/^[•●\-*]\s*/, '').trim() === t)) return;
+      ta.value = (cur0 ? cur0 + '\n' : '') + (b.dataset.k === 'msMed' ? '' : '• ') + t; M.fill[b.dataset.k] = ta.value;
+      b.style.opacity = '.45'; ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 96) + 'px'; return;
     }
     if (m === 'sigClear') { const cv = document.getElementById('msSig'); if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.__ink = false; } return; }
     if (m === 'sign') {
