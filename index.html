@@ -15935,7 +15935,7 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
     (st.goals || []).forEach(gid => { const x = all.find(y => y.id === gid) || IND.find(y => y.id === gid); if (!x || seen.has(x.text)) return; seen.add(x.text); xs.push(x); });
     const goalTexts = new Set(xs.flatMap(x => [x.text.trim(), x.text.trim().replace(/^[a-z\u0780-\u07a5][.)]\s*/i, '').trim()]));
     const oKey = t => String(t || '').replace(/^(Strand:[^\n]*\n)?(Sub-strand:[^\n]*\n)?(ދާއިރާ:[^\n]*\n)?/, '').replace(/^([^\s:]+): /, '$1 ').trim();
-    const prev = {}; o.outs.forEach(b => { if (b.auto || b.o1) prev[(b.subj || '') + '|' + oKey(b.o1)] = b; });
+    const prev = {}; o.outs.forEach(b => { if (b.auto || b.o1) { prev[(b.subj || '') + '|' + oKey(b.o1)] = prev[(b.subj || '') + '|' + oKey(b.o1)] || b; prev[(b.subj || '') + '|' + oKey(b.o1) + '|' + (b.person || '')] = b; } });
     // keep blocks the teacher wrote by hand; drop old automatic ones and hand-made ones that only repeat the goals
     const keep = o.outs.filter(b => { if (b.auto) return false; const ls = [...lines(b.i1), ...lines(b.i2)]; const any = ls.length || String(b.o1 || '').trim() || String(b.o2 || '').trim(); if (!any) return false; return !(ls.length && ls.every(l => goalTexts.has(l))); });
     const blocks = [];
@@ -15947,16 +15947,19 @@ const ICP_TPL_B64 = 'UEsDBBQABgAIAAAAIQAQWRHu1wEAAJ8IAAATAAgCW0NvbnRlbnRfVHlwZXN
         if (x.out) otext = (x.code ? x.code + ' ' : '') + x.out;
         else { try { const f = outcomeFor(x.text, x.subj, x.id); otext = f ? f.txt : ''; if (f && f.o && f.o.g) g = f.o.g; } catch (e) { } }
         const gl = g === 'Foundation' ? 'Foundation' : g ? 'Grade ' + g : (o.info.grade || '');
-        const key = gl + '|' + otext;
-        if (gi[key] == null) { gi[key] = groups.length; groups.push({ o: otext, gl, ind: [] }); }
+        const who = ((st.goalPerson || {})[x.id]) || '';
+        const key = gl + '|' + otext + '|' + who;
+        if (gi[key] == null) { gi[key] = groups.length; groups.push({ o: otext, gl, ind: [], who }); }
         groups[gi[key]].ind.push(x.text);
       });
       const per = sj === 'Dhivehi' ? 1 : 2;
+      groups.sort((a, b) => (a.who ? 1 : 0) - (b.who ? 1 : 0));
       for (let i = 0; i < groups.length; i += per) {
-        const A = groups[i], B = per === 2 ? groups[i + 1] : null;
-        const p = prev[sj + '|' + oKey(A.o)] || {};
+        const A = groups[i], B0 = per === 2 ? groups[i + 1] : null, B = B0 && B0.who === A.who ? B0 : null;
+        if (per === 2 && B0 && !B) i--;
+        const p = prev[sj + '|' + oKey(A.o) + '|' + (A.who || '')] || prev[sj + '|' + oKey(A.o)] || {};
         const dv = sj === 'Dhivehi';
-        const b = { auto: 1, subj: sj, grade: A.gl, person: p.person || person, o1: A.o, i1: dv ? A.ind.join('\n') : A.ind.map(t => '• ' + t).join('\n'), o2: B ? B.o : '', i2: B ? B.ind.map(t => '• ' + t).join('\n') : '', no2: !B };
+        const b = { auto: 1, subj: sj, grade: A.gl, person: A.who || p.person || person, o1: A.o, i1: dv ? A.ind.join('\n') : A.ind.map(t => '• ' + t).join('\n'), o2: B ? B.o : '', i2: B ? B.ind.map(t => '• ' + t).join('\n') : '', no2: !B };
         ['crit', 'proc', 'meth'].forEach(k => { b[k] = (p[k] || '').trim() ? p[k] : (dv ? SYNC_DV[k] : DEF[k]); });
         if (p._auto) { b._auto = Object.assign({}, p._auto); b._autoV = p._autoV; }
         blocks.push(b);
@@ -19412,7 +19415,7 @@ body{overflow-anchor:none}
   const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const strip = t => String(t || '').replace(/^[•\-\s]+/, '').replace(/^[a-zހ-ޥ][.)]\s*/i, '').trim();
   const lines = t => String(t || '').split('\n').map(strip).filter(Boolean);
-  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Suggested goal', recommendation: 'Recommendation' };
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation' };
   const STL = { new: 'Waiting', approved: 'Approved', rejected: 'Not accepted', reviewed: 'Seen' };
   const RATE = [['FA', 'Fully achieved'], ['MA', 'Mostly achieved'], ['A', 'Achieving']];
 
@@ -19423,7 +19426,7 @@ body{overflow-anchor:none}
     if (!r.ok) throw new Error((d && d.message) || 'Something went wrong. Try again.');
     return d;
   }
-  const M = { view: 'form', code: '', err: '', busy: false, d: null, tab: 'icp', form: 'observation', rate: {}, note: {}, msg: '' };
+  const M = { view: 'form', code: '', err: '', busy: false, d: null, tab: 'icp', form: 'observation', rate: {}, note: {}, msg: '', pk: null };
   const tok = () => { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } };
   const setTok = t => { try { t ? sessionStorage.setItem(TK, t) : sessionStorage.removeItem(TK); } catch (e) { } };
   const myName = () => { try { return localStorage.getItem(NK) || ''; } catch (e) { return ''; } };
@@ -19457,37 +19460,61 @@ body{overflow-anchor:none}
   function vGoals(d) {
     const o = d.icp || {}, outs = (o.outs || []).filter(b => b && (b.i1 || b.o1));
     const supp = [['Accessible learning environment', o.env], ['Learning materials', o.mat], ['Adult support', o.adult], ['Methodology / delivery', o.method], ['Assessment arrangements', o.assess]].filter(x => String(x[1] || '').trim());
+    const waiting = (d.items || []).filter(i => i.kind === 'suggest_goal' && i.status === 'new' && ((i.payload || {}).goals || []).length);
     const rows = outs.map((b, bi) => {
       const inds = lines(b.i1).concat(lines(b.i2));
       return `<div class="m-goal"><div class="m-gh"><span class="m-tag">Goal ${bi + 1}</span><b>${E(b.subj || '')}</b><span class="m-sub">${E(b.grade || '')}</span></div>
+        <div class="m-sub" style="margin:-2px 0 8px">Responsible person: <b style="color:#0F172A">${E(b.person || '')}</b></div>
         ${b.o1 ? `<div class="m-out" dir="auto">${E(b.o1)}${b.o2 ? '\n' + E(b.o2) : ''}</div>` : ''}
-        ${inds.map((t, ii) => { const k = bi + ':' + ii, v = M.rate[k] || ''; return `<div class="m-ind"><div class="m-t" dir="auto">${E(t)}</div><div class="m-rt">${RATE.map(([c, l]) => `<button type="button" class="${v === c ? 'on' : ''}" data-m="rate" data-k="${k}" data-v="${c}" title="${l}">${c}</button>`).join('')}<input data-m-note="${k}" placeholder="Note (optional)" value="${E(M.note[k] || '')}"></div></div>`; }).join('')}
+        ${inds.map(t => `<div class="m-ind"><div class="m-t" dir="auto" style="margin:0">• ${E(t)}</div></div>`).join('')}
+        ${b.crit ? `<details class="m-more"><summary>Assessment criteria</summary><div dir="auto">${E(b.crit)}</div></details>` : ''}
         ${b.proc ? `<details class="m-more"><summary>Teaching strategies</summary><div dir="auto">${E(b.proc)}</div></details>` : ''}
-        ${b.crit ? `<details class="m-more"><summary>Success criteria</summary><div dir="auto">${E(b.crit)}</div></details>` : ''}
-        ${b.meth ? `<details class="m-more"><summary>How it is assessed</summary><div dir="auto">${E(b.meth)}</div></details>` : ''}</div>`;
+        ${b.meth ? `<details class="m-more"><summary>Assessment method & schedule</summary><div dir="auto">${E(b.meth)}</div></details>` : ''}</div>`;
     }).join('');
-    const n = Object.keys(M.rate).length;
     return `${supp.length ? `<div class="m-card"><h2>Support in class</h2><div class="m-supp">${supp.map(([l, v]) => `<div><b>${E(l)}</b>${E(v)}</div>`).join('')}</div></div>` : ''}
-      <div class="m-card"><h2>Learning goals and progress</h2><div class="m-sub" style="margin-bottom:12px">Tap <b>FA</b> (fully achieved), <b>MA</b> (mostly achieved) or <b>A</b> (achieving) for what you see in your lessons, then send it to the SEN teacher.</div>
-      ${rows || '<div class="m-sub">No goals in this ICP yet.</div>'}
-      <label class="m-f">Your name<input id="msN1" value="${E(myName())}" placeholder="e.g. Ms Aishath, Grade 3 class teacher"></label>
-      ${M.msg ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}
-      <button class="m-btn" data-m="sendProg" ${!n || M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : `Send progress update${n ? ' (' + n + ')' : ''}`}</button></div>`;
+      <div class="m-card"><h2>My goals in this ICP</h2><div class="m-sub" style="margin-bottom:12px">Goals where you are the responsible person.</div>
+      ${rows || '<div class="m-sub">No goals for you yet. Choose indicators below — after the SEN teacher approves them, they appear here with the outcome, criteria and strategies filled in.</div>'}
+      ${waiting.length ? `<div class="m-ok" style="margin-top:6px">${waiting.reduce((n, i) => n + i.payload.goals.length, 0)} goal(s) waiting for the SEN teacher's approval.</div>` : ''}
+      <button class="m-btn" data-m="pk">＋ Choose indicators from the curriculum</button></div>`;
+  }
+  /* curriculum picker for the mainstream teacher: subject, grade (above the student's grade locked), outcomes, indicators */
+  function stGrade(d) { const t = ((d.icp || {}).info || {}).grade || (d.student || {}).grade || ''; return typeof gradeNum === 'function' ? gradeNum(t) : null; }
+  function vPick(d) {
+    const P = M.pk, cur = (window.IHS_cur ? IHS_cur() : []), mx = stGrade(d), GR = ['Foundation', '1', '2', '3', '4', '5', '6'];
+    const q = (P.q || '').toLowerCase().trim();
+    let L = cur.filter(c => c.s === P.subj && String(c.g) === P.g);
+    if (q) L = L.filter(c => (c.c + ' ' + c.o + ' ' + (c.ind || []).join(' ')).toLowerCase().includes(q));
+    let st = '';
+    const list = L.map(c => {
+      const ids = (c.ind || []).map((_, i) => 'c:' + c.id + ':' + i), n = ids.filter(id => P.sel.includes(id)).length, open = P.open[c.id] || n || !!q;
+      const head = c.st !== st ? `<div class="m-sub" style="font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;margin:16px 2px 6px">${E(c.st || '')}</div>` : ''; st = c.st;
+      return head + `<div class="m-goal" style="padding:0;overflow:hidden"><button type="button" data-m="pkO" data-v="${E(c.id)}" style="display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:${n ? '#F5F8FF' : '#fff'};padding:12px 14px;font:inherit;cursor:pointer"><span class="m-tag" style="flex:none">${E(c.c || '')}</span><span style="flex:1;font-size:14px;line-height:1.4" dir="auto">${E(c.o)}</span><span class="m-sub" style="flex:none;font-weight:800">${n ? n + '/' : ''}${ids.length}</span></button>
+        ${open ? `<div style="padding:0 10px 10px">${(c.ind || []).map((t, i) => { const id = ids[i], on = P.sel.includes(id); return `<button type="button" data-m="pkT" data-v="${E(id)}" style="display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid ${on ? '#1E3A8A' : '#E3E8F1'};background:${on ? '#EEF3FF' : '#fff'};border-radius:12px;padding:10px 12px;margin-top:6px;font:inherit;font-size:14px;line-height:1.45;cursor:pointer"><span style="flex:none;width:22px;height:22px;border-radius:7px;border:2px solid ${on ? '#1E3A8A' : '#CBD5E1'};background:${on ? '#1E3A8A' : '#fff'};color:#fff;display:grid;place-items:center;font-size:13px">${on ? '✓' : ''}</span><span dir="auto">${String.fromCharCode(97 + i)}. ${E(t)}</span></button>`; }).join('')}</div>` : ''}</div>`;
+    }).join('');
+    return `<div class="m-card"><div style="display:flex;align-items:center;gap:10px"><button class="m-lnk" data-m="pkX">‹ Back</button><h2 style="margin:0">Choose indicators</h2></div>
+      <div class="m-seg" style="grid-template-columns:repeat(4,1fr);margin-top:12px">${[['English', 'English'], ['Dhivehi', 'Dhivehi'], ['Mathematics', 'Maths'], ['Science', 'Science']].map(([k, l]) => `<button type="button" class="${P.subj === k ? 'on' : ''}" data-m="pkS" data-v="${k}">${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${GR.map(g => { const lock = mx != null && (g === 'Foundation' ? 0 : +g) > mx, lb = g === 'Foundation' ? 'KG' : 'G' + g; return `<button type="button" data-m="pkG" data-v="${g}" ${lock ? 'data-lock="1"' : ''} style="height:38px;min-width:48px;border-radius:11px;border:1px solid ${P.g === g ? '#1E3A8A' : '#D7DEEA'};background:${lock ? '#F1F5F9' : P.g === g ? '#1E3A8A' : '#fff'};color:${lock ? '#94A3B8' : P.g === g ? '#fff' : '#334155'};font:inherit;font-weight:800;font-size:13px;cursor:${lock ? 'not-allowed' : 'pointer'}">${lb}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>
+      ${mx != null ? `<div class="m-sub" style="font-size:12.5px;margin-top:6px">Grades above ${mx === 0 ? 'KG' : 'Grade ' + mx} (the student's grade) are locked.</div>` : ''}
+      <label class="m-f" style="margin-top:10px"><input id="msQ" placeholder="Search outcomes and indicators" value="${E(P.q || '')}"></label>
+      ${list || '<div class="m-sub" style="margin-top:12px">No outcomes for this subject and grade.</div>'}
+      <div style="position:sticky;bottom:10px;margin-top:14px;background:#0F172A;color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(15,23,42,.3)"><b style="flex:1">${P.sel.length} selected</b><button type="button" data-m="pkSend" ${P.sel.length && !M.busy ? '' : 'disabled'} style="height:42px;border-radius:12px;border:0;background:#fff;color:#1E3A8A;font:inherit;font-weight:800;padding:0 16px;cursor:pointer;opacity:${P.sel.length ? 1 : .5}">${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button></div>
+      ${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}</div>`;
   }
   function vAdd() {
     const f = M.form;
     const body = f === 'observation' ? `<label class="m-f">Date<input id="msD" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="m-f">What did you observe?<textarea id="msT" dir="auto" placeholder="Behaviour, participation, what helped, what was hard…"></textarea></label>`
       : f === 'suggest_goal' ? `<label class="m-f">Subject<select id="msS">${['English', 'Dhivehi', 'Mathematics', 'Science', 'Islam', 'Social / behaviour', 'Other'].map(s => `<option>${s}</option>`).join('')}</select></label><label class="m-f">Suggested goal<textarea id="msT" dir="auto" placeholder="e.g. Reads 10 sight words from the class word wall"></textarea></label><label class="m-f">Why? (optional)<input id="msR" dir="auto" placeholder="What you noticed in class"></label>`
       : `<label class="m-f">Recommendation for the SEN teacher<textarea id="msT" dir="auto" placeholder="e.g. Seat near the board, give instructions one step at a time…"></textarea></label>`;
-    return `<div class="m-card"><h2>Send to the SEN teacher</h2><div class="m-seg">${[['observation', 'Observation'], ['suggest_goal', 'Suggest a goal'], ['recommendation', 'Recommendation']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-m="form" data-v="${k}">${l}</button>`).join('')}</div>
+    return `<div class="m-card"><h2>Send to the SEN teacher</h2><div class="m-seg" style="grid-template-columns:1fr 1fr">${[['observation', 'Observation'], ['recommendation', 'Recommendation']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-m="form" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}<label class="m-f">Your name<input id="msN2" value="${E(myName())}" placeholder="e.g. Ms Aishath, Grade 3 class teacher"></label>
       ${M.msg ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}
       <button class="m-btn" data-m="send" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send'}</button>
-      <div class="m-sub" style="margin-top:10px">The SEN teacher reviews everything you send. Suggested goals are added to the ICP only if they approve them.</div></div>`;
+      <div class="m-sub" style="margin-top:10px">The SEN teacher reads everything you send. To add goals, use <b>My goals → Choose indicators</b>.</div></div>`;
   }
   function itemBody(i) {
     const p = i.payload || {};
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
+    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `${g.subject} · ${g.code || ''} · ${g.text}`).join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19499,11 +19526,11 @@ body{overflow-anchor:none}
   function vView() {
     const d = M.d, st = d.student || {}, ini = String(st.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
     const waiting = (d.items || []).filter(i => i.status === 'new').length;
-    const body = M.tab === 'icp' ? (icpPagesHtml(d) || vGoals(d)) : M.tab === 'goals' ? vGoals(d) : M.tab === 'add' ? vAdd() : vMine(d);
+    const body = M.tab === 'icp' ? (icpPagesHtml(d) || vGoals(d)) : M.tab === 'goals' ? (M.pk ? vPick(d) : vGoals(d)) : M.tab === 'add' ? vAdd() : vMine(d);
     return `<div class="m-w"><div class="m-top">${window.imvWord ? imvWord(110) : '<b>IncluMV</b>'}<span class="m-sp"></span><button class="m-lnk" data-m="reload">↻ Refresh</button><button class="m-lnk" data-m="out">Close</button></div>
       <div class="m-card"><div class="m-hd"><div class="m-av">${E(ini)}</div><div><span class="m-badge">Shared ICP · view only</span><h1 style="margin:6px 0 2px">${E(st.name || 'Student')}</h1><div class="m-sub">${E([st.grade, d.school].filter(Boolean).join(' · '))}</div></div></div>
         <div class="m-sub" style="margin-top:10px">Shared by ${E(d.sen_teacher || 'the SEN teacher')}${d.teacher_label ? ' with ' + E(d.teacher_label) : ''} · access until ${E(fmt(d.expires_at))}</div></div>
-      <div class="m-tabs" role="tablist">${[['icp', 'ICP'], ['goals', 'Goals & progress'], ['add', 'Send an update'], ['mine', 'Sent' + (waiting ? `<em>${waiting}</em>` : '')]].map(([k, l]) => `<button role="tab" class="${M.tab === k ? 'on' : ''}" data-m="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="m-tabs" role="tablist">${[['icp', 'ICP'], ['goals', 'My goals'], ['add', 'Send an update'], ['mine', 'Sent' + (waiting ? `<em>${waiting}</em>` : '')]].map(([k, l]) => `<button role="tab" class="${M.tab === k ? 'on' : ''}" data-m="tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}</div>`;
   }
   function draw() {
@@ -19515,6 +19542,7 @@ body{overflow-anchor:none}
     const c = document.getElementById('msC'); if (c) { c.oninput = () => { const v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); c.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; M.code = c.value; }; }
     const p = document.getElementById('msP'); if (p) { p.oninput = () => { p.value = p.value.replace(/\D/g, '').slice(0, 8); }; p.onkeydown = e => { if (e.key === 'Enter') go(); }; if (M.code) setTimeout(() => p.focus(), 50); else if (c) setTimeout(() => c.focus(), 50); }
     el.querySelectorAll('[data-m-note]').forEach(i => i.oninput = () => { M.note[i.dataset.mNote] = i.value; });
+    const qq = document.getElementById('msQ'); if (qq) { qq.oninput = () => { M.pk.q = qq.value; const pos = qq.selectionStart; draw(); const n = document.getElementById('msQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }; }
   }
   async function go() {
     const c = (document.getElementById('msC') || {}).value || '', p = (document.getElementById('msP') || {}).value || '';
@@ -19557,6 +19585,20 @@ body{overflow-anchor:none}
     if (m === 'tab') { M.tab = b.dataset.v; M.msg = ''; M.err = ''; const el = document.getElementById('msv'); draw(); if (el) el.scrollTop = 0; return; }
     if (m === 'form') { M.form = b.dataset.v; M.msg = ''; M.err = ''; return draw(); }
     if (m === 'rate') { const k = b.dataset.k; if (M.rate[k] === b.dataset.v) delete M.rate[k]; else M.rate[k] = b.dataset.v; M.msg = ''; return draw(); }
+    if (m === 'pk') { const mx = stGrade(M.d); M.pk = { subj: 'English', g: mx == null ? '1' : mx === 0 ? 'Foundation' : String(Math.min(6, mx)), q: '', sel: [], open: {} }; M.err = ''; M.msg = ''; draw(); const el = document.getElementById('msv'); if (el) el.scrollTop = 0; return; }
+    if (m === 'pkX') { M.pk = null; M.err = ''; return draw(); }
+    if (m === 'pkS') { M.pk.subj = b.dataset.v; M.pk.open = {}; return draw(); }
+    if (m === 'pkG') { if (b.dataset.lock) { const mx = stGrade(M.d); M.err = (b.dataset.v === 'Foundation' ? 'KG' : 'Grade ' + b.dataset.v) + ' is above the student\'s grade (' + (mx === 0 ? 'KG' : 'Grade ' + mx) + ').'; return draw(); } M.pk.g = b.dataset.v; M.pk.open = {}; M.err = ''; return draw(); }
+    if (m === 'pkO') { M.pk.open[b.dataset.v] = !M.pk.open[b.dataset.v]; return draw(); }
+    if (m === 'pkT') { const i = M.pk.sel.indexOf(b.dataset.v); if (i >= 0) M.pk.sel.splice(i, 1); else M.pk.sel.push(b.dataset.v); return draw(); }
+    if (m === 'pkSend') {
+      const author = myName() || (M.d && M.d.teacher_label) || 'Mainstream teacher';
+      const cur = window.IHS_cur ? IHS_cur() : [];
+      const goals = M.pk.sel.map(id => { const mm = id.match(/^c:(.+):(\d+)$/), c = mm && cur.find(x => x.id === mm[1]); return c ? { id, subject: c.s, grade: c.g, code: c.c, outcome: c.o, text: c.ind[+mm[2]] } : null; }).filter(Boolean);
+      if (!goals.length) return;
+      if (await submit('suggest_goal', { goals, subject: goals[0].subject, text: goals.map(g => g.text).join('\n') }, author)) { M.pk = null; M.msg = goals.length + ' goal(s) sent. They appear in My goals after the SEN teacher approves them.'; draw(); }
+      return;
+    }
     if (m === 'sendProg') {
       const author = saveName('msN1'); if (!author) { M.err = 'Type your name so the SEN teacher knows who sent it.'; return draw(); }
       const outs = ((M.d.icp || {}).outs || []).filter(b => b && (b.i1 || b.o1)), entries = [];
@@ -19597,7 +19639,7 @@ body{overflow-anchor:none}
   const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
-  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Suggested goal', recommendation: 'Recommendation' };
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation' };
   const STL = { new: 'New', approved: 'Approved', rejected: 'Rejected', reviewed: 'Seen' };
   const SH = {};            // per student: { list, items, at, busy, err, log: {} }
   let NEW = null;           // the code and PIN just made (shown once)
@@ -19619,6 +19661,7 @@ body{overflow-anchor:none}
   function itemText(i) {
     const p = i.payload || {};
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
+    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `• ${g.subject} · ${g.code || ''}: ${g.text}`).join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19639,7 +19682,7 @@ body{overflow-anchor:none}
         <div style="display:flex;flex-direction:column;gap:6px">${s.status === 'active' || s.status === 'locked' ? `<button class="sh-btn sm r" data-a="shRevoke" data-v="${E(s.id)}">Remove access</button><button class="sh-btn sm g" data-a="shRenew" data-v="${E(s.id)}">New code</button>` : ''}<button class="sh-btn sm g" data-a="shLog" data-v="${E(s.id)}">${(x.log || {})[s.id] ? 'Hide activity' : 'Activity'}</button></div></div>`).join('') : '<div class="sh-s">Nobody has access yet.</div>';
     const items = I.length ? I.map(i => `<div class="sh-it"><div class="sh-ih"><span class="sh-k">${E(KIND[i.kind] || i.kind)}</span><span class="sh-st ${i.status === 'new' ? 'active' : 'expired'}">${E(STL[i.status] || i.status)}</span><span>${E(fmtT(i.created_at))}</span><span>· ${E(i.author || i.teacher_label || 'Mainstream teacher')}</span></div>
         <div class="sh-b" dir="auto">${E(itemText(i))}</div>${i.review_note ? `<div class="sh-s" style="margin:6px 0 0">Your note: ${E(i.review_note)}</div>` : ''}
-        ${i.status === 'new' ? `<div class="sh-ac">${i.kind === 'suggest_goal' ? `<button class="sh-btn sm" data-a="shApprove" data-v="${i.id}">Approve · add to ICP</button><button class="sh-btn sm r" data-a="shReject" data-v="${i.id}">Reject</button>`
+        ${i.status === 'new' ? `<div class="sh-ac">${i.kind === 'suggest_goal' ? `<button class="sh-btn sm" data-a="shApprove" data-v="${i.id}">${((i.payload || {}).goals || []).length ? 'Approve ' + i.payload.goals.length + ' goal' + (i.payload.goals.length === 1 ? '' : 's') + ' · add to ICP' : 'Approve · add to ICP'}</button><button class="sh-btn sm r" data-a="shReject" data-v="${i.id}">Reject</button>`
           : i.kind === 'progress' ? `<button class="sh-btn sm" data-a="shApply" data-v="${i.id}">Apply to report book</button><button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`
           : `<button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`}</div>` : ''}</div>`).join('') : '<div class="sh-s">Nothing yet. Observations, progress, goal ideas and recommendations from mainstream teachers appear here.</div>';
     return `<div class="between"><h1>Mainstream teacher access</h1></div>
@@ -19704,6 +19747,16 @@ body{overflow-anchor:none}
   ACT.shReject = d => { if (!confirm('Reject this suggested goal?')) return; review(d.v, 'rejected', 'Not added to the ICP'); };
   ACT.shApprove = d => {
     const i = itemOf(d.v), st = stOf(sidNow()); if (!i || !st) return;
+    const who = String(i.teacher_label || i.author || 'Mainstream teacher').trim();
+    if (((i.payload || {}).goals || []).length) {
+      /* indicators the mainstream teacher chose: they become ICP goals with them as the responsible person */
+      st.goals = st.goals || []; st.goalPerson = st.goalPerson || {}; let n = 0;
+      i.payload.goals.forEach(g => { if (!/^c:.+:\d+$/.test(g.id || '')) return; if (!st.goals.includes(g.id)) { st.goals.push(g.id); st.goalPerson[g.id] = who; n++; } });
+      try { if (window.ihsSyncIcp) ihsSyncIcp(st); } catch (e) { }
+      save(); toast(n + ' goal' + (n === 1 ? '' : 's') + ' added to the ICP for ' + who);
+      review(d.v, 'approved', 'Added to the ICP');
+      return;
+    }
     const p = i.payload || {}, subj = ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(p.subject) ? p.subject : (/[ހ-޿]/.test(p.text || '') ? 'Dhivehi' : 'English');
     const text = String(p.text || '').trim(); if (!text) return;
     DB.custom = DB.custom || [];
