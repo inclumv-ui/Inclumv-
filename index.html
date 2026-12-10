@@ -19415,7 +19415,7 @@ body{overflow-anchor:none}
   const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const strip = t => String(t || '').replace(/^[•\-\s]+/, '').replace(/^[a-zހ-ޥ][.)]\s*/i, '').trim();
   const lines = t => String(t || '').split('\n').map(strip).filter(Boolean);
-  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation' };
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation', icp_info: 'ICP details', signature: 'Signature' };
   const STL = { new: 'Waiting', approved: 'Approved', rejected: 'Not accepted', reviewed: 'Seen' };
   const RATE = [['FA', 'Fully achieved'], ['MA', 'Mostly achieved'], ['A', 'Achieving']];
 
@@ -19426,7 +19426,7 @@ body{overflow-anchor:none}
     if (!r.ok) throw new Error((d && d.message) || 'Something went wrong. Try again.');
     return d;
   }
-  const M = { view: 'form', code: '', err: '', busy: false, d: null, tab: 'icp', form: 'observation', rate: {}, note: {}, msg: '', pk: null };
+  const M = { view: 'form', code: '', err: '', busy: false, d: null, tab: 'icp', form: 'observation', rate: {}, note: {}, msg: '', pk: null, fill: {}, msgAt: '', errAt: '' };
   const tok = () => { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } };
   const setTok = t => { try { t ? sessionStorage.setItem(TK, t) : sessionStorage.removeItem(TK); } catch (e) { } };
   const myName = () => { try { return localStorage.getItem(NK) || ''; } catch (e) { return ''; } };
@@ -19497,8 +19497,58 @@ body{overflow-anchor:none}
       ${mx != null ? `<div class="m-sub" style="font-size:12.5px;margin-top:6px">Grades above ${mx === 0 ? 'KG' : 'Grade ' + mx} (the student's grade) are locked.</div>` : ''}
       <label class="m-f" style="margin-top:10px"><input id="msQ" placeholder="Search outcomes and indicators" value="${E(P.q || '')}"></label>
       ${list || '<div class="m-sub" style="margin-top:12px">No outcomes for this subject and grade.</div>'}
-      <div style="position:sticky;bottom:10px;margin-top:14px;background:#0F172A;color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(15,23,42,.3)"><b style="flex:1">${P.sel.length} selected</b><button type="button" data-m="pkSend" ${P.sel.length && !M.busy ? '' : 'disabled'} style="height:42px;border-radius:12px;border:0;background:#fff;color:#1E3A8A;font:inherit;font-weight:800;padding:0 16px;cursor:pointer;opacity:${P.sel.length ? 1 : .5}">${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button></div>
+      <div class="m-goal" style="margin-top:14px;background:#F8FAFD"><b>＋ Add your own indicator</b><div class="m-sub" style="font-size:13px">When the one you need is not in the list (${E(P.subj === 'Mathematics' ? 'Maths' : P.subj)}, ${E(P.g === 'Foundation' ? 'KG' : 'Grade ' + P.g)}).</div>
+        <label class="m-f">Outcome (optional)<input data-pkf="ownO" value="${E(P.ownO || '')}" dir="auto" placeholder="e.g. Read short texts with understanding"></label>
+        <label class="m-f">Indicator<input data-pkf="ownT" value="${E(P.ownT || '')}" dir="auto" placeholder="e.g. Reads 10 sight words from the word wall"></label>
+        <button type="button" class="m-btn m-g" data-m="pkOwn" style="height:44px;margin-top:10px">Add to my selection</button>
+        ${(P.own || []).length ? `<div style="margin-top:10px">${P.own.map((x, i) => `<div style="display:flex;gap:8px;align-items:center;border:1px solid #1E3A8A;background:#EEF3FF;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:13.5px"><span style="flex:1" dir="auto">${E(x.subject)} · ${E(x.text)}</span><button type="button" data-m="pkOwnX" data-v="${i}" style="border:0;background:#FDECEC;color:#B91C1C;border-radius:8px;width:28px;height:28px;font-size:16px;cursor:pointer">×</button></div>`).join('')}</div>` : ''}</div>
+      <div style="position:sticky;bottom:10px;margin-top:14px;background:#0F172A;color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(15,23,42,.3)"><b style="flex:1">${P.sel.length + (P.own || []).length} selected</b><button type="button" data-m="pkSend" ${(P.sel.length || (P.own || []).length) && !M.busy ? '' : 'disabled'} style="height:42px;border-radius:12px;border:0;background:#fff;color:#1E3A8A;font:inherit;font-weight:800;padding:0 16px;cursor:pointer;opacity:${P.sel.length || (P.own || []).length ? 1 : .5}">${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button></div>
       ${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}</div>`;
+  }
+  const PRES_L = ['English Language', 'Dhivehi Language', 'Mathematics', 'Islam', 'Quran', 'Others'];
+  const COMP_L = ['Practicing Islam', 'Understanding & Managing Self', 'Thinking Critically & Creatively', 'Relating to People', 'Making Meaning', 'Living a Healthy Life', 'Using Sustainable Practices', 'Using Technology & the Media', 'Others'];
+  const fv = (id, def) => M.fill[id] != null ? M.fill[id] : (def || '');
+  function vFill(d) {
+    const o = d.icp || {}, pres = o.pres || {}, comp = o.comp || {}, today = new Date().toISOString().slice(0, 10);
+    const nm = fv('msSN', myName() || d.teacher_label || ''), me = String(nm).trim().toLowerCase();
+    const signed = (o.team || []).find(r => r && r.sig && String(r.n || '').trim().toLowerCase() === me && me);
+    const pendingSig = (d.items || []).find(i => i.kind === 'signature' && i.status === 'new');
+    return `<div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">What the student can do now in your lessons. Add to what is already written.</div>
+        ${PRES_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:76px">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>`).join('')}
+        <details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
+        ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:64px">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>`).join('')}</details>
+        ${M.msg && M.msgAt === 'fill' ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err && M.errAt === 'fill' ? `<div class="m-err">${E(M.err)}</div>` : ''}
+        <button class="m-btn" data-m="sendFill" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button>
+        <div class="m-sub" style="margin-top:8px">The SEN teacher adds it to the ICP with one tap.</div></div>
+      <div class="m-card"><h2>Sign the ICP</h2><div class="m-sub">Your name, signature and today's date go into <b>ICP team participants</b> automatically.</div>
+        ${signed ? `<div class="m-ok">✓ Signed as ${E(signed.n)}${signed.d ? ' on ' + E(fmt(signed.d)) : ''}. You can sign again to replace it.</div>` : pendingSig ? `<div class="m-ok">Signature sent. It appears in the ICP when the SEN teacher opens IncluMV.</div>` : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="m-f">Your name<input id="msSN" data-mf="msSN" value="${E(nm)}" placeholder="Full name"></label><label class="m-f">Designation<input id="msSD" data-mf="msSD" value="${E(fv('msSD', 'Mainstream teacher'))}"></label></div>
+        <label class="m-f">Date<input id="msSDt" type="date" value="${today}" disabled></label>
+        <div class="m-f" style="margin-top:14px">Signature</div>
+        <div style="position:relative;border:1.5px dashed #9DB2E0;border-radius:16px;background:#FBFCFF;margin-top:7px;touch-action:none"><canvas id="msSig" style="display:block;width:100%;height:180px;border-radius:16px;cursor:crosshair"></canvas><div style="position:absolute;left:18px;right:18px;bottom:38px;border-bottom:1.5px solid #CBD5E1;pointer-events:none"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="m-btn m-g" data-m="sigClear">Clear</button><button class="m-btn" data-m="sign" ${M.busy ? 'disabled' : ''}>Sign and send</button></div>
+        ${M.msg && M.msgAt === 'sig' ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err && M.errAt === 'sig' ? `<div class="m-err">${E(M.err)}</div>` : ''}</div>`;
+  }
+  function sigPadInit() {
+    const cv = document.getElementById('msSig'); if (!cv) return;
+    const dpr = Math.max(1, window.devicePixelRatio || 1), bx = cv.getBoundingClientRect();
+    cv.width = Math.round(bx.width * dpr); cv.height = Math.round(bx.height * dpr);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0B1F4D'; g.lineWidth = 2.4;
+    let on = false, last = null; cv.__ink = false;
+    const pt = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); on = true; last = pt(e); g.beginPath(); g.arc(last.x, last.y, 1.2, 0, 7); g.fillStyle = '#0B1F4D'; g.fill(); cv.__ink = true; });
+    cv.addEventListener('pointermove', e => { if (!on) return; e.preventDefault(); const q = pt(e); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(q.x, q.y); g.stroke(); last = q; cv.__ink = true; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => cv.addEventListener(k, () => { on = false; }));
+  }
+  function sigData() {
+    const cv = document.getElementById('msSig'); if (!cv || !cv.__ink) return null;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0 || y1 <= y0) return null;
+    const m = 10; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W, x1 + m); y1 = Math.min(H, y1 + m);
+    const sw = x1 - x0, sh = y1 - y0, k = Math.min(1, 360 / sw, 120 / sh), out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(sw * k)); out.height = Math.max(1, Math.round(sh * k)); out.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
   }
   function vAdd() {
     const f = M.form;
@@ -19514,7 +19564,9 @@ body{overflow-anchor:none}
   function itemBody(i) {
     const p = i.payload || {};
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
-    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `${g.subject} · ${g.code || ''} · ${g.text}`).join('\n');
+    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `${g.subject} · ${g.code || 'own'} · ${g.text}`).join('\n');
+    if (i.kind === 'signature') return `Signed as ${p.name || ''}${p.des ? ' · ' + p.des : ''}${p.date ? ' · ' + fmt(p.date) : ''}`;
+    if (i.kind === 'icp_info') return [...Object.entries(p.pres || {}).map(([k, v]) => `${PRES_L[k] || 'Present level'}: ${v}`), ...Object.entries(p.comp || {}).map(([k, v]) => `${COMP_L[k] || 'Skills'}: ${v}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19526,11 +19578,11 @@ body{overflow-anchor:none}
   function vView() {
     const d = M.d, st = d.student || {}, ini = String(st.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
     const waiting = (d.items || []).filter(i => i.status === 'new').length;
-    const body = M.tab === 'icp' ? (icpPagesHtml(d) || vGoals(d)) : M.tab === 'goals' ? (M.pk ? vPick(d) : vGoals(d)) : M.tab === 'add' ? vAdd() : vMine(d);
+    const body = M.tab === 'icp' ? (icpPagesHtml(d) || vGoals(d)) : M.tab === 'goals' ? (M.pk ? vPick(d) : vGoals(d)) : M.tab === 'fill' ? vFill(d) : M.tab === 'add' ? vAdd() : vMine(d);
     return `<div class="m-w"><div class="m-top">${window.imvWord ? imvWord(110) : '<b>IncluMV</b>'}<span class="m-sp"></span><button class="m-lnk" data-m="reload">↻ Refresh</button><button class="m-lnk" data-m="out">Close</button></div>
       <div class="m-card"><div class="m-hd"><div class="m-av">${E(ini)}</div><div><span class="m-badge">Shared ICP · view only</span><h1 style="margin:6px 0 2px">${E(st.name || 'Student')}</h1><div class="m-sub">${E([st.grade, d.school].filter(Boolean).join(' · '))}</div></div></div>
         <div class="m-sub" style="margin-top:10px">Shared by ${E(d.sen_teacher || 'the SEN teacher')}${d.teacher_label ? ' with ' + E(d.teacher_label) : ''} · access until ${E(fmt(d.expires_at))}</div></div>
-      <div class="m-tabs" role="tablist">${[['icp', 'ICP'], ['goals', 'My goals'], ['add', 'Send an update'], ['mine', 'Sent' + (waiting ? `<em>${waiting}</em>` : '')]].map(([k, l]) => `<button role="tab" class="${M.tab === k ? 'on' : ''}" data-m="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="m-tabs" role="tablist">${[['icp', 'ICP'], ['goals', 'My goals'], ['fill', 'Fill & sign'], ['add', 'Send an update'], ['mine', 'Sent' + (waiting ? `<em>${waiting}</em>` : '')]].map(([k, l]) => `<button role="tab" class="${M.tab === k ? 'on' : ''}" data-m="tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}</div>`;
   }
   function draw() {
@@ -19542,6 +19594,9 @@ body{overflow-anchor:none}
     const c = document.getElementById('msC'); if (c) { c.oninput = () => { const v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); c.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; M.code = c.value; }; }
     const p = document.getElementById('msP'); if (p) { p.oninput = () => { p.value = p.value.replace(/\D/g, '').slice(0, 8); }; p.onkeydown = e => { if (e.key === 'Enter') go(); }; if (M.code) setTimeout(() => p.focus(), 50); else if (c) setTimeout(() => c.focus(), 50); }
     el.querySelectorAll('[data-m-note]').forEach(i => i.oninput = () => { M.note[i.dataset.mNote] = i.value; });
+    el.querySelectorAll('[data-mf]').forEach(i => i.oninput = () => { M.fill[i.dataset.mf] = i.value; if (i.dataset.mf === 'msSN') { try { localStorage.setItem(NK, i.value.trim()); } catch (e) { } } });
+    sigPadInit();
+    el.querySelectorAll('[data-pkf]').forEach(i => i.oninput = () => { if (M.pk) M.pk[i.dataset.pkf] = i.value; });
     const qq = document.getElementById('msQ'); if (qq) { qq.oninput = () => { M.pk.q = qq.value; const pos = qq.selectionStart; draw(); const n = document.getElementById('msQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }; }
   }
   async function go() {
@@ -19585,6 +19640,31 @@ body{overflow-anchor:none}
     if (m === 'tab') { M.tab = b.dataset.v; M.msg = ''; M.err = ''; const el = document.getElementById('msv'); draw(); if (el) el.scrollTop = 0; return; }
     if (m === 'form') { M.form = b.dataset.v; M.msg = ''; M.err = ''; return draw(); }
     if (m === 'rate') { const k = b.dataset.k; if (M.rate[k] === b.dataset.v) delete M.rate[k]; else M.rate[k] = b.dataset.v; M.msg = ''; return draw(); }
+    if (m === 'sendFill') {
+      const o = M.d.icp || {}, pres = {}, comp = {}; let n = 0;
+      PRES_L.forEach((_, i) => { const v = ((document.getElementById('msPres' + i) || {}).value || '').trim(); if (v !== String((o.pres || {})[i] || '').trim()) { pres[i] = v.slice(0, 1500); n++; } });
+      COMP_L.forEach((_, i) => { const v = ((document.getElementById('msComp' + i) || {}).value || '').trim(); if (v !== String((o.comp || {})[i] || '').trim()) { comp[i] = v.slice(0, 1500); n++; } });
+      M.msgAt = M.errAt = 'fill';
+      if (!n) { M.err = 'Nothing changed yet. Write in a box first.'; return draw(); }
+      const author = myName() || M.d.teacher_label || 'Mainstream teacher';
+      if (await submit('icp_info', { pres, comp }, author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
+      return;
+    }
+    if (m === 'sigClear') { const cv = document.getElementById('msSig'); if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.__ink = false; } return; }
+    if (m === 'sign') {
+      M.msgAt = M.errAt = 'sig';
+      const name = ((document.getElementById('msSN') || {}).value || '').trim(), des = ((document.getElementById('msSD') || {}).value || '').trim() || 'Mainstream teacher';
+      if (!name) { M.err = 'Type your name.'; return draw(); }
+      const sig = sigData(); if (!sig) { M.msg = ''; M.err = 'Sign in the box first.'; return draw(); }
+      try { localStorage.setItem(NK, name); } catch (e) { }
+      if (await submit('signature', { name: name.slice(0, 120), des: des.slice(0, 120), date: new Date().toISOString().slice(0, 10), sig }, name)) { M.msgAt = 'sig'; M.msg = 'Signed. Your name, signature and date go into ICP team participants.'; draw(); }
+      return;
+    }
+    if (m === 'pkOwn') {
+      const t = String(M.pk.ownT || '').trim(); if (t.length < 4) { M.err = 'Type the indicator.'; return draw(); }
+      M.pk.own = M.pk.own || []; M.pk.own.push({ subject: M.pk.subj, grade: M.pk.g, outcome: String(M.pk.ownO || '').trim().slice(0, 400), text: t.slice(0, 400) }); M.pk.ownT = ''; M.err = ''; return draw();
+    }
+    if (m === 'pkOwnX') { M.pk.own.splice(+b.dataset.v, 1); return draw(); }
     if (m === 'pk') { const mx = stGrade(M.d); M.pk = { subj: 'English', g: mx == null ? '1' : mx === 0 ? 'Foundation' : String(Math.min(6, mx)), q: '', sel: [], open: {} }; M.err = ''; M.msg = ''; draw(); const el = document.getElementById('msv'); if (el) el.scrollTop = 0; return; }
     if (m === 'pkX') { M.pk = null; M.err = ''; return draw(); }
     if (m === 'pkS') { M.pk.subj = b.dataset.v; M.pk.open = {}; return draw(); }
@@ -19594,7 +19674,7 @@ body{overflow-anchor:none}
     if (m === 'pkSend') {
       const author = myName() || (M.d && M.d.teacher_label) || 'Mainstream teacher';
       const cur = window.IHS_cur ? IHS_cur() : [];
-      const goals = M.pk.sel.map(id => { const mm = id.match(/^c:(.+):(\d+)$/), c = mm && cur.find(x => x.id === mm[1]); return c ? { id, subject: c.s, grade: c.g, code: c.c, outcome: c.o, text: c.ind[+mm[2]] } : null; }).filter(Boolean);
+      const goals = M.pk.sel.map(id => { const mm = id.match(/^c:(.+):(\d+)$/), c = mm && cur.find(x => x.id === mm[1]); return c ? { id, subject: c.s, grade: c.g, code: c.c, outcome: c.o, text: c.ind[+mm[2]] } : null; }).filter(Boolean).concat((M.pk.own || []).map(x => ({ id: 'own', custom: true, subject: x.subject, grade: x.grade, code: '', outcome: x.outcome, text: x.text })));
       if (!goals.length) return;
       if (await submit('suggest_goal', { goals, subject: goals[0].subject, text: goals.map(g => g.text).join('\n') }, author)) { M.pk = null; M.msg = goals.length + ' goal(s) sent. They appear in My goals after the SEN teacher approves them.'; draw(); }
       return;
@@ -19639,7 +19719,9 @@ body{overflow-anchor:none}
   const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
-  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation' };
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation', icp_info: 'ICP details', signature: 'Signed the ICP' };
+  const PRES_L = ['English Language', 'Dhivehi Language', 'Mathematics', 'Islam', 'Quran', 'Others'];
+  const COMP_L = ['Practicing Islam', 'Understanding & Managing Self', 'Thinking Critically & Creatively', 'Relating to People', 'Making Meaning', 'Living a Healthy Life', 'Using Sustainable Practices', 'Using Technology & the Media', 'Others'];
   const STL = { new: 'New', approved: 'Approved', rejected: 'Rejected', reviewed: 'Seen' };
   const SH = {};            // per student: { list, items, at, busy, err, log: {} }
   let NEW = null;           // the code and PIN just made (shown once)
@@ -19651,17 +19733,36 @@ body{overflow-anchor:none}
     const x = SH[sid] = SH[sid] || {};
     if (x.busy || (!force && x.at && Date.now() - x.at < 20000)) return;
     x.busy = true;
-    try { const [list, items] = await Promise.all([rpc('imv_share_list', { student_id: sid }), rpc('imv_share_items', { student_id: sid })]); x.list = list || []; x.items = items || []; x.err = ''; }
+    try { const [list, items] = await Promise.all([rpc('imv_share_list', { student_id: sid }), rpc('imv_share_items', { student_id: sid })]); x.list = list || []; x.items = items || []; x.err = ''; await applySigs(x.items); }
     catch (e) { x.err = e.message; }
     x.at = Date.now(); x.busy = false;
     const c = (typeof cur === 'function' && cur()) || ''; if (c === 'icpShare:' + sid || c === 'hxIcpOne:' + sid) keepY();
   }
   const keepY = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+  /* a mainstream teacher's signature goes straight into ICP team participants (name, designation, date, signature) */
+  async function applySigs(items) {
+    const L = (items || []).filter(i => i.kind === 'signature' && i.status === 'new');
+    for (const i of L) {
+      const p = i.payload || {}, st = stOf(i.student_id), o = st && (DB.icpf || {})[st.id]; if (!o || !p.sig || !p.name) continue;
+      o.team = Array.isArray(o.team) && o.team.length ? o.team : [{}, {}, {}, {}, {}];
+      const nm = String(p.name).trim().toLowerCase();
+      let k = o.team.findIndex(r => r && String(r.n || '').trim().toLowerCase() === nm);
+      if (k < 0) k = o.team.findIndex(r => !r || !String(r.n || '').trim());
+      if (k < 0) { o.team.push({}); k = o.team.length - 1; }
+      o.team[k] = Object.assign({}, o.team[k] || {}, { n: p.name, des: p.des || 'Mainstream teacher', d: p.date || String(i.created_at || '').slice(0, 10), sig: p.sig, sigAt: i.created_at });
+      o.updated = new Date().toISOString(); save();
+      try { await rpc('imv_share_review', { item_id: +i.id, status: 'reviewed', note: 'Added to ICP team participants' }); i.status = 'reviewed'; i.review_note = 'Added to ICP team participants'; } catch (e) { }
+    }
+    return L.length;
+  }
+  setTimeout(async () => { try { if (!online()) return; const items = await rpc('imv_share_items', { student_id: null }); if (await applySigs(items)) { const c = (typeof cur === 'function' && cur()) || ''; if (/^(hxIcpOne|icpShare|icpPrev):/.test(c)) keepY(); } } catch (e) { } }, 7000);
 
   function itemText(i) {
     const p = i.payload || {};
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
-    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `• ${g.subject} · ${g.code || ''}: ${g.text}`).join('\n');
+    if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `• ${g.subject} · ${g.code || 'own indicator'}: ${g.text}`).join('\n');
+    if (i.kind === 'signature') return `${p.name || ''}${p.des ? ' · ' + p.des : ''} · ${fmt(p.date || i.created_at)} — added to ICP team participants`;
+    if (i.kind === 'icp_info') return [...Object.entries(p.pres || {}).map(([k, v]) => `Present level · ${PRES_L[k] || ''}: ${v || '(cleared)'}`), ...Object.entries(p.comp || {}).map(([k, v]) => `Skills & strengths · ${COMP_L[k] || ''}: ${v || '(cleared)'}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19681,8 +19782,9 @@ body{overflow-anchor:none}
         ${(x.log || {})[s.id] ? `<div class="sh-log">${(x.log[s.id] || []).map(l => `${E(fmtT(l.at))} · ${E(l.event)}${l.detail && !/^\d+\.\d+|unknown|:/.test(l.detail) ? ' · ' + E(l.detail) : ''}`).join('<br>') || 'No activity yet.'}</div>` : ''}</div>
         <div style="display:flex;flex-direction:column;gap:6px">${s.status === 'active' || s.status === 'locked' ? `<button class="sh-btn sm r" data-a="shRevoke" data-v="${E(s.id)}">Remove access</button><button class="sh-btn sm g" data-a="shRenew" data-v="${E(s.id)}">New code</button>` : ''}<button class="sh-btn sm g" data-a="shLog" data-v="${E(s.id)}">${(x.log || {})[s.id] ? 'Hide activity' : 'Activity'}</button></div></div>`).join('') : '<div class="sh-s">Nobody has access yet.</div>';
     const items = I.length ? I.map(i => `<div class="sh-it"><div class="sh-ih"><span class="sh-k">${E(KIND[i.kind] || i.kind)}</span><span class="sh-st ${i.status === 'new' ? 'active' : 'expired'}">${E(STL[i.status] || i.status)}</span><span>${E(fmtT(i.created_at))}</span><span>· ${E(i.author || i.teacher_label || 'Mainstream teacher')}</span></div>
-        <div class="sh-b" dir="auto">${E(itemText(i))}</div>${i.review_note ? `<div class="sh-s" style="margin:6px 0 0">Your note: ${E(i.review_note)}</div>` : ''}
+        <div class="sh-b" dir="auto">${E(itemText(i))}</div>${i.kind === 'signature' && (i.payload || {}).sig ? `<img src="${E(i.payload.sig)}" alt="Signature" style="height:46px;max-width:200px;object-fit:contain;background:#fff;border:1px solid #E3E8F1;border-radius:10px;padding:2px 8px;margin-top:6px">` : ''}${i.review_note ? `<div class="sh-s" style="margin:6px 0 0">Your note: ${E(i.review_note)}</div>` : ''}
         ${i.status === 'new' ? `<div class="sh-ac">${i.kind === 'suggest_goal' ? `<button class="sh-btn sm" data-a="shApprove" data-v="${i.id}">${((i.payload || {}).goals || []).length ? 'Approve ' + i.payload.goals.length + ' goal' + (i.payload.goals.length === 1 ? '' : 's') + ' · add to ICP' : 'Approve · add to ICP'}</button><button class="sh-btn sm r" data-a="shReject" data-v="${i.id}">Reject</button>`
+          : i.kind === 'icp_info' ? `<button class="sh-btn sm" data-a="shApprove" data-v="${i.id}">Approve · add to ICP</button><button class="sh-btn sm r" data-a="shReject" data-v="${i.id}">Reject</button>`
           : i.kind === 'progress' ? `<button class="sh-btn sm" data-a="shApply" data-v="${i.id}">Apply to report book</button><button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`
           : `<button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`}</div>` : ''}</div>`).join('') : '<div class="sh-s">Nothing yet. Observations, progress, goal ideas and recommendations from mainstream teachers appear here.</div>';
     return `<div class="between"><h1>Mainstream teacher access</h1></div>
@@ -19748,10 +19850,27 @@ body{overflow-anchor:none}
   ACT.shApprove = d => {
     const i = itemOf(d.v), st = stOf(sidNow()); if (!i || !st) return;
     const who = String(i.teacher_label || i.author || 'Mainstream teacher').trim();
+    if (i.kind === 'icp_info') {
+      const o = (DB.icpf || {})[st.id] || (window.IHS && IHS.icps ? (IHS.icps()[st.id]) : null); if (!o) return toast('Open this student\'s ICP once first.');
+      const p = i.payload || {}; o.pres = o.pres || {}; o.comp = o.comp || {};
+      Object.entries(p.pres || {}).forEach(([k, v]) => { o.pres[k] = String(v || ''); });
+      Object.entries(p.comp || {}).forEach(([k, v]) => { o.comp[k] = String(v || ''); });
+      o.updated = new Date().toISOString(); save(); toast('Added to the ICP');
+      review(d.v, 'approved', 'Added to the ICP'); return;
+    }
     if (((i.payload || {}).goals || []).length) {
       /* indicators the mainstream teacher chose: they become ICP goals with them as the responsible person */
       st.goals = st.goals || []; st.goalPerson = st.goalPerson || {}; let n = 0;
-      i.payload.goals.forEach(g => { if (!/^c:.+:\d+$/.test(g.id || '')) return; if (!st.goals.includes(g.id)) { st.goals.push(g.id); st.goalPerson[g.id] = who; n++; } });
+      i.payload.goals.forEach(g => {
+        let id = g.id;
+        if (g.custom) {
+          const text = String(g.text || '').trim(); if (!text) return; DB.custom = DB.custom || [];
+          let c = DB.custom.find(x => x.subj === g.subject && String(x.text).toLowerCase() === text.toLowerCase());
+          if (!c) { c = { id: 'ms-' + (typeof uid === 'function' ? uid() : Date.now().toString(36)), subj: ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(g.subject) ? g.subject : 'English', text, out: String(g.outcome || '').trim(), g: g.grade || '', from: 'mainstream teacher' }; DB.custom.push(c); }
+          id = c.id;
+        } else if (!/^c:.+:\d+$/.test(id || '')) return;
+        if (!st.goals.includes(id)) { st.goals.push(id); st.goalPerson[id] = who; n++; }
+      });
       try { if (window.ihsSyncIcp) ihsSyncIcp(st); } catch (e) { }
       save(); toast(n + ' goal' + (n === 1 ? '' : 's') + ' added to the ICP for ' + who);
       review(d.v, 'approved', 'Added to the ICP');
