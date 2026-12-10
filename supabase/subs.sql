@@ -140,3 +140,10 @@ grant execute on function public.imv_sub_me(), public.imv_sub_request(text), pub
 -- public.imv_backup               one copy of each teacher's records (RLS on, no direct access)
 -- public.imv_backup_put(data, summary)   teacher app saves its own copy
 -- public.imv_admin_backups() / imv_admin_backup(uid)   owners: list / open (app: ./?as=<uid>, read-only)
+
+-- ===== Mainstream teacher access to one shared ICP (migrations "mainstream_icp_sharing", "mainstream_share_open_fix") =====
+-- Private tables (imv_private): shares (code sha256 + PIN bcrypt, expiry, revoke, fail_count/locked_until),
+--   share_sessions (12 h tokens, hashed), share_attempts (per-IP throttle: 20 tries / 15 min), share_items (submissions), share_log (audit).
+-- Anonymous (no account): public.imv_share_open(code, pin) · imv_share_get(token) · imv_share_submit(token, kind, author, payload)
+-- SEN teacher (signed in, paid plan): imv_share_create · imv_share_list · imv_share_revoke · imv_share_items · imv_share_review · imv_share_log
+-- The ICP is read live from the SEN teacher's own saved records (imv_backup); no copy of the student is made.

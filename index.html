@@ -19315,5 +19315,430 @@ body{overflow-anchor:none}
   };
 })();
 </script>
+<style id="imv-share-css">
+/* ===== Mainstream teacher access (no account) ===== */
+#msv{position:fixed;inset:0;z-index:2147483500;overflow:auto;background:#F3F6FB;color:#0F172A;font-family:inherit;-webkit-font-smoothing:antialiased}
+#msv *{box-sizing:border-box}
+#msv .m-w{max-width:920px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+#msv .m-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+#msv .m-top .m-sp{flex:1}
+#msv .m-lnk{background:none;border:0;color:#1E3A8A;font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:8px 4px}
+#msv .m-card{background:#fff;border:1px solid #E3E8F1;border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(15,27,45,.04),0 8px 24px rgba(15,27,45,.05);margin-bottom:14px}
+#msv h1{font-size:25px;letter-spacing:-.4px;margin:8px 0 6px;line-height:1.2}
+#msv h2{font-size:18px;margin:0 0 10px}
+#msv .m-sub{color:#64748B;font-size:14px;line-height:1.5}
+#msv .m-badge{display:inline-flex;align-items:center;gap:6px;background:#E8EEFB;color:#1E3A8A;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+#msv label.m-f{display:block;font-size:13.5px;font-weight:700;color:#334155;margin:14px 0 0}
+#msv label.m-f input,#msv label.m-f select,#msv label.m-f textarea{display:block;width:100%;margin-top:7px;border:1px solid #D7DEEA;border-radius:12px;padding:12px 13px;font:inherit;font-size:16px;color:#0F172A;background:#fff;outline:none}
+#msv label.m-f textarea{min-height:110px;resize:vertical;line-height:1.5}
+#msv label.m-f input:focus,#msv label.m-f select:focus,#msv label.m-f textarea:focus{border-color:#1E3A8A;box-shadow:0 0 0 3px rgba(30,58,138,.12)}
+#msv .m-code{font-family:ui-monospace,'SF Mono',Menlo,monospace!important;letter-spacing:3px;text-transform:uppercase;font-size:20px!important}
+#msv .m-pin{letter-spacing:8px;font-size:20px!important}
+#msv .m-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:14px;border:0;background:#1E3A8A;color:#fff;font:inherit;font-weight:800;font-size:15.5px;padding:0 20px;cursor:pointer;width:100%;margin-top:18px}
+#msv .m-btn.m-g{background:#fff;color:#1E3A8A;border:1px solid #D7DEEA}
+#msv .m-btn:disabled{opacity:.55}
+#msv .m-err{background:#FDECEC;color:#991B1B;border:1px solid #F5C2C2;border-radius:12px;padding:11px 13px;font-size:14px;margin-top:14px}
+#msv .m-ok{background:#E7F8EF;color:#065F46;border:1px solid #A7E3C4;border-radius:12px;padding:11px 13px;font-size:14px;margin-top:14px}
+#msv ol.m-how{margin:12px 0 0;padding-left:20px;color:#334155;font-size:14px;line-height:1.7}
+#msv .m-lock{display:flex;gap:10px;align-items:flex-start;margin-top:16px;color:#64748B;font-size:12.5px;line-height:1.5}
+#msv .m-hd{display:flex;gap:14px;align-items:center}
+#msv .m-av{width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,#0A4F56,#1B4E95);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+#msv .m-tabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 14px;scrollbar-width:none}
+#msv .m-tabs button{flex:none;height:42px;border-radius:12px;border:1px solid #E3E8F1;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#475569;padding:0 14px;cursor:pointer}
+#msv .m-tabs button.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+#msv .m-tabs button em{font-style:normal;background:#FDECEC;color:#B91C1C;border-radius:99px;padding:1px 7px;font-size:11px;margin-left:5px}
+#msv .m-pgs{display:flex;flex-direction:column;align-items:center;gap:12px}
+#msv .m-pg{background:#fff;box-shadow:0 4px 18px rgba(15,27,45,.12);border-radius:4px;overflow:hidden}
+#msv .m-goal{border:1px solid #E3E8F1;border-radius:16px;padding:14px;margin-bottom:12px;background:#fff}
+#msv .m-goal .m-gh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#msv .m-tag{background:#EEF2F8;color:#1E3A8A;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:800}
+#msv .m-out{white-space:pre-wrap;font-size:13.5px;color:#334155;line-height:1.5;margin-bottom:8px}
+#msv .m-ind{border-top:1px solid #F1F4F9;padding:10px 0}
+#msv .m-ind .m-t{font-size:14.5px;line-height:1.45;margin-bottom:8px}
+#msv .m-rt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#msv .m-rt button{height:36px;border-radius:10px;border:1px solid #D7DEEA;background:#fff;font:inherit;font-size:12.5px;font-weight:800;color:#475569;padding:0 11px;cursor:pointer}
+#msv .m-rt button.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+#msv .m-rt input{flex:1;min-width:160px;height:36px;border:1px solid #D7DEEA;border-radius:10px;padding:0 10px;font:inherit;font-size:13.5px}
+#msv details.m-more{margin-top:6px}#msv details.m-more summary{cursor:pointer;color:#1E3A8A;font-weight:700;font-size:13.5px;padding:6px 0}
+#msv details.m-more div{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#334155;background:#F8FAFD;border-radius:12px;padding:10px 12px;margin:4px 0 8px}
+#msv .m-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#EEF2F8;border-radius:14px;padding:4px}
+#msv .m-seg button{height:40px;border-radius:11px;border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;color:#475569;cursor:pointer}
+#msv .m-seg button.on{background:#fff;color:#0F172A;box-shadow:0 1px 3px rgba(15,27,45,.12)}
+#msv .m-it{border:1px solid #E3E8F1;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}
+#msv .m-it .m-ih{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#64748B;margin-bottom:6px}
+#msv .m-st{border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:800}
+#msv .m-st.new{background:#E8EEFB;color:#1E3A8A}#msv .m-st.approved{background:#E7F8EF;color:#047857}#msv .m-st.rejected{background:#FDECEC;color:#B91C1C}#msv .m-st.reviewed{background:#F1F5F9;color:#475569}
+#msv .m-it .m-b{white-space:pre-wrap;font-size:14px;line-height:1.5}
+#msv .m-supp{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:720px){#msv .m-supp{grid-template-columns:1fr 1fr}#msv .m-w{padding-top:28px}}
+#msv .m-supp div{background:#F8FAFD;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}#msv .m-supp b{display:block;font-size:12px;color:#64748B;margin-bottom:3px}
+/* landing-page entry */
+.ms-entry{margin-top:18px;border:1.5px dashed #9DB2E0;background:#F5F8FF;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer;width:100%;text-align:left;font:inherit;color:#0F172A}
+.ms-entry i{width:42px;height:42px;border-radius:13px;background:#1E3A8A;color:#fff;display:grid;place-items:center;font-style:normal;font-size:20px;flex:none}
+.ms-entry b{display:block;font-size:15px}.ms-entry small{display:block;color:#64748B;font-size:12.5px;margin-top:2px;line-height:1.4}
+/* SEN teacher: share page */
+.sh-card{background:#fff;border:1px solid #E3E8F1;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.sh-card h3{margin:0 0 4px;font-size:17px}.sh-card .sh-s{color:#64748B;font-size:13.5px;line-height:1.5;margin-bottom:10px}
+.sh-card label{display:block;font-size:13px;font-weight:700;color:#334155;margin-top:12px}
+.sh-card label input,.sh-card label select{display:block;width:100%;margin-top:6px;height:46px;border:1px solid #D7DEEA;border-radius:12px;padding:0 12px;font:inherit;font-size:15px;background:#fff}
+.sh-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sh-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:12px;border:0;background:#1E3A8A;color:#fff;font:inherit;font-weight:800;font-size:14px;padding:0 16px;cursor:pointer}
+.sh-btn.g{background:#fff;color:#1E3A8A;border:1px solid #D7DEEA}.sh-btn.r{background:#fff;color:#B91C1C;border:1px solid #F5C2C2}.sh-btn.sm{height:36px;font-size:13px;padding:0 12px}
+.sh-new{background:linear-gradient(135deg,#0A4F56,#1B4E95);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+.sh-new .sh-kk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.sh-new .sh-kk div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px}.sh-new .sh-kk small{display:block;opacity:.8;font-size:12px}.sh-new .sh-kk b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:22px;letter-spacing:2px;margin-top:4px}
+.sh-new .sh-btn{background:#fff;color:#1E3A8A}
+.sh-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #F1F4F9}.sh-row:first-of-type{border-top:0}
+.sh-row .sh-x{flex:1;min-width:0}.sh-row b{font-size:15px}.sh-row small{display:block;color:#64748B;font-size:12.5px;line-height:1.5}
+.sh-st{border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:800;margin-left:6px}
+.sh-st.active{background:#E7F8EF;color:#047857}.sh-st.expired,.sh-st.revoked{background:#F1F5F9;color:#64748B}.sh-st.locked{background:#FEF3C7;color:#92400E}
+.sh-it{border:1px solid #E3E8F1;border-radius:14px;padding:12px 14px;margin-top:10px}
+.sh-it .sh-ih{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:#64748B;margin-bottom:6px}
+.sh-it .sh-b{white-space:pre-wrap;font-size:14px;line-height:1.5}
+.sh-it .sh-ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sh-k{background:#EEF2F8;color:#1E3A8A;border-radius:8px;padding:3px 9px;font-weight:800}
+.sh-log{background:#F8FAFD;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:12.5px;color:#475569;max-height:220px;overflow:auto}
+.sh-entry{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid #E3E8F1;background:#fff;border-radius:16px;padding:14px;margin:12px 0;font:inherit;color:#0F172A;cursor:pointer}
+.sh-entry i{width:42px;height:42px;border-radius:13px;background:#E8EEFB;color:#1E3A8A;display:grid;place-items:center;font-style:normal;font-size:20px;flex:none}
+.sh-entry b{display:block}.sh-entry small{display:block;color:#64748B;font-size:12.5px}.sh-entry em{margin-left:auto;font-style:normal;background:#B91C1C;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800}
+</style>
+<script>
+/* ==================== Mainstream teacher access to one shared ICP (no account, no login) ==================== */
+(function () {
+  const SBU = 'https://owplipiwewflxcocrcyu.supabase.co', SBK = 'sb_publishable_qrO-n4qtezxZ2aDY6SpJnQ_YQudW2tu';
+  const TK = 'imv-ms-token', NK = 'imv-ms-name';
+  const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+  const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const strip = t => String(t || '').replace(/^[•\-\s]+/, '').replace(/^[a-zހ-ޥ][.)]\s*/i, '').trim();
+  const lines = t => String(t || '').split('\n').map(strip).filter(Boolean);
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Suggested goal', recommendation: 'Recommendation' };
+  const STL = { new: 'Waiting', approved: 'Approved', rejected: 'Not accepted', reviewed: 'Seen' };
+  const RATE = [['FA', 'Fully achieved'], ['MA', 'Mostly achieved'], ['A', 'Achieving']];
+
+  async function anon(fn, body) {
+    let r; try { r = await fetch(SBU + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { throw new Error('No internet connection. Connect and try again.'); }
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && d.message) || 'Something went wrong. Try again.');
+    return d;
+  }
+  const M = { view: 'form', code: '', err: '', busy: false, d: null, tab: 'icp', form: 'observation', rate: {}, note: {}, msg: '' };
+  const tok = () => { try { return sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } };
+  const setTok = t => { try { t ? sessionStorage.setItem(TK, t) : sessionStorage.removeItem(TK); } catch (e) { } };
+  const myName = () => { try { return localStorage.getItem(NK) || ''; } catch (e) { return ''; } };
+
+  function root() { let el = document.getElementById('msv'); if (!el) { el = document.createElement('div'); el.id = 'msv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mainstream teacher access'); document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('submit', e => e.preventDefault()); } document.documentElement.style.overflow = 'hidden'; return el; }
+  function closeAll() { const el = document.getElementById('msv'); if (el) el.remove(); document.documentElement.style.overflow = ''; }
+  window.imvMsOpen = code => { M.view = tok() ? 'load' : 'form'; if (code) M.code = code; M.err = ''; draw(); if (M.view === 'load') refresh(); };
+
+  function vForm() {
+    return `<div class="m-w"><div class="m-top"><button class="m-lnk" data-m="exit">‹ Back</button><span class="m-sp"></span>${window.imvWord ? imvWord(120) : '<b>IncluMV</b>'}</div>
+      <div class="m-card"><span class="m-badge">Mainstream teacher</span><h1>Access a shared ICP</h1>
+        <div class="m-sub">No account, sign-in or subscription is needed. You see only the one student the SEN teacher shared with you.</div>
+        <form id="msF" autocomplete="off"><label class="m-f">ICP sharing code<input id="msC" class="m-code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" value="${E(M.code)}"></label>
+        <label class="m-f">Teacher PIN<input id="msP" class="m-pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••••" autocomplete="one-time-code"></label>
+        ${M.err ? `<div class="m-err" role="alert">${E(M.err)}</div>` : ''}
+        <button class="m-btn" data-m="go" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Checking…' : 'Verify and access'}</button></form>
+        <ol class="m-how"><li>Ask the student's SEN teacher for the <b>ICP sharing code</b> and your <b>teacher PIN</b>.</li><li>Type both above and tap <b>Verify and access</b>.</li><li>Read the ICP, update progress, and send observations, goal ideas or recommendations to the SEN teacher.</li></ol>
+        <div class="m-lock">🔒<span>The code and PIN work only for this one student. After 5 wrong PINs the code locks for 15 minutes. The SEN teacher can end your access at any time.</span></div></div></div>`;
+  }
+  function icpPagesHtml(d) {
+    try {
+      if (!window.IHS || !IHS.icpPages || !d.icp) return '';
+      const keep = DB.icpf && DB.icpf.__ms, sch = DB.school;
+      DB.icpf = DB.icpf || {}; DB.icpf.__ms = JSON.parse(JSON.stringify(d.icp)); if (d.school) DB.school = d.school;
+      let pages = [];
+      try { pages = IHS.icpPages({ id: '__ms', name: d.student.name || '', cls: '' }); } finally { if (keep) DB.icpf.__ms = keep; else delete DB.icpf.__ms; DB.school = sch; }
+      const w = Math.min(860, (document.getElementById('msv') || document.body).clientWidth - 32), k = Math.min(1, w / 794);
+      return `<style>${IHS.ICSS || ''}</style><div class="m-pgs">${pages.map(p => `<div class="m-pg" style="width:${Math.round(794 * k)}px;height:${Math.round(1123 * k)}px"><div style="transform:scale(${k});transform-origin:0 0;width:794px">${p}</div></div>`).join('')}</div>`;
+    } catch (e) { console.warn('ms pages', e); return ''; }
+  }
+  function vGoals(d) {
+    const o = d.icp || {}, outs = (o.outs || []).filter(b => b && (b.i1 || b.o1));
+    const supp = [['Accessible learning environment', o.env], ['Learning materials', o.mat], ['Adult support', o.adult], ['Methodology / delivery', o.method], ['Assessment arrangements', o.assess]].filter(x => String(x[1] || '').trim());
+    const rows = outs.map((b, bi) => {
+      const inds = lines(b.i1).concat(lines(b.i2));
+      return `<div class="m-goal"><div class="m-gh"><span class="m-tag">Goal ${bi + 1}</span><b>${E(b.subj || '')}</b><span class="m-sub">${E(b.grade || '')}</span></div>
+        ${b.o1 ? `<div class="m-out" dir="auto">${E(b.o1)}${b.o2 ? '\n' + E(b.o2) : ''}</div>` : ''}
+        ${inds.map((t, ii) => { const k = bi + ':' + ii, v = M.rate[k] || ''; return `<div class="m-ind"><div class="m-t" dir="auto">${E(t)}</div><div class="m-rt">${RATE.map(([c, l]) => `<button type="button" class="${v === c ? 'on' : ''}" data-m="rate" data-k="${k}" data-v="${c}" title="${l}">${c}</button>`).join('')}<input data-m-note="${k}" placeholder="Note (optional)" value="${E(M.note[k] || '')}"></div></div>`; }).join('')}
+        ${b.proc ? `<details class="m-more"><summary>Teaching strategies</summary><div dir="auto">${E(b.proc)}</div></details>` : ''}
+        ${b.crit ? `<details class="m-more"><summary>Success criteria</summary><div dir="auto">${E(b.crit)}</div></details>` : ''}
+        ${b.meth ? `<details class="m-more"><summary>How it is assessed</summary><div dir="auto">${E(b.meth)}</div></details>` : ''}</div>`;
+    }).join('');
+    const n = Object.keys(M.rate).length;
+    return `${supp.length ? `<div class="m-card"><h2>Support in class</h2><div class="m-supp">${supp.map(([l, v]) => `<div><b>${E(l)}</b>${E(v)}</div>`).join('')}</div></div>` : ''}
+      <div class="m-card"><h2>Learning goals and progress</h2><div class="m-sub" style="margin-bottom:12px">Tap <b>FA</b> (fully achieved), <b>MA</b> (mostly achieved) or <b>A</b> (achieving) for what you see in your lessons, then send it to the SEN teacher.</div>
+      ${rows || '<div class="m-sub">No goals in this ICP yet.</div>'}
+      <label class="m-f">Your name<input id="msN1" value="${E(myName())}" placeholder="e.g. Ms Aishath, Grade 3 class teacher"></label>
+      ${M.msg ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}
+      <button class="m-btn" data-m="sendProg" ${!n || M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : `Send progress update${n ? ' (' + n + ')' : ''}`}</button></div>`;
+  }
+  function vAdd() {
+    const f = M.form;
+    const body = f === 'observation' ? `<label class="m-f">Date<input id="msD" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="m-f">What did you observe?<textarea id="msT" dir="auto" placeholder="Behaviour, participation, what helped, what was hard…"></textarea></label>`
+      : f === 'suggest_goal' ? `<label class="m-f">Subject<select id="msS">${['English', 'Dhivehi', 'Mathematics', 'Science', 'Islam', 'Social / behaviour', 'Other'].map(s => `<option>${s}</option>`).join('')}</select></label><label class="m-f">Suggested goal<textarea id="msT" dir="auto" placeholder="e.g. Reads 10 sight words from the class word wall"></textarea></label><label class="m-f">Why? (optional)<input id="msR" dir="auto" placeholder="What you noticed in class"></label>`
+      : `<label class="m-f">Recommendation for the SEN teacher<textarea id="msT" dir="auto" placeholder="e.g. Seat near the board, give instructions one step at a time…"></textarea></label>`;
+    return `<div class="m-card"><h2>Send to the SEN teacher</h2><div class="m-seg">${[['observation', 'Observation'], ['suggest_goal', 'Suggest a goal'], ['recommendation', 'Recommendation']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-m="form" data-v="${k}">${l}</button>`).join('')}</div>
+      ${body}<label class="m-f">Your name<input id="msN2" value="${E(myName())}" placeholder="e.g. Ms Aishath, Grade 3 class teacher"></label>
+      ${M.msg ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err ? `<div class="m-err">${E(M.err)}</div>` : ''}
+      <button class="m-btn" data-m="send" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send'}</button>
+      <div class="m-sub" style="margin-top:10px">The SEN teacher reviews everything you send. Suggested goals are added to the ICP only if they approve them.</div></div>`;
+  }
+  function itemBody(i) {
+    const p = i.payload || {};
+    if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
+    if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
+    if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
+    return p.text || '';
+  }
+  function vMine(d) {
+    const L = d.items || [];
+    return `<div class="m-card"><h2>What you sent</h2>${L.length ? L.map(i => `<div class="m-it"><div class="m-ih"><span class="m-tag">${E(KIND[i.kind] || i.kind)}</span><span class="m-st ${E(i.status)}">${E(STL[i.status] || i.status)}</span><span>${E(fmtT(i.created_at))}</span>${i.author ? `<span>· ${E(i.author)}</span>` : ''}</div><div class="m-b" dir="auto">${E(itemBody(i))}</div>${i.review_note ? `<div class="m-sub" style="margin-top:6px"><b>SEN teacher:</b> ${E(i.review_note)}</div>` : ''}</div>`).join('') : '<div class="m-sub">Nothing sent yet.</div>'}</div>`;
+  }
+  function vView() {
+    const d = M.d, st = d.student || {}, ini = String(st.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    const waiting = (d.items || []).filter(i => i.status === 'new').length;
+    const body = M.tab === 'icp' ? (icpPagesHtml(d) || vGoals(d)) : M.tab === 'goals' ? vGoals(d) : M.tab === 'add' ? vAdd() : vMine(d);
+    return `<div class="m-w"><div class="m-top">${window.imvWord ? imvWord(110) : '<b>IncluMV</b>'}<span class="m-sp"></span><button class="m-lnk" data-m="reload">↻ Refresh</button><button class="m-lnk" data-m="out">Close</button></div>
+      <div class="m-card"><div class="m-hd"><div class="m-av">${E(ini)}</div><div><span class="m-badge">Shared ICP · view only</span><h1 style="margin:6px 0 2px">${E(st.name || 'Student')}</h1><div class="m-sub">${E([st.grade, d.school].filter(Boolean).join(' · '))}</div></div></div>
+        <div class="m-sub" style="margin-top:10px">Shared by ${E(d.sen_teacher || 'the SEN teacher')}${d.teacher_label ? ' with ' + E(d.teacher_label) : ''} · access until ${E(fmt(d.expires_at))}</div></div>
+      <div class="m-tabs" role="tablist">${[['icp', 'ICP'], ['goals', 'Goals & progress'], ['add', 'Send an update'], ['mine', 'Sent' + (waiting ? `<em>${waiting}</em>` : '')]].map(([k, l]) => `<button role="tab" class="${M.tab === k ? 'on' : ''}" data-m="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      ${body}</div>`;
+  }
+  function draw() {
+    const el = root();
+    if (M.view === 'load') { el.innerHTML = `<div class="m-w"><div class="m-card"><div class="m-sub">Opening the shared ICP…</div></div></div>`; return; }
+    const y = el.scrollTop;
+    el.innerHTML = M.view === 'view' && M.d ? vView() : vForm();
+    el.scrollTop = M.view === 'view' ? y : 0;
+    const c = document.getElementById('msC'); if (c) { c.oninput = () => { const v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); c.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v; M.code = c.value; }; }
+    const p = document.getElementById('msP'); if (p) { p.oninput = () => { p.value = p.value.replace(/\D/g, '').slice(0, 8); }; p.onkeydown = e => { if (e.key === 'Enter') go(); }; if (M.code) setTimeout(() => p.focus(), 50); else if (c) setTimeout(() => c.focus(), 50); }
+    el.querySelectorAll('[data-m-note]').forEach(i => i.oninput = () => { M.note[i.dataset.mNote] = i.value; });
+  }
+  async function go() {
+    const c = (document.getElementById('msC') || {}).value || '', p = (document.getElementById('msP') || {}).value || '';
+    if (c.replace(/[^A-Za-z0-9]/g, '').length !== 10) { M.err = 'Type the 10-character ICP sharing code.'; return draw(); }
+    if (!/^\d{4,8}$/.test(p)) { M.err = 'Type your teacher PIN (numbers only).'; return draw(); }
+    M.busy = true; M.err = ''; draw();
+    try {
+      const r = await anon('imv_share_open', { code: c, pin: p });
+      if (!r || !r.ok) { M.err = (r && r.error) || 'The code or PIN is not correct.'; }
+      else { setTok(r.token); M.d = r; M.view = 'view'; M.tab = 'icp'; M.rate = {}; M.note = {}; M.msg = ''; try { history.replaceState(null, '', location.pathname); } catch (e) { } }
+    } catch (e) { M.err = e.message; }
+    M.busy = false; draw();
+  }
+  async function refresh() {
+    try {
+      const r = await anon('imv_share_get', { token: tok() });
+      if (!r || !r.ok) { setTok(''); M.view = 'form'; M.err = (r && r.error) || ''; M.d = null; }
+      else { M.d = Object.assign({}, M.d || {}, r); M.view = 'view'; }
+    } catch (e) { if (!M.d) { M.view = 'form'; M.err = e.message; } }
+    draw();
+  }
+  const saveName = id => { const v = ((document.getElementById(id) || {}).value || '').trim(); try { if (v) localStorage.setItem(NK, v); } catch (e) { } return v; };
+  async function submit(kind, payload, author) {
+    M.busy = true; M.err = ''; M.msg = ''; draw();
+    try {
+      const r = await anon('imv_share_submit', { token: tok(), kind, author, payload });
+      if (!r || !r.ok) { M.err = (r && r.error) || 'Could not send. Try again.'; if (r && r.expired) { setTok(''); M.view = 'form'; } }
+      else { M.msg = 'Sent to the SEN teacher. Thank you!'; await refresh(); return true; }
+    } catch (e) { M.err = e.message; }
+    finally { M.busy = false; draw(); }
+    return false;
+  }
+  async function onClick(e) {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const m = b.dataset.m; e.preventDefault();
+    if (m === 'exit') { closeAll(); return; }
+    if (m === 'go') return go();
+    if (m === 'out') { setTok(''); M.d = null; M.view = 'form'; M.code = ''; closeAll(); return; }
+    if (m === 'reload') { M.msg = ''; return refresh(); }
+    if (m === 'tab') { M.tab = b.dataset.v; M.msg = ''; M.err = ''; const el = document.getElementById('msv'); draw(); if (el) el.scrollTop = 0; return; }
+    if (m === 'form') { M.form = b.dataset.v; M.msg = ''; M.err = ''; return draw(); }
+    if (m === 'rate') { const k = b.dataset.k; if (M.rate[k] === b.dataset.v) delete M.rate[k]; else M.rate[k] = b.dataset.v; M.msg = ''; return draw(); }
+    if (m === 'sendProg') {
+      const author = saveName('msN1'); if (!author) { M.err = 'Type your name so the SEN teacher knows who sent it.'; return draw(); }
+      const outs = ((M.d.icp || {}).outs || []).filter(b => b && (b.i1 || b.o1)), entries = [];
+      Object.entries(M.rate).forEach(([k, rating]) => { const [bi, ii] = k.split(':').map(Number), blk = outs[bi]; if (!blk) return; const ind = lines(blk.i1).concat(lines(blk.i2))[ii]; if (ind) entries.push({ subject: blk.subj || '', indicator: ind, rating, note: (M.note[k] || '').slice(0, 300) }); });
+      if (!entries.length) return;
+      if (await submit('progress', { entries }, author)) { M.rate = {}; M.note = {}; draw(); }
+      return;
+    }
+    if (m === 'send') {
+      const author = saveName('msN2'), t = ((document.getElementById('msT') || {}).value || '').trim();
+      if (!author) { M.err = 'Type your name so the SEN teacher knows who sent it.'; return draw(); }
+      if (t.length < 3) { M.err = 'Please write a little more.'; return draw(); }
+      const f = M.form, payload = f === 'observation' ? { date: (document.getElementById('msD') || {}).value || '', text: t.slice(0, 3000) }
+        : f === 'suggest_goal' ? { subject: (document.getElementById('msS') || {}).value || '', text: t.slice(0, 600), reason: ((document.getElementById('msR') || {}).value || '').slice(0, 600) }
+        : { text: t.slice(0, 3000) };
+      await submit(f, payload, author);
+    }
+  }
+
+  /* landing page entry, a link like ?icp=CODE, and an open session in this tab */
+  function addEntry() {
+    const a = document.getElementById('ihsAuth'); if (!a) return;
+    const w = a.querySelector('.au-wrap'); if (!w || w.querySelector('.ms-entry')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ms-entry';
+    b.innerHTML = '<i>👩‍🏫</i><span><b>Mainstream Teacher – Access Shared ICP</b><small>Have a sharing code and PIN from the SEN teacher? Open the student\'s ICP here. No account needed.</small></span>';
+    b.addEventListener('click', e => { e.stopPropagation(); window.imvMsOpen(''); });
+    w.appendChild(b);
+  }
+  new MutationObserver(addEntry).observe(document.body, { childList: true, subtree: true }); addEntry();
+  const q = new URLSearchParams(location.search).get('icp');
+  if (q) setTimeout(() => window.imvMsOpen(q.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{5})(.+)$/, '$1-$2')), 300);
+  else if (tok()) setTimeout(() => window.imvMsOpen(''), 300);
+})();
+
+/* ==================== SEN teacher: share an ICP with a mainstream teacher, and review what they send ==================== */
+(function () {
+  if (typeof routeMain !== 'function') return;
+  const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = d => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+  const fmtT = d => { try { return new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Suggested goal', recommendation: 'Recommendation' };
+  const STL = { new: 'New', approved: 'Approved', rejected: 'Rejected', reviewed: 'Seen' };
+  const SH = {};            // per student: { list, items, at, busy, err, log: {} }
+  let NEW = null;           // the code and PIN just made (shown once)
+  const online = () => !!(window.IMVC && IMVC.C && IMVC.C.access);
+  const rpc = (fn, body) => IMVC.rq('rpc/' + fn, { method: 'POST', body: body || {} });
+  const stOf = id => (DB.students || []).find(s => s.id === id);
+
+  async function load(sid, force) {
+    const x = SH[sid] = SH[sid] || {};
+    if (x.busy || (!force && x.at && Date.now() - x.at < 20000)) return;
+    x.busy = true;
+    try { const [list, items] = await Promise.all([rpc('imv_share_list', { student_id: sid }), rpc('imv_share_items', { student_id: sid })]); x.list = list || []; x.items = items || []; x.err = ''; }
+    catch (e) { x.err = e.message; }
+    x.at = Date.now(); x.busy = false;
+    const c = (typeof cur === 'function' && cur()) || ''; if (c === 'icpShare:' + sid || c === 'hxIcpOne:' + sid) keepY();
+  }
+  const keepY = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+
+  function itemText(i) {
+    const p = i.payload || {};
+    if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
+    if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
+    if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
+    return p.text || '';
+  }
+  function vShare(sid) {
+    const st = stOf(sid); if (!st) return '<div class="empty">Student not found.</div>';
+    if (!online()) return `<div class="sh-card"><h3>Sign in to share</h3><div class="sh-s">Sharing an ICP needs the online account (More → Account). Then come back here.</div></div>`;
+    const x = SH[sid] || {}; if (!x.at) load(sid);
+    const L = x.list || [], I = x.items || [], act = L.filter(s => s.status === 'active' || s.status === 'locked');
+    const newCard = NEW && NEW.sid === sid ? `<div class="sh-new"><b style="font-size:17px">Access ready for ${E(NEW.label || 'the mainstream teacher')}</b>
+        <div style="opacity:.85;font-size:13.5px;margin-top:4px">Give the code and the PIN separately (for example, code by message and PIN by phone). The PIN is shown only now.</div>
+        <div class="sh-kk"><div><small>ICP sharing code</small><b>${E(NEW.code)}</b></div><div><small>Teacher PIN</small><b>${E(NEW.pin)}</b></div></div>
+        <div style="font-size:12.5px;opacity:.85;margin-bottom:10px">Works until ${E(fmt(NEW.expires_at))}. Open IncluMV → Mainstream Teacher – Access Shared ICP.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sh-btn sm" data-a="shCopy" data-v="code">Copy code</button><button class="sh-btn sm" data-a="shCopy" data-v="pin">Copy PIN</button><button class="sh-btn sm" data-a="shSend">Share link</button><button class="sh-btn sm g" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" data-a="shDone">Done</button></div></div>` : '';
+    const rows = L.length ? L.map(s => `<div class="sh-row"><div class="sh-x"><b>${E(s.teacher_label || 'Mainstream teacher')}</b><span class="sh-st ${E(s.status)}">${E(s.status === 'locked' ? 'locked (wrong PINs)' : s.status)}</span>
+        <small>Made ${E(fmt(s.created_at))} · ${s.status === 'revoked' ? 'removed ' + E(fmt(s.revoked_at)) : (s.status === 'expired' ? 'expired ' : 'until ') + E(fmt(s.expires_at))} · opened ${s.uses || 0} time${s.uses === 1 ? '' : 's'}${s.last_used_at ? ', last ' + E(fmtT(s.last_used_at)) : ''}</small>
+        ${(x.log || {})[s.id] ? `<div class="sh-log">${(x.log[s.id] || []).map(l => `${E(fmtT(l.at))} · ${E(l.event)}${l.detail && !/^\d+\.\d+|unknown|:/.test(l.detail) ? ' · ' + E(l.detail) : ''}`).join('<br>') || 'No activity yet.'}</div>` : ''}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">${s.status === 'active' || s.status === 'locked' ? `<button class="sh-btn sm r" data-a="shRevoke" data-v="${E(s.id)}">Remove access</button><button class="sh-btn sm g" data-a="shRenew" data-v="${E(s.id)}">New code</button>` : ''}<button class="sh-btn sm g" data-a="shLog" data-v="${E(s.id)}">${(x.log || {})[s.id] ? 'Hide activity' : 'Activity'}</button></div></div>`).join('') : '<div class="sh-s">Nobody has access yet.</div>';
+    const items = I.length ? I.map(i => `<div class="sh-it"><div class="sh-ih"><span class="sh-k">${E(KIND[i.kind] || i.kind)}</span><span class="sh-st ${i.status === 'new' ? 'active' : 'expired'}">${E(STL[i.status] || i.status)}</span><span>${E(fmtT(i.created_at))}</span><span>· ${E(i.author || i.teacher_label || 'Mainstream teacher')}</span></div>
+        <div class="sh-b" dir="auto">${E(itemText(i))}</div>${i.review_note ? `<div class="sh-s" style="margin:6px 0 0">Your note: ${E(i.review_note)}</div>` : ''}
+        ${i.status === 'new' ? `<div class="sh-ac">${i.kind === 'suggest_goal' ? `<button class="sh-btn sm" data-a="shApprove" data-v="${i.id}">Approve · add to ICP</button><button class="sh-btn sm r" data-a="shReject" data-v="${i.id}">Reject</button>`
+          : i.kind === 'progress' ? `<button class="sh-btn sm" data-a="shApply" data-v="${i.id}">Apply to report book</button><button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`
+          : `<button class="sh-btn sm g" data-a="shSeen" data-v="${i.id}">Mark as seen</button>`}</div>` : ''}</div>`).join('') : '<div class="sh-s">Nothing yet. Observations, progress, goal ideas and recommendations from mainstream teachers appear here.</div>';
+    return `<div class="between"><h1>Mainstream teacher access</h1></div>
+      <div class="sh-s" style="color:#64748B;margin:-4px 0 14px">${E(st.name)} · the mainstream teacher sees only this student's ICP, with no account. You keep the official ICP.</div>
+      ${x.err ? `<div class="sh-card" style="border-color:#F5C2C2;color:#991B1B">${E(x.err)}</div>` : ''}
+      ${newCard}
+      <div class="sh-card"><h3>Give access</h3><div class="sh-s">Makes a new sharing code and a separate PIN for one mainstream teacher.</div>
+        <label>Mainstream teacher<input id="shL" placeholder="e.g. Ms Aishath · Grade 3 English" value="${E(S.shLabel || '')}"></label>
+        <div class="sh-g2"><label>Access for<select id="shD">${[[7, '1 week'], [30, '1 month'], [90, '3 months'], [180, '6 months']].map(([v, l]) => `<option value="${v}" ${v === 30 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>PIN (optional)<input id="shP" inputmode="numeric" maxlength="8" placeholder="Make one for me"></label></div>
+        <button class="sh-btn" style="width:100%;margin-top:14px" data-a="shCreate" ${x.mk ? 'disabled' : ''}>${x.mk ? 'Making…' : 'Make sharing code and PIN'}</button></div>
+      <div class="sh-card"><h3>Updates from mainstream teachers${I.filter(i => i.status === 'new').length ? ` · ${I.filter(i => i.status === 'new').length} new` : ''}</h3><div class="sh-s">Approve a suggested goal to add it to the ICP and the report book. Progress updates can be applied to the report book.</div>${items}</div>
+      <div class="sh-card"><h3>Who has access (${act.length} active)</h3>${rows}</div>
+      <button class="sh-btn g" style="width:100%" data-a="shReload">↻ Refresh</button>`;
+  }
+
+  /* ---- actions ---- */
+  const sidNow = () => ((typeof cur === 'function' && cur()) || '').split(':')[1];
+  ACT.shOpen = d => push('icpShare:' + d.v);
+  ACT.shReload = () => { const sid = sidNow(); if (SH[sid]) SH[sid].at = 0; load(sid, true); };
+  ACT.shDone = () => { NEW = null; keepY(); };
+  ACT.shCopy = async d => { if (!NEW) return; const t = d.v === 'pin' ? NEW.pin : NEW.code; try { await navigator.clipboard.writeText(t); toast((d.v === 'pin' ? 'PIN' : 'Code') + ' copied'); } catch (e) { toast(t); } };
+  ACT.shSend = () => {
+    if (!NEW) return; const url = location.origin + location.pathname + '?icp=' + NEW.code.replace('-', '');
+    const text = `IncluMV shared ICP\nOpen: ${url}\nTap "Mainstream Teacher – Access Shared ICP". The PIN comes separately.`;
+    if (navigator.share) navigator.share({ title: 'Shared ICP', text }).catch(() => { }); else { try { navigator.clipboard.writeText(text); toast('Link copied (without the PIN)'); } catch (e) { toast(url); } }
+  };
+  ACT.shCreate = async () => {
+    const sid = sidNow(), st = stOf(sid); if (!st) return;
+    const label = ((document.getElementById('shL') || {}).value || '').trim(), pin = ((document.getElementById('shP') || {}).value || '').trim(), days = +((document.getElementById('shD') || {}).value || 30);
+    if (!label) return toast('Type the mainstream teacher\'s name.');
+    if (pin && !/^\d{4,8}$/.test(pin)) return toast('The PIN must be 4 to 8 numbers.');
+    const x = SH[sid] = SH[sid] || {}; x.mk = true; S.shLabel = label; keepY();
+    try {
+      try { if (window.IMVACT && IMVACT.backup) await IMVACT.backup(); } catch (e) { }
+      let r; try { r = await rpc('imv_share_create', { student_id: sid, student_name: st.name, teacher_label: label, days, pin: pin || null }); }
+      catch (e) { if (/not saved to the cloud/i.test(e.message)) { try { localStorage.removeItem('imv-bk:' + IMVC.C.uid); } catch (z) { } await IMVACT.backup(); await new Promise(r => setTimeout(r, 1500)); r = await rpc('imv_share_create', { student_id: sid, student_name: st.name, teacher_label: label, days, pin: pin || null }); } else throw e; }
+      NEW = Object.assign({ sid, label }, r); S.shLabel = ''; x.at = 0; await load(sid, true); window.scrollTo(0, 0);
+    } catch (e) { toast(e.message); }
+    finally { x.mk = false; keepY(); }
+  };
+  ACT.shRevoke = async d => {
+    if (!confirm('Remove this access now? The mainstream teacher will not be able to open the ICP with this code again.')) return;
+    try { await rpc('imv_share_revoke', { share_id: d.v }); toast('Access removed'); } catch (e) { toast(e.message); }
+    load(sidNow(), true);
+  };
+  ACT.shRenew = async d => {
+    const sid = sidNow(), s = ((SH[sid] || {}).list || []).find(x => x.id === d.v); if (!s) return;
+    if (!confirm('Make a new code and PIN for ' + (s.teacher_label || 'this teacher') + '? The old code stops working.')) return;
+    try { await rpc('imv_share_revoke', { share_id: d.v }); } catch (e) { return toast(e.message); }
+    S.shLabel = s.teacher_label || ''; keepY(); setTimeout(() => ACT.shCreate(), 50);
+  };
+  ACT.shLog = async d => {
+    const sid = sidNow(), x = SH[sid] = SH[sid] || {}; x.log = x.log || {};
+    if (x.log[d.v]) { delete x.log[d.v]; return keepY(); }
+    try { x.log[d.v] = await rpc('imv_share_log', { share_id: d.v }); } catch (e) { toast(e.message); }
+    keepY();
+  };
+  const itemOf = id => { const sid = sidNow(); return ((SH[sid] || {}).items || []).find(i => String(i.id) === String(id)); };
+  async function review(id, status, note) { try { await rpc('imv_share_review', { item_id: +id, status, note: note || null }); } catch (e) { toast(e.message); } load(sidNow(), true); }
+  ACT.shSeen = d => review(d.v, 'reviewed');
+  ACT.shReject = d => { if (!confirm('Reject this suggested goal?')) return; review(d.v, 'rejected', 'Not added to the ICP'); };
+  ACT.shApprove = d => {
+    const i = itemOf(d.v), st = stOf(sidNow()); if (!i || !st) return;
+    const p = i.payload || {}, subj = ['English', 'Dhivehi', 'Mathematics', 'Science'].includes(p.subject) ? p.subject : (/[ހ-޿]/.test(p.text || '') ? 'Dhivehi' : 'English');
+    const text = String(p.text || '').trim(); if (!text) return;
+    DB.custom = DB.custom || [];
+    let g = DB.custom.find(x => x.subj === subj && String(x.text).toLowerCase() === text.toLowerCase());
+    if (!g) { g = { id: 'ms-' + (typeof uid === 'function' ? uid() : Date.now().toString(36)), subj, text, from: 'mainstream teacher' }; DB.custom.push(g); }
+    st.goals = st.goals || []; if (!st.goals.includes(g.id)) st.goals.push(g.id);
+    save(); toast('Goal added to the ICP and the report book');
+    review(d.v, 'approved', 'Added to the ICP');
+  };
+  ACT.shApply = d => {
+    const i = itemOf(d.v), st = stOf(sidNow()); if (!i || !st || typeof rbOf !== 'function') return;
+    const r = rbOf(st.id); r.list = r.list || {}; r.ratings = r.ratings || {}; let n = 0;
+    const nz = t => String(t || '').replace(/^[a-zހ-ޥ][.)]\s*/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    ((i.payload || {}).entries || []).forEach(e => { Object.keys(r.list).forEach(sb => { const k = (r.list[sb] || []).findIndex(t => nz(t) === nz(e.indicator)); if (k >= 0 && ['FA', 'MA', 'A'].includes(e.rating)) { r.ratings[sb] = r.ratings[sb] || {}; r.ratings[sb][k] = e.rating; n++; } }); });
+    r.savedAt = new Date().toISOString(); save();
+    toast(n ? n + ' rating' + (n === 1 ? '' : 's') + ' added to the report book' : 'These goals are not in the report book');
+    review(d.v, 'reviewed', n ? 'Applied to the report book' : 'Seen');
+  };
+
+  /* ---- route, title and the entry card on the ICP page ---- */
+  const r0 = routeMain;
+  routeMain = function () {
+    const c = (typeof cur === 'function' && cur()) || '';
+    if (c.startsWith('icpShare:')) return vShare(c.slice(9));
+    const html = r0.apply(this, arguments);
+    if (c.startsWith('hxIcpOne:') && !S.icpPk && online()) {
+      const sid = c.slice(9), x = SH[sid] || {}; if (!x.at) load(sid);
+      const n = (x.items || []).filter(i => i.status === 'new').length, a = (x.list || []).filter(s => s.status === 'active').length;
+      return `<button class="sh-entry" data-a="shOpen" data-v="${E(sid)}"><i>👩‍🏫</i><span><b>Share with mainstream teacher</b><small>${a ? a + ' with access · ' : ''}Code + PIN, no account needed · review their updates</small></span>${n ? `<em>${n} new</em>` : '<span style="margin-left:auto;color:#94A3B8;font-size:22px">›</span>'}</button>` + html;
+    }
+    return html;
+  };
+  try { Object.assign(TOP_TITLE, { icpShare: 'Mainstream access' }); } catch (e) { }
+})();
+</script>
 </body>
+
 </html>
