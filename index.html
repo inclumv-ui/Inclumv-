@@ -18665,9 +18665,32 @@ details.gp .gi{font-size:13.5px;line-height:1.45}details.gp .gi input{accent-col
   }
   if (typeof save === 'function') {
     const s0 = save;
-    save = function () { const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); bkSoon(20000); return r; };
+    save = function () { icpLangFix(); const r = s0.apply(this, arguments); clearTimeout(dT); dT = setTimeout(check, 3000); bkSoon(20000); return r; };
   }
   setTimeout(() => { base = snap(); baseRef = DB; }, 1500);
+  /* ICP: assessment criteria, procedures and methods follow the language of the chosen indicators
+     (Dhivehi indicators get Dhivehi text, English indicators get English text) */
+  const ICP_EN = { crit: 'Achieves the indicator independently in 4 out of 5 attempts.', proc: 'Modelling, visual supports, hands-on materials, small steps with repetition and praise.', meth: 'Observation, checklist and work samples; reviewed every 2 weeks.' };
+  const ICP_DV = { crit: 'ޖެހިޖެހިގެން 3 ސެސަންގައި ދަރިވަރު އަމިއްލައަށް ހަވާލުކުރެވޭ މަސައްކަތް ރަނގަޅަށް ކުރުން.', proc: '- މުދައްރިސް ނަމޫނާ ދެއްކުން.\n- ދަރިވަރު ލައްވާ މުދައްރިސްގެ އެހީތެރިކަމާއެކު ކުރުވުން.\n- ދަރިވަރު އަމިއްލައަށް ކުރުން. މަސައްކަތު ކަރުދާސް ހަވާލުކުރުން.', meth: 'ވަން އޮން ވަން\nކުލާސް ގަޑީގައި' };
+  const TH = /[ހ-޿]/, norm = t => String(t || '').replace(/\s+/g, ' ').trim();
+  const isDef = (k, t) => [ICP_EN[k], ICP_DV[k]].some(x => norm(x) === norm(t));
+  function icpLangFix() {
+    try {
+      const all = DB && DB.icpf; if (!all) return;
+      Object.values(all).forEach(o => (o && o.outs || []).forEach(b => {
+        if (!b) return;
+        const ind = [b.i1, b.o1, b.i2, b.o2].map(x => String(x || '')).join('\n'); if (!ind.trim()) return;
+        const dv = TH.test(b.i1 || b.o1 || b.i2 || b.o2 || ''), sig = (dv ? 'dv:' : 'en:') + h(ind), fresh = b._ind !== sig, D = dv ? ICP_DV : ICP_EN;
+        ['crit', 'proc', 'meth'].forEach(k => {
+          const t = String(b[k] || '');
+          if (!t.trim()) { if (fresh) b[k] = D[k]; return; }
+          if (TH.test(t) !== dv && (fresh || isDef(k, t))) b[k] = D[k];
+        });
+        b._ind = sig;
+      }));
+    } catch (e) { }
+  }
+  icpLangFix();
   /* when the app swaps in another copy of the records (sign-in, cloud copy), start comparing from that copy */
   setInterval(() => { try { if (DB && baseRef && DB !== baseRef && !(window.IMVC && IMVC.view)) { clearTimeout(dT); base = snap(); baseRef = DB; } } catch (e) { } }, 1500);
 
