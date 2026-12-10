@@ -19462,7 +19462,7 @@ body{overflow-anchor:none}
     try {
       if (!window.IHS || !IHS.icpPages || !d.icp) return '';
       const keep = DB.icpf && DB.icpf.__ms, sch = DB.school;
-      DB.icpf = DB.icpf || {}; DB.icpf.__ms = JSON.parse(JSON.stringify(d.icp)); if (d.school) DB.school = d.school;
+      DB.icpf = DB.icpf || {}; const ic = JSON.parse(JSON.stringify(d.icp)); ['info', 'cats', 'delays', 'comp', 'pres', 'links', 'dates'].forEach(k => { if (!ic[k] || typeof ic[k] !== 'object') ic[k] = {}; }); ['outs', 'prog', 'supp', 'team', 'presX'].forEach(k => { if (!Array.isArray(ic[k])) ic[k] = []; }); if (!ic.team.length) ic.team = [{}, {}, {}, {}, {}]; if (!ic.prog.length) ic.prog = [{}, {}, {}]; if (!ic.supp.length) ic.supp = [{}]; DB.icpf.__ms = ic; if (d.school) DB.school = d.school;
       let pages = [];
       try { pages = IHS.icpPages({ id: '__ms', name: d.student.name || '', cls: '' }); } finally { if (keep) DB.icpf.__ms = keep; else delete DB.icpf.__ms; DB.school = sch; }
       const w = Math.min(860, (document.getElementById('msv') || document.body).clientWidth - 32), k = Math.min(1, w / 794);
@@ -19574,7 +19574,7 @@ body{overflow-anchor:none}
       <div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">${d.subject ? 'What the student can do now in ' + E(subjName) + '.' : 'What the student can do now in your lessons.'} Add to what is already written.</div>
         ${PI.map(i => [PRES_L[i], i]).map(([l, i]) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:96px" placeholder="${E(egPh(PRES_EG[i] || []))}">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>${PRES_EG[i] ? egChips('msPres' + i, PRES_EG[i]) : ''}`).join('')}
         ${pxHtml}${ALL ? box('msPres5', PRES_L[5], pres[5], egPh(PRES_EG[5] || [])) : ''}
-        ${d.subject ? '' : `<details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
+        ${`<details class="m-more" style="margin-top:14px" ${Object.keys(M.fill).some(k => /^msComp/.test(k)) ? 'open' : ''}><summary>Student skills, strengths & interest (optional)</summary>
         ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:84px" placeholder="${E(egPh(COMP_EG[i] || []))}">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>${COMP_EG[i] ? egChips('msComp' + i, COMP_EG[i]) : ''}`).join('')}</details>`}
         ${M.msg && M.msgAt === 'fill' ? `<div class="m-ok">${E(M.msg)}</div>` : ''}${M.err && M.errAt === 'fill' ? `<div class="m-err">${E(M.err)}</div>` : ''}
         <button class="m-btn" data-m="sendFill" ${M.busy ? 'disabled' : ''}>${M.busy ? 'Sending…' : 'Send to SEN teacher'}</button>

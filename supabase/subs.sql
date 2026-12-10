@@ -154,3 +154,5 @@ grant execute on function public.imv_sub_me(), public.imv_sub_request(text), pub
 
 -- mainstream_share_custom_subject: subject may be any name (<=40 chars). A subject outside the fixed
 -- present-level rows maps to icp.presX [{n,t}] (extra rows before "Others"); payload/submit limited to it.
+
+-- mainstream_share_allow_skills: subject teachers also get and may fill Student skills, strengths & interest.
