@@ -19507,13 +19507,27 @@ body{overflow-anchor:none}
   }
   const PRES_L = ['English Language', 'Dhivehi Language', 'Mathematics', 'Islam', 'Quran', 'Others'];
   const COMP_L = ['Practicing Islam', 'Understanding & Managing Self', 'Thinking Critically & Creatively', 'Relating to People', 'Making Meaning', 'Living a Healthy Life', 'Using Sustainable Practices', 'Using Technology & the Media', 'Others'];
+  /* "According to the Mainstream teacher:" part of Medical alerts, background and history */
+  const MS_H = 'According to the Mainstream teacher:';
+  const msHeadRe = /^\s*according to the mainstream teacher\s*:?\s*$/i, anyHeadRe = /^\s*according to\b.*:\s*$/i;
+  function msPart(med) { const L = String(med || '').split('\n'); const i = L.findIndex(l => msHeadRe.test(l)); if (i < 0) return ''; const out = []; for (let k = i + 1; k < L.length && !anyHeadRe.test(L[k]); k++) out.push(L[k]); return out.map(l => l.replace(/^\s*[•●\-*]\s*/, '')).join('\n').trim(); }
+  function setMsPart(med, text) {
+    const L = String(med || '').split('\n'), body = String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => '• ' + l.replace(/^[•●\-*]\s*/, ''));
+    const i = L.findIndex(l => msHeadRe.test(l));
+    if (i < 0) { if (!body.length) return String(med || ''); const base = String(med || '').replace(/\s+$/, ''); return (base ? base + '\n\n' : '') + [MS_H, ...body].join('\n'); }
+    let e = i + 1; while (e < L.length && !anyHeadRe.test(L[e])) e++;
+    const tail = L.slice(e); const mid = body.length ? [MS_H, ...body] : [];
+    return [...L.slice(0, i), ...mid, ...(tail.length && mid.length ? [''] : []), ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
   const fv = (id, def) => M.fill[id] != null ? M.fill[id] : (def || '');
   function vFill(d) {
     const o = d.icp || {}, pres = o.pres || {}, comp = o.comp || {}, today = new Date().toISOString().slice(0, 10);
     const nm = fv('msSN', myName() || d.teacher_label || ''), me = String(nm).trim().toLowerCase();
     const signed = (o.team || []).find(r => r && r.sig && String(r.n || '').trim().toLowerCase() === me && me);
     const pendingSig = (d.items || []).find(i => i.kind === 'signature' && i.status === 'new');
-    return `<div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">What the student can do now in your lessons. Add to what is already written.</div>
+    return `<div class="m-card"><h2>Medical alerts, background and history</h2><div class="m-sub">Your part: <b>According to the Mainstream teacher</b>. One point per line — each line becomes a bullet in the ICP.</div>
+        <label class="m-f">According to the Mainstream teacher<textarea id="msMed" data-mf="msMed" dir="auto" style="min-height:96px" placeholder="e.g. Academic level not up to grade level.">${E(fv('msMed', msPart(o.medical)))}</textarea></label></div>
+      <div class="m-card"><h2>Present levels of educational performance</h2><div class="m-sub">What the student can do now in your lessons. Add to what is already written.</div>
         ${PRES_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msPres${i}" data-mf="msPres${i}" dir="auto" style="min-height:76px">${E(fv('msPres' + i, pres[i] || ''))}</textarea></label>`).join('')}
         <details class="m-more" style="margin-top:14px"><summary>Student skills, strengths & interest (optional)</summary>
         ${COMP_L.map((l, i) => `<label class="m-f">${E(l)}<textarea id="msComp${i}" data-mf="msComp${i}" dir="auto" style="min-height:64px">${E(fv('msComp' + i, comp[i] || ''))}</textarea></label>`).join('')}</details>
@@ -19566,7 +19580,7 @@ body{overflow-anchor:none}
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
     if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `${g.subject} · ${g.code || 'own'} · ${g.text}`).join('\n');
     if (i.kind === 'signature') return `Signed as ${p.name || ''}${p.des ? ' · ' + p.des : ''}${p.date ? ' · ' + fmt(p.date) : ''}`;
-    if (i.kind === 'icp_info') return [...Object.entries(p.pres || {}).map(([k, v]) => `${PRES_L[k] || 'Present level'}: ${v}`), ...Object.entries(p.comp || {}).map(([k, v]) => `${COMP_L[k] || 'Skills'}: ${v}`)].join('\n');
+    if (i.kind === 'icp_info') return [...(p.med != null ? ['According to the Mainstream teacher: ' + (p.med || '(cleared)')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `${PRES_L[k] || 'Present level'}: ${v}`), ...Object.entries(p.comp || {}).map(([k, v]) => `${COMP_L[k] || 'Skills'}: ${v}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19644,10 +19658,11 @@ body{overflow-anchor:none}
       const o = M.d.icp || {}, pres = {}, comp = {}; let n = 0;
       PRES_L.forEach((_, i) => { const v = ((document.getElementById('msPres' + i) || {}).value || '').trim(); if (v !== String((o.pres || {})[i] || '').trim()) { pres[i] = v.slice(0, 1500); n++; } });
       COMP_L.forEach((_, i) => { const v = ((document.getElementById('msComp' + i) || {}).value || '').trim(); if (v !== String((o.comp || {})[i] || '').trim()) { comp[i] = v.slice(0, 1500); n++; } });
+      const med = ((document.getElementById('msMed') || {}).value || '').trim(); let medP = null; if (med !== msPart(o.medical)) { medP = med.slice(0, 3000); n++; }
       M.msgAt = M.errAt = 'fill';
       if (!n) { M.err = 'Nothing changed yet. Write in a box first.'; return draw(); }
       const author = myName() || M.d.teacher_label || 'Mainstream teacher';
-      if (await submit('icp_info', { pres, comp }, author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
+      if (await submit('icp_info', medP != null ? { pres, comp, med: medP } : { pres, comp }, author)) { Object.keys(M.fill).forEach(k => { if (/^ms(Pres|Comp|Med)/.test(k)) delete M.fill[k]; }); M.msgAt = 'fill'; M.msg = 'Sent to the SEN teacher.'; draw(); }
       return;
     }
     if (m === 'sigClear') { const cv = document.getElementById('msSig'); if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.__ink = false; } return; }
@@ -19722,6 +19737,18 @@ body{overflow-anchor:none}
   const KIND = { observation: 'Observation', progress: 'Progress update', suggest_goal: 'Goals chosen', recommendation: 'Recommendation', icp_info: 'ICP details', signature: 'Signed the ICP' };
   const PRES_L = ['English Language', 'Dhivehi Language', 'Mathematics', 'Islam', 'Quran', 'Others'];
   const COMP_L = ['Practicing Islam', 'Understanding & Managing Self', 'Thinking Critically & Creatively', 'Relating to People', 'Making Meaning', 'Living a Healthy Life', 'Using Sustainable Practices', 'Using Technology & the Media', 'Others'];
+  /* "According to the Mainstream teacher:" part of Medical alerts, background and history */
+  const MS_H = 'According to the Mainstream teacher:';
+  const msHeadRe = /^\s*according to the mainstream teacher\s*:?\s*$/i, anyHeadRe = /^\s*according to\b.*:\s*$/i;
+  function msPart(med) { const L = String(med || '').split('\n'); const i = L.findIndex(l => msHeadRe.test(l)); if (i < 0) return ''; const out = []; for (let k = i + 1; k < L.length && !anyHeadRe.test(L[k]); k++) out.push(L[k]); return out.map(l => l.replace(/^\s*[•●\-*]\s*/, '')).join('\n').trim(); }
+  function setMsPart(med, text) {
+    const L = String(med || '').split('\n'), body = String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => '• ' + l.replace(/^[•●\-*]\s*/, ''));
+    const i = L.findIndex(l => msHeadRe.test(l));
+    if (i < 0) { if (!body.length) return String(med || ''); const base = String(med || '').replace(/\s+$/, ''); return (base ? base + '\n\n' : '') + [MS_H, ...body].join('\n'); }
+    let e = i + 1; while (e < L.length && !anyHeadRe.test(L[e])) e++;
+    const tail = L.slice(e); const mid = body.length ? [MS_H, ...body] : [];
+    return [...L.slice(0, i), ...mid, ...(tail.length && mid.length ? [''] : []), ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
   const STL = { new: 'New', approved: 'Approved', rejected: 'Rejected', reviewed: 'Seen' };
   const SH = {};            // per student: { list, items, at, busy, err, log: {} }
   let NEW = null;           // the code and PIN just made (shown once)
@@ -19762,7 +19789,7 @@ body{overflow-anchor:none}
     if (i.kind === 'progress') return (p.entries || []).map(x => `${x.rating} · ${x.indicator}${x.note ? ' — ' + x.note : ''}`).join('\n');
     if (i.kind === 'suggest_goal' && (p.goals || []).length) return p.goals.map(g => `• ${g.subject} · ${g.code || 'own indicator'}: ${g.text}`).join('\n');
     if (i.kind === 'signature') return `${p.name || ''}${p.des ? ' · ' + p.des : ''} · ${fmt(p.date || i.created_at)} — added to ICP team participants`;
-    if (i.kind === 'icp_info') return [...Object.entries(p.pres || {}).map(([k, v]) => `Present level · ${PRES_L[k] || ''}: ${v || '(cleared)'}`), ...Object.entries(p.comp || {}).map(([k, v]) => `Skills & strengths · ${COMP_L[k] || ''}: ${v || '(cleared)'}`)].join('\n');
+    if (i.kind === 'icp_info') return [...(p.med != null ? ['Medical alerts & background · According to the Mainstream teacher: ' + (p.med || '(cleared)')] : []), ...Object.entries(p.pres || {}).map(([k, v]) => `Present level · ${PRES_L[k] || ''}: ${v || '(cleared)'}`), ...Object.entries(p.comp || {}).map(([k, v]) => `Skills & strengths · ${COMP_L[k] || ''}: ${v || '(cleared)'}`)].join('\n');
     if (i.kind === 'suggest_goal') return `${p.subject ? p.subject + ': ' : ''}${p.text || ''}${p.reason ? '\nWhy: ' + p.reason : ''}`;
     if (i.kind === 'observation') return `${p.date ? fmt(p.date) + ' — ' : ''}${p.text || ''}`;
     return p.text || '';
@@ -19853,6 +19880,7 @@ body{overflow-anchor:none}
     if (i.kind === 'icp_info') {
       const o = (DB.icpf || {})[st.id] || (window.IHS && IHS.icps ? (IHS.icps()[st.id]) : null); if (!o) return toast('Open this student\'s ICP once first.');
       const p = i.payload || {}; o.pres = o.pres || {}; o.comp = o.comp || {};
+      if (p.med != null) o.medical = setMsPart(o.medical, p.med);
       Object.entries(p.pres || {}).forEach(([k, v]) => { o.pres[k] = String(v || ''); });
       Object.entries(p.comp || {}).forEach(([k, v]) => { o.comp[k] = String(v || ''); });
       o.updated = new Date().toISOString(); save(); toast('Added to the ICP');
