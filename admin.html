@@ -255,6 +255,63 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   function load() { try { return JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
   function keep(d) { S = { access: d.access_token, refresh: d.refresh_token || (S && S.refresh), email: (d.user && d.user.email) || (S && S.email), exp: Date.now() + ((d.expires_in || 3600) - 60) * 1000 }; localStorage.setItem(SK, JSON.stringify(S)); }
   function out() { localStorage.removeItem(SK); S = null; D = null; login(); }
+  /* ---------- phone notifications (Web Push) ---------- */
+  const VAPID = 'BMbxVTCC8UebLakiG24343Fk7CcT92Xy9go8ONKNA-FkJVAHuL21wHj_xecTdoAQHQygXavNcuFgbrjxRrIdQs4';
+  const PS = { st: '?', dev: 0, busy: false };
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isApp = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+  async function swReg() { if (!('serviceWorker' in navigator)) return null; try { return await navigator.serviceWorker.register('sw.js'); } catch (e) { return null; } }
+  async function pushCheck(draw) {
+    let st;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) st = isIOS() && !isApp() ? 'ios' : 'no';
+    else if (Notification.permission === 'denied') st = 'denied';
+    else {
+      const r = await swReg(), sub = r && await r.pushManager.getSubscription().catch(() => null);
+      let srv = null; try { srv = await rpc('imv_push_status'); PS.dev = srv.devices || 0; } catch (e) { }
+      st = sub && srv && (srv.endpoints || []).includes(sub.endpoint) ? 'on' : 'off';
+      if (sub && srv && st === 'off' && Notification.permission === 'granted') { try { await rpc('imv_push_save', { sub: sub.toJSON(), ua: navigator.userAgent }); st = 'on'; PS.dev++; } catch (e) { } }
+    }
+    const ch = st !== PS.st; PS.st = st; if (ch && draw && D) render();
+  }
+  async function pushOn() {
+    if (PS.busy) return; PS.busy = true; render();
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { PS.st = perm === 'denied' ? 'denied' : 'off'; throw new Error('Notifications were not allowed.'); }
+      const r = await swReg(); if (!r) throw new Error('This browser cannot show notifications.');
+      await navigator.serviceWorker.ready;
+      let sub = await r.pushManager.getSubscription();
+      if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+      const st = await rpc('imv_push_save', { sub: sub.toJSON(), ua: navigator.userAgent }); PS.dev = st.devices || 1; PS.st = 'on';
+      toast('Notifications are on for this phone');
+    } catch (e) { toast(e.message || 'Could not turn on'); }
+    PS.busy = false; render();
+  }
+  async function pushOff() {
+    PS.busy = true; render();
+    try { const r = await swReg(), sub = r && await r.pushManager.getSubscription(); if (sub) { const st = await rpc('imv_push_remove', { endpoint: sub.endpoint }); PS.dev = st.devices || 0; await sub.unsubscribe().catch(() => { }); } PS.st = 'off'; toast('Notifications are off for this phone'); }
+    catch (e) { toast(e.message); }
+    PS.busy = false; render();
+  }
+  function pushCard(compact) {
+    const st = PS.st, b = PS.busy;
+    if (compact) return st === 'off' || st === 'ios' ? `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('bell')}</div><div><b>Get a phone notification</b><span>when a teacher registers or sends a payment.</span></div><div class="sp"></div><button class="btn sm pri" data-a="${st === 'ios' ? 'goSet' : 'pOn'}">${st === 'ios' ? 'How' : 'Turn on'}</button></div>` : '';
+    const msg = {
+      '?': 'Checking this phone…',
+      on: `<b style="color:#15803D">On for this phone.</b> You get a notification when a new teacher registers or a teacher sends a subscription payment.`,
+      off: 'Get a notification on this phone when a new teacher registers or a teacher sends a subscription payment.',
+      ios: '<b>On iPhone, add the portal to your Home Screen first:</b><br>1. Open this page in Safari.<br>2. Tap the Share button, then <b>Add to Home Screen</b>.<br>3. Open <b>IncluMV Owner</b> from your Home Screen and come back here.',
+      denied: 'Notifications are blocked for this portal. Allow them in your phone settings (Settings → Notifications → IncluMV Owner), then come back here.',
+      no: 'This browser cannot show notifications. Use Safari on iPhone (added to the Home Screen) or Chrome on Android or a computer.'
+    }[st];
+    const btns = st === 'on' ? `<div class="row" style="margin-top:12px"><button class="btn" data-a="pTest" ${b ? 'disabled' : ''}>${ic('bell')}Send a test</button><button class="btn red" data-a="pOff" ${b ? 'disabled' : ''}>Turn off</button></div>`
+      : st === 'off' ? `<button class="btn pri" style="margin-top:12px" data-a="pOn" ${b ? 'disabled' : ''}>${ic('bell')}${b ? 'Please wait…' : 'Turn on notifications'}</button>` : '';
+    return `<div class="card"><h3>Phone notifications</h3><div class="cap">${PS.dev ? (PS.dev === 1 ? '1 of your phones gets notifications.' : `${PS.dev} of your phones get notifications.`) : 'For you and co-owners only.'}</div><p style="font-size:14px;line-height:1.5;margin:6px 0 0">${msg}</p>${btns}</div>`;
+  }
+  try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.imv === 'refresh' && S) refresh(); }); } catch (e) { }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D && PS.st !== '?') pushCheck(true); });
+
   function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'toast fade'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
   function ask(title, text, ok, danger) {
     return new Promise(res => {
@@ -378,6 +435,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="bot"><span>This month · <b>${money(s.revM)}</b></span><span class="sp"></span><span style="opacity:.85">${diff == null ? `${s.newWeek} new this week` : (diff >= 0 ? '+' : '') + diff + '% vs last month'}</span><div class="meter" style="flex-basis:100%"><i style="width:${s.revP ? Math.min(100, s.revM / Math.max(s.revM, s.revP) * 100) : (s.revM ? 100 : 4)}%"></i></div></div></div>`; })()}
       <div class="card quick" style="margin-top:14px"><button data-a="goPaid"><i>${ic('check')}</i>Approve${s.paidNew ? `<em>${s.paidNew}</em>` : ''}</button><button data-a="record"><i>${ic("money")}</i>Payment</button><button data-a="newNotice"><i>${ic('bell')}</i>Notice</button><button data-a="csvT"><i>${ic('dl')}</i>Export</button></div>
       ${s.paidNew ? `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('money')}</div><div><b>${s.paidNew} teacher${s.paidNew === 1 ? ' says they have' : 's say they have'} paid</b><span>Check your bank, then activate their plan.</span></div><div class="sp"></div><button class="btn coral sm" data-a="goPaid">Review</button></div>` : ''}
+      ${pushCard(true)}
       <div class="grid kpis" style="margin-top:14px">
         <div class="card kpi"><div class="ic y">${ic('clock')}</div><div class="lb">ENDING SOON</div><div class="v">${s.soon}</div><div class="d">within 7 days</div></div>
         <div class="card kpi"><div class="ic c">${ic('x')}</div><div class="lb">ENDED</div><div class="v">${s.end}</div><div class="d">need to renew</div></div>
@@ -497,6 +555,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
           <div class="row" style="margin-top:12px"><input id="oNew" type="email" placeholder="co-owner@email.com" class="in" style="margin:0;height:42px;flex:2;min-width:0"><button class="btn" data-a="oadd" style="flex:none">${ic('plus')}Add</button></div>
           <div class="sec"><h4>Account</h4><div class="kv"><div><span>Signed in as</span><b style="word-break:break-all">${E(D.me || (S && S.email))}</b></div><div><span>Teacher app</span><b><a href="./" target="_blank" rel="noopener">Open IncluMV</a></b></div></div>
           <button class="btn red" data-a="out" style="margin-top:12px">${ic('out')}Sign out</button></div></div>
+        ${pushCard()}
       </div>`;
   }
 
@@ -659,7 +718,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
   }
   async function refresh() {
     if (!D) $app.innerHTML = `<div class="login"><div style="width:260px"><div class="skel" style="width:60%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:80%"></div></div></div>`;
-    try { D = await rpc('imv_admin_list'); render(); }
+    try { D = await rpc('imv_admin_list'); render(); if (PS.st === '?') pushCheck(true); }
     catch (e) { if (/owner/i.test(e.message)) { localStorage.removeItem(SK); S = null; return login('This account is not an IncluMV owner.'); } if (!S) return; if (!D) login(e.message); else toast(e.message); }
   }
   const csv = (rows, name) => { const t = rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
@@ -729,6 +788,10 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     const a = b.dataset.a;
     if (a === 'close') { V.open = null; return render(); }
     if (a === 'reload') { toast('Refreshing…'); return refresh(); }
+    if (a === 'pOn') return pushOn();
+    if (a === 'pOff') { if (!await ask('Turn off notifications?', 'This phone will stop getting notifications.', 'Turn off', true)) return; return pushOff(); }
+    if (a === 'pTest') { try { await rpc('imv_push_test'); toast('Test sent. It should arrive in a few seconds.'); } catch (e) { toast(e.message); } return; }
+    if (a === 'goSet') { V.tab = 'settings'; window.scrollTo(0, 0); return render(); }
     if (a === 'out') { if (await ask('Sign out?', 'You can sign in again any time.', 'Sign out')) out(); return; }
     if (a === 'goPaid') { V.tab = 'teachers'; V.f = 'paid'; window.scrollTo(0, 0); return render(); }
     if (a === 'selnone') { V.sel.clear(); return render(); }
