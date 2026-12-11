@@ -12,6 +12,9 @@
 <link rel="manifest" href="admin.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IncluMV Owner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="IncluMV Owner">
 <meta name="theme-color" content="#1E3A8A">
 <style>
 :root{
@@ -294,9 +297,32 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     catch (e) { toast(e.message); }
     PS.busy = false; render();
   }
+  /* ---------- install as an app ---------- */
+  let INST = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST = e; try { if (D) render(); } catch (x) { } });
+  window.addEventListener('appinstalled', () => { INST = null; toast('IncluMV Owner is installed'); try { D && render(); } catch (x) { } });
+  swReg();
+  const SHARE_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  async function install() {
+    if (INST) { INST.prompt(); const r = await INST.userChoice.catch(() => null); INST = null; if (r && r.outcome === 'accepted') toast('Installing…'); if (D) render(); return; }
+    const ios = isIOS(), safari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+    const steps = ios ? [...(safari ? [] : ['Open this page in <b>Safari</b> (copy the link and paste it in Safari).']), `Tap the <b>Share</b> button ${SHARE_IC} at the bottom of the screen.`, 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>. The <b>IncluMV Owner</b> icon appears on your Home Screen.', 'Open it from the Home Screen and sign in. Then turn on notifications in Settings.']
+      : ['Open the browser menu (⋮ at the top right).', 'Tap <b>Install app</b> or <b>Add to Home screen</b>.', 'Tap <b>Install</b>. Open <b>IncluMV Owner</b> from your Home screen or app list.'];
+    const m = document.createElement('div'); m.className = 'modal fade';
+    m.innerHTML = `<div class="box" style="text-align:left"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="icon-192.png" alt="" width="52" height="52" style="border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,.15)"><div><h3 style="margin:0">Install IncluMV Owner</h3><span style="color:var(--mut);font-size:13px">Opens like an app, full screen, with notifications</span></div></div>
+      <ol style="margin:6px 0 14px;padding-left:20px;line-height:1.55;font-size:14.5px">${steps.map(t => `<li style="margin:6px 0">${t}</li>`).join('')}</ol>
+      <div class="row">${ios && !safari ? '<button class="btn" data-cp>Copy link</button>' : ''}<button class="btn pri" data-n>OK</button></div></div>`;
+    m.onclick = async e => { if (e.target.closest('[data-cp]')) { try { await navigator.clipboard.writeText(location.origin + '/admin.html'); toast('Link copied. Paste it in Safari.'); } catch (x) { } return; } if (e.target.closest('[data-n]') || e.target === m) m.remove(); };
+    document.body.appendChild(m);
+  }
+  function installCard(compact) {
+    if (isApp()) return compact ? '' : `<div class="card"><h3>App</h3><p style="font-size:14px;margin:6px 0 0"><b style="color:#15803D">✓ Installed.</b> You are using IncluMV Owner as an app.</p></div>`;
+    if (compact) { try { if (localStorage.getItem('imv-owner-inst-x') === '1' && !isIOS()) return ''; } catch (x) { } return `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('dl')}</div><div><b>Install IncluMV Owner as an app</b><span>One tap from your Home Screen${isIOS() ? ', and phone notifications' : ''}.</span></div><div class="sp"></div><button class="btn sm pri" data-a="inst">Install</button></div>`; }
+    return `<div class="card"><h3>Install as an app</h3><div class="cap">Put IncluMV Owner on your Home Screen. It opens full screen like an app${isIOS() ? ', and on iPhone this is needed for notifications' : ''}.</div><button class="btn pri" style="margin-top:12px" data-a="inst">${ic('dl')}Install app</button></div>`;
+  }
   function pushCard(compact) {
     const st = PS.st, b = PS.busy;
-    if (compact) return st === 'off' || st === 'ios' ? `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('bell')}</div><div><b>Get a phone notification</b><span>when a teacher registers or sends a payment.</span></div><div class="sp"></div><button class="btn sm pri" data-a="${st === 'ios' ? 'goSet' : 'pOn'}">${st === 'ios' ? 'How' : 'Turn on'}</button></div>` : '';
+    if (compact) return st === 'off' ? `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('bell')}</div><div><b>Get a phone notification</b><span>when a teacher registers or sends a payment.</span></div><div class="sp"></div><button class="btn sm pri" data-a="${st === 'ios' ? 'goSet' : 'pOn'}">${st === 'ios' ? 'How' : 'Turn on'}</button></div>` : '';
     const msg = {
       '?': 'Checking this phone…',
       on: `<b style="color:#15803D">On for this phone.</b> You get a notification when a new teacher registers or a teacher sends a subscription payment.`,
@@ -350,8 +376,10 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
       <div class="card"><label class="f">Email<input id="em" type="email" autocomplete="username" value="${E((S && S.email) || 'inclumv@gmail.com')}"></label>
       <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
       <button class="btn pri big" id="go">Sign in</button></div>
+      ${isApp() ? '' : `<button class="btn" id="instL" style="margin:14px auto 0;display:flex">${ic('dl')}Install as an app</button>`}
       <p style="text-align:center;margin-top:18px;font-size:13px">Forgot your password? Reset it in the <a href="./">IncluMV app</a>.</p></div></div>`;
     const go = document.getElementById('go');
+    const iL = document.getElementById('instL'); if (iL) iL.onclick = () => install();
     const run = async () => {
       go.disabled = true; go.textContent = 'Signing in…';
       try { keep(await auth('token?grant_type=password', { email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value })); await refresh(); }
@@ -435,7 +463,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
         <div class="bot"><span>This month · <b>${money(s.revM)}</b></span><span class="sp"></span><span style="opacity:.85">${diff == null ? `${s.newWeek} new this week` : (diff >= 0 ? '+' : '') + diff + '% vs last month'}</span><div class="meter" style="flex-basis:100%"><i style="width:${s.revP ? Math.min(100, s.revM / Math.max(s.revM, s.revP) * 100) : (s.revM ? 100 : 4)}%"></i></div></div></div>`; })()}
       <div class="card quick" style="margin-top:14px"><button data-a="goPaid"><i>${ic('check')}</i>Approve${s.paidNew ? `<em>${s.paidNew}</em>` : ''}</button><button data-a="record"><i>${ic("money")}</i>Payment</button><button data-a="newNotice"><i>${ic('bell')}</i>Notice</button><button data-a="csvT"><i>${ic('dl')}</i>Export</button></div>
       ${s.paidNew ? `<div class="alert fade" style="margin-top:14px"><div class="ai">${ic('money')}</div><div><b>${s.paidNew} teacher${s.paidNew === 1 ? ' says they have' : 's say they have'} paid</b><span>Check your bank, then activate their plan.</span></div><div class="sp"></div><button class="btn coral sm" data-a="goPaid">Review</button></div>` : ''}
-      ${pushCard(true)}
+      ${installCard(true)}${pushCard(true)}
       <div class="grid kpis" style="margin-top:14px">
         <div class="card kpi"><div class="ic y">${ic('clock')}</div><div class="lb">ENDING SOON</div><div class="v">${s.soon}</div><div class="d">within 7 days</div></div>
         <div class="card kpi"><div class="ic c">${ic('x')}</div><div class="lb">ENDED</div><div class="v">${s.end}</div><div class="d">need to renew</div></div>
@@ -556,6 +584,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
           <div class="sec"><h4>Account</h4><div class="kv"><div><span>Signed in as</span><b style="word-break:break-all">${E(D.me || (S && S.email))}</b></div><div><span>Teacher app</span><b><a href="./" target="_blank" rel="noopener">Open IncluMV</a></b></div></div>
           <button class="btn red" data-a="out" style="margin-top:12px">${ic('out')}Sign out</button></div></div>
         ${pushCard()}
+        ${installCard()}
       </div>`;
   }
 
@@ -789,6 +818,7 @@ select{height:48px;border-radius:16px;border:1px solid var(--line2);background:#
     if (a === 'close') { V.open = null; return render(); }
     if (a === 'reload') { toast('Refreshing…'); return refresh(); }
     if (a === 'pOn') return pushOn();
+    if (a === 'inst') return install();
     if (a === 'pOff') { if (!await ask('Turn off notifications?', 'This phone will stop getting notifications.', 'Turn off', true)) return; return pushOff(); }
     if (a === 'pTest') { try { await rpc('imv_push_test'); toast('Test sent. It should arrive in a few seconds.'); } catch (e) { toast(e.message); } return; }
     if (a === 'goSet') { V.tab = 'settings'; window.scrollTo(0, 0); return render(); }
